@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2024 University of Manchester
+#
+# SPDX-License-Identifier: apache-2.0
+
 ## October 2023
 ## Functions for calculating fitness in the EA
 ## Author: Claire Little

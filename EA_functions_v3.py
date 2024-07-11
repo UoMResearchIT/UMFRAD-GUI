@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2024 University of Manchester
+#
+# SPDX-License-Identifier: apache-2.0
+
 ## May 2024
 ## Functions for the EA for the teaching dataset where we would only have the distribution of the
 ## data and some regression coefficients
