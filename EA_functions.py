@@ -17,7 +17,7 @@ from numpy.random import randint, rand
 import csv
 from joblib import Parallel, delayed
 import os
-import EA_utility_risk_functions_v2 as urfuncs
+import EA_utility_risk_functions as urfuncs
 
 
 
