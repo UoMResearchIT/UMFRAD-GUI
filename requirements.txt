@@ -4,7 +4,7 @@
 
 ipykernel
 numpy==1.26
-pandas
+pandas==2.0
 pytest
 joblib
 scikit-learn
