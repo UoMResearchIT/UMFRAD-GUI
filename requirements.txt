@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: apache-2.0
 
 ipykernel
-numpy==1
+numpy==1.26
 pandas
 pytest
 joblib
