@@ -27,4 +27,4 @@ jobs:
         pip install -r requirements.txt
     - name: Test Jupyter notebooks
       run: |
-        pytest --nbmake
+        pytest --nbmake ./examples
