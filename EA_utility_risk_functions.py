@@ -10,19 +10,9 @@
 ## packages needed for the code
 import pandas as pd
 import numpy as np
-import random
-from numpy.random import randint, rand
-from random import sample
-from datetime import datetime
-import csv
 from joblib import Parallel, delayed
-import os
 import itertools
-#import wquantiles as wq
-from operator import add
-from sklearn import preprocessing
-from sklearn.preprocessing import StandardScaler
-#from sklearn.linear_model import LinearRegression
+
 import statsmodels.api as sm
 from statsmodels.discrete.discrete_model import Logit
 from numpy.linalg import LinAlgError
