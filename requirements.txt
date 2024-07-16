@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2024 University of Manchester
+#
+# SPDX-License-Identifier: apache-2.0
+
+ipykernel
+numpy==1.26
+pandas==2.0
+pytest
+joblib
+scikit-learn
+statsmodels
+nbstripout
+nbmake
