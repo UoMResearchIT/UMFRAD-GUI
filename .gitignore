@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2024 University of Manchester
+#
+# SPDX-License-Identifier: apache-2.0
+
+*.py[co]
+.ipynb_checkpoints
+.vscode
+.DS_Store
+.gitattributes
+venv/
+results/
