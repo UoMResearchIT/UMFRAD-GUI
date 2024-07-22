@@ -6,6 +6,6 @@
 .ipynb_checkpoints
 .vscode
 .DS_Store
-.gitattributess
+.gitattributes
 venv/
 results/
