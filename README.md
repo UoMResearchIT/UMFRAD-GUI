@@ -29,11 +29,7 @@ The prompt will then show `(venv)` to confirm that the environment is active. To
 pip install -r requirements.txt
 ```
 
-And deactivate the virtual environment when you are done:
-
-```bash
-deactivate
-```
+The Jupyter notebooks can then be run using the kernel `venv (Python 3)` which is the virtual environment.
 
 ### How to run
 
@@ -41,6 +37,6 @@ The Jupyter notebooks contain examples of how to run the code with different use
 
 ### Inputs and results
 
-The inputsare the summary statistics of the restricted access data sets. This can be regression coefficiants or probabilities of values or other summary statistics.
+The inputs are the summary statistics of the restricted access data sets. This can be regression coefficiants or probabilities of values or other summary statistics.
 
 The results of the code are the synthetic data sets, and the scores of the best data sets. A graph can be plotted of average and best scores per generation.
