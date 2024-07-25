@@ -28,4 +28,4 @@ jobs:
         pip install -r requirements.txt
     - name: Test Jupyter notebook examples
       run: |
-        pytest --nbmake --ignore=notebooks/notebook_template.ipynb
+        pytest --nbmake tests/
