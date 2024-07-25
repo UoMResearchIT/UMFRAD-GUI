@@ -33,10 +33,10 @@ The Jupyter notebooks can then be run using the kernel `venv (Python 3)` which i
 
 ### How to run
 
-The Jupyter notebooks contain examples of how to run the code with different use cases.
+The Jupyter notebooks contain examples of how to run the code with different use cases and descriptions of the outputs.
 
-### Inputs and results
+The inputs are the summary statistics of the restricted access data sets. This can be regression coefficiants, probabilities of values, or other summary statistics.
 
-The inputs are the summary statistics of the restricted access data sets. This can be regression coefficiants or probabilities of values or other summary statistics.
+The results of the code are the synthetic data sets, and the scores of the best data sets. The scores are based on how well the synthetic data sets match the summary statistics of the original data set.
 
-The results of the code are the synthetic data sets, and the scores of the best data sets. A graph can be plotted of average and best scores per generation.
+Full details of the inputs and outputs can be found in [the documentation](docs/input-and-output.md).
