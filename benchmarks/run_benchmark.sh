@@ -1,5 +1,9 @@
 #!/bin/bash
 
+# SPDX-FileCopyrightText: 2024 University of Manchester
+#
+# SPDX-License-Identifier: apache-2.0
+
 # This is a Bash script to run the cProfile tool
 # The profile results are saved to a file with a timestamp
 # and the run time is extracted and saved to a benchmarking log
