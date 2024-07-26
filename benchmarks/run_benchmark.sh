@@ -5,17 +5,16 @@
 # and the run time is extracted and saved to a benchmarking log
 
 # Usage: In a Bash or GitBash shell, run:
-# ./run_benchmark.sh "comment on run"
+# bash ./run_benchmark.sh "comment on run"
 
 # The benchmark is run with 48 datasets for 500 generations
-# and only one core to hopefully reduce variance across machines
 
 # The log file contains the timestamp and total runtime as well 
 # as the machine name, the git commit hash and any note/comment 
 # passed as an argument to the script
 
 # The profile results are not saved to GitHub but can be used locally to
-# investigate the performance of the code nad suggest where to focus improvements.
+# investigate the performance of the code and suggest where to focus improvements.
 
 git_commit_hash=$(git rev-parse --short HEAD)
 
