@@ -9,4 +9,5 @@
 .gitattributes
 venv/
 results/
+benchmarks/profile_*
 
