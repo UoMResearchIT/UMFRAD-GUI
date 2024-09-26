@@ -40,3 +40,12 @@ The inputs are the summary statistics of the restricted access data sets. This c
 The results of the code are the synthetic data sets, and the scores of the best data sets. The scores are based on how well the synthetic data sets match the summary statistics of the original data set.
 
 Full details of the inputs and outputs can be found in [the documentation](docs/input-and-output.md).
+
+### Linux (Ubuntu)
+
+Some additional packages may be required for Linux distributions to run the gui. To install the packages, run the following commands: 
+
+```bash
+sudo apt install libxkbcommon-x11-0 ffmpeg libsm6 libxext6
+sudo apt install pyqt6-dev-tools
+```

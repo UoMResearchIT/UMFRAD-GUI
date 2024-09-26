@@ -11,3 +11,4 @@ scikit-learn
 statsmodels
 nbstripout
 nbmake
+pyqt6-tools

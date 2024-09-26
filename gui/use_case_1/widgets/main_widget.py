@@ -1,0 +1,391 @@
+import json
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+
+from datetime import datetime
+from sklearn import preprocessing
+from sklearn.preprocessing import StandardScaler
+
+from PyQt6 import uic
+from PyQt6.QtCore import QModelIndex, pyqtSlot, QAbstractTableModel, Qt, QRect
+from PyQt6.QtWidgets import QMainWindow, QFileDialog, QComboBox, QLabel, QHeaderView, QTableView, QAbstractItemView, QStyledItemDelegate, QAbstractItemDelegate, QWidget, QVBoxLayout, QHBoxLayout
+
+from .dialogs import ColInfoDialog, WarningDialog
+from .checkable_combo_box import CheckableComboBox
+
+sys.path.append(os.path.abspath('code'))
+
+import EA_functions as ea
+import EA_utility_risk_functions as urfuncs
+
+
+class MainWidget(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        uic.loadUi('gui/use_case_1/widgets/main_widget.ui', self)
+
+        # Main buttons clicked
+        self.run_btn.clicked.connect(self.run_ea)
+        self.load_inputs_btn.clicked.connect(self.open_load_dialog)
+        self.save_btn.clicked.connect(self.open_save_dialog)
+
+        # Add statistics button clicked
+        self.add_stat_btn.clicked.connect(self.add_stat)
+
+        # Initialise and populate column info table view 
+        self.col_info_table_view.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+
+        self.col_info_table_view.setModel(ColInfoTableModel([['','',''],]))
+        self.col_info_table_view.setItemDelegateForColumn(1, DataTypeDelegate())
+        self.col_info_table_view.doubleClicked.connect(self.edit_col_info)
+        self.col_info_add_btn.clicked.connect(self.add_col_info)
+        self.col_info_edit_btn.clicked.connect(self.edit_col_info)
+        self.col_info_delete_btn.clicked.connect(self.delete_col_info)
+        self.col_info_table_view.selectionModel().selectionChanged.connect(self.col_info_selection_changed)
+
+        # Initialise CheckableComboBoxes in advanced settings tab
+        self.catcols = CheckableComboBox(parent=self.tab_2)
+        self.catcols.setGeometry(QRect(190, 180, 251, 22))
+        self.catcols.setObjectName('catcols')
+        self.catcols.addItems(['AREAP', 'SEX', 'ETHGROUP', 'LTILL', 'TENURE'])
+        for i in range(5):
+            self.catcols.model().item(i).setCheckState(Qt.CheckState.Checked)
+
+        self.numcols = CheckableComboBox(parent=self.tab_2)
+        self.numcols.setGeometry(QRect(190, 220, 251, 22))
+        self.numcols.setObjectName('numcols')
+
+        self.ref_levels = CheckableComboBox(parent=self.tab_2)
+        self.ref_levels.setGeometry(QRect(190, 260, 251, 22))
+        self.ref_levels.setObjectName('ref_levels')
+        self.ref_levels.addItems(['AREAP_51','SEX_1','ETHGROUP_1','LTILL_2','TENURE_1'])
+        for i in range(5):
+            self.ref_levels.model().item(i).setCheckState(Qt.CheckState.Checked)
+
+
+    @pyqtSlot()
+    def run_ea(self):
+        var_dns = self.var_dns
+
+        # Load logistic regression, which is an output of some function, an input of EA
+        outp1 = pd.read_csv('data/output1_logreg.csv', index_col=0)
+        outp1.index.name = 'features'
+        print(outp1)
+
+        # Initialise parameters and variables
+        population_size = self.population_size.value()
+        job_num_cores = self.job_num_cores.value()
+        job_max_nbytes = str(self.job_max_nbytes.value()) + 'M'
+        catcols = self.catcols.currentData()
+        numcols = self.numcols.currentData()
+        ref_levels = self.ref_levels.currentData()
+        le = preprocessing.LabelEncoder()
+        scaler = StandardScaler()
+        generations = self.generations.value()
+
+        # ====================================================
+        # ======================== EA ========================
+        # ====================================================
+
+        # Initialise EA 
+
+        # Currently the results folder is passed into the EA function, so the output directory has to be selected before EA is run
+        # TODO: Separate run and save 
+        # Save files to directory
+        results_folder = QFileDialog.getExistingDirectory(self, "Select Folder")
+        # results_folder = 'gui_results/'
+        # os.makedirs(results_folder, exist_ok=True)
+
+        results_filename = os.path.join(results_folder, 'test_mse.csv')
+        results_filename_ch = os.path.join(results_folder, 'test_mse_ch.csv')
+        # results_filename_diversity = results_folder+'test_mse_diversity.csv'
+        # results_filename_diversity_coeffs = results_folder+'test_mse_diversity_coeffs.csv'
+        random_sd = 123  # random seed
+
+        # initialise population, store the scores in initial file
+        pop,scores = ea.setup_initial_pop(var_dns,population_size, initial_pop_dn='uniform',rand_seed=random_sd,
+                                        filename=results_filename,output1=outp1,catvars=catcols, numvars=numcols,
+                                        target='CARS', reflevels=ref_levels, le=le, scaler=scaler, errortype='mse',
+                                        diversity_meas=False,joblib_num_cores=job_num_cores,
+                                        joblib_max_nbytes=job_max_nbytes, verbose=True)
+
+        # initialise variables to store the 'best' dataframe across all generations
+        best_score = 100            # best score - choose very high to initialise
+        best_df = pop[0]            # dataset with best score
+        best_gen = 0                # generation with best score
+
+        # Prints
+        # print(pop[0].head())
+        # print(scores)
+
+        # Raise error if condition not met (GUI: in the form of an alert?)
+        # assert np.max(scores) > 4
+        # assert np.std(scores) < 0.3, np.std(scores)
+
+        # Run EA
+        for i in range(generations):
+            m_rate=0.01   # constant mutation rate   
+            pop, scores = ea.GA_parallel(pop=pop, scores_pop=scores, pop_size=population_size, source_distribution=var_dns,
+                                        filename=results_filename, filename_ch=results_filename_ch,output1=outp1,
+                                        catvars=catcols, numvars=numcols,target='CARS', reflevels=ref_levels, le=le, scaler=scaler, 
+                                        errortype='mse',joblib_num_cores=-2, joblib_max_nbytes='10M', 
+                                        cross_rate=0, cross_prob=None, mut_rate=m_rate, mut_dist='univariate',
+                                        next_gen='best',verbose=True)  
+            
+            print(f"Gen {i} at {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} min {np.min(scores)}, mean {np.mean(scores)}")
+            
+            # store the "best" dataframe, from whichever generation. 
+            if min(scores) < best_score:
+                best_score = min(scores)
+                best_df = pop[scores.index(best_score)]
+                best_gen = i
+            if min(scores) == 0:
+                print('Dataset with minimum score found')
+          
+        print(f'minimum score score was {best_score} at generation {best_gen}')
+
+        # Compare the regression coefficients for the optimal synthetic dataset with the original coefficients
+        df = urfuncs.preprocess_cols(pop[0], catcols, numcols, le, scaler, drop_orig_col=True)
+        df = df.drop(ref_levels, axis=1)
+        df_coeffs = urfuncs.run_logreg(df, 'CARS')
+        pd.concat([outp1, df_coeffs], axis=0)
+
+        print(scores)
+
+        # Check final scores are better than initial scores and smaller range
+        # Raise error if condition not met (GUI: in the form of an alert?)
+        assert np.max(scores) < 2.5
+        assert np.std(scores) < 0.05, np.std(scores)
+
+    @pyqtSlot()
+    def open_load_dialog(self):
+        # Export vars_dns as json file
+        # with open(os.path.join('data', 'config_files', 'var_dns.json'), 'w') as fp:
+        #     json.dump(var_dns, fp)
+
+        # Import json file
+        with open(os.path.join('data', 'config_files', 'var_dns.json'), 'r') as fp:
+            var_dns = json.load(fp)
+            self.var_dns = var_dns
+
+        # Process data to be displayed in col_info table
+        # TODO: Use model to save data instead of list
+        self.num_row.setValue(var_dns[4])
+        self.num_col.setValue(len(var_dns[3]))
+        col_info_data = []
+        for i, var_name in enumerate(var_dns[3]):
+            col_info_row_val = []
+            for j in range(len(var_dns[0][i])):
+                col_info_row_val.append(str(var_dns[0][i][j]) + '(' + str(var_dns[1][i][j]) + ')')
+            col_info_data.append([var_name, 0, ','.join(col_info_row_val)])
+
+        # Populate table
+        self.col_info_table_view.setModel(ColInfoTableModel(col_info_data))
+
+    @pyqtSlot()
+    def open_save_dialog(self):
+        # # Open file diaglog
+        # fname = QFileDialog.getOpenFileName(
+        #     self,
+        #     "Open File",
+        #     "${HOME}",
+        #     "All Files (*);; Python Files (*.py);; PNG Files (*.png)",
+        # )
+
+        # # Save file dialog
+        # fname = QFileDialog.getSaveFileName(self, "Save File")
+
+        # # Warning dialog
+        # dlg = WarningDialog()
+        # dlg.exec()
+
+        pass
+
+    @pyqtSlot()
+    def add_stat(self):
+        if self.stat_option.currentText() == 'Frequency':
+            # Initialise frequency table view
+            self.freq_table_view = QTableView(parent=self.stats_list_scroll_area)
+            self.freq_table_view.setGeometry(QRect(10, 30, 311, 121))
+            self.freq_table_view.setObjectName('freq_table_view')
+            self.freq_table_view.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+
+            # Populate table
+            freq_data = np.array([
+                [1, 9, 1],
+                [1, 0, 2],
+            ])
+            self.freq_table_view.setModel(FreqTableModel(freq_data))
+
+            # Display table
+            self.freq_table_view.show()
+
+            # Set label
+            self.label_4 = QLabel(parent=self.stats_list_scroll_area)
+            self.label_4.setGeometry(QRect(10, 10, 311, 21))
+            self.label_4.setObjectName('label_4')
+            self.label_4.setText("List of column values and their frequency")
+            self.label_4.show()
+
+
+    @pyqtSlot()
+    def add_col_info(self):
+        dlg = ColInfoDialog()
+        dlg.exec()
+        self.col_info_table_view.model().insertRows([['', '', '']], -1, 1)
+
+    @pyqtSlot()
+    def edit_col_info(self):
+        print(self.sender())
+        for m_index in self.col_info_table_view.selectionModel().selectedIndexes():
+            if self.sender() == self.col_info_edit_btn or (self.sender() == self.col_info_table_view and m_index.column() == 2):
+                dlg = ColInfoDialog()
+                dlg.exec()
+    
+    @pyqtSlot()
+    def delete_col_info(self):
+        selected_rows = []
+        for m_index in self.col_info_table_view.selectionModel().selectedIndexes():
+            selected_rows.append(m_index.row()) if m_index.row() not in selected_rows else 0
+        print(selected_rows)
+        self.col_info_table_view.model().removeRows(selected_rows)
+    
+    @pyqtSlot()
+    def col_info_selection_changed(self):
+        if self.col_info_table_view.selectionModel().hasSelection():
+            self.col_info_edit_btn.setEnabled(True)
+            self.col_info_delete_btn.setEnabled(True)
+        else:
+            self.col_info_edit_btn.setEnabled(False)
+            self.col_info_delete_btn.setEnabled(False)
+
+    def closeEvent(self, event):
+        os._exit(00)
+
+
+class FreqTableModel(QAbstractTableModel):
+    def __init__(self, data):
+        super().__init__()
+        self._data = data
+
+    def headerData(self, section, orientation, role):
+        if (role == Qt.ItemDataRole.DisplayRole or role == Qt.ItemDataRole.EditRole) and orientation == Qt.Orientation.Horizontal:
+            header = ['Column', 'Value', 'Frequency']
+            return header[section]
+        else: 
+            return super().headerData(section, orientation, role)
+    
+    def data(self, index, role=Qt.ItemDataRole.DisplayRole):
+        if index.isValid():
+            if role == Qt.ItemDataRole.DisplayRole or role == Qt.ItemDataRole.EditRole:
+                value = self._data[index.row()][index.column()]
+                return str(value)
+            
+    def setData(self, index, value, role):
+        if role == Qt.ItemDataRole.EditRole:
+            self._data[index.row()][index.column()] = value
+            return True
+        return False
+    
+    def flags(self, index):
+        return Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsEditable
+    
+    def rowCount(self, index):
+        return self._data.shape[0]
+    
+    def columnCount(self, index):
+        return self._data.shape[1]
+    
+
+class ColInfoTableModel(QAbstractTableModel):
+    ItemsRole = Qt.ItemDataRole.UserRole + 1
+    ActiveRole = Qt.ItemDataRole.UserRole + 2
+
+    def __init__(self, data):
+        super().__init__()
+        self._data = data
+
+    def headerData(self, section, orientation, role):
+        if (role == Qt.ItemDataRole.DisplayRole or role == Qt.ItemDataRole.EditRole) and orientation == Qt.Orientation.Horizontal:
+            header = ['Name', 'Data Type', 'Possible Values']
+            return header[section]
+        return super().headerData(section, orientation, role)
+    
+    def data(self, index, role=Qt.ItemDataRole.DisplayRole):
+        if index.isValid():
+            if role == self.ItemsRole:
+                return ['integer', 'string', 'float']
+            elif role == self.ActiveRole:
+                return 0
+            elif role == Qt.ItemDataRole.DisplayRole and index.column() == 1:
+                return ['integer', 'string', 'float'][0]
+            elif role == Qt.ItemDataRole.DisplayRole or role == Qt.ItemDataRole.EditRole:
+                value = self._data[index.row()][index.column()]
+                return value
+            
+    def setData(self, index, value, role):
+        if role == Qt.ItemDataRole.EditRole:
+            self._data[index.row()][index.column()] = value
+            return True
+        elif role == self.ActiveRole:
+            self._data[index.row()][index.column()] = value
+            return True
+        return False
+    
+    def flags(self, index):
+        flg = super().flags(index)
+        if index.column() == 0 or index.column() == 1:
+             flg |= Qt.ItemFlag.ItemIsEditable
+        return flg
+    
+    def rowCount(self, index=QModelIndex()):
+        return 0 if index.isValid() else len(self._data)
+    
+    def columnCount(self, index):
+        return 0 if len(self._data) == 0 else len(self._data[0])
+    
+    def insertRows(self, new_rows, position, rows, parent=QModelIndex()):
+        position = (position + self.rowCount()) if position < 0 else position
+        start = position
+        end = position + rows - 1
+
+        self.beginInsertRows(parent, start, end)
+        self._data.extend(new_rows)
+        self.endInsertRows()
+        return True
+        
+    def removeRows(self, row_indexes, parent=QModelIndex()):
+        row_indexes.sort(reverse=True)
+        for row_index in row_indexes:
+            self.beginRemoveRows(parent, row_index, row_index)
+            del self._data[row_index]
+            self.endRemoveRows()
+        return True
+    
+
+class DataTypeDelegate(QStyledItemDelegate):
+    def setModelData(self, editor, model, index):
+        model.setData(index, editor.currentIndex(), ColInfoTableModel.ActiveRole)
+
+    def setEditorData(self, editor, index):
+        print(index.data(ColInfoTableModel.ActiveRole))
+        editor.setCurrentIndex(index.data(ColInfoTableModel.ActiveRole))
+
+    def createEditor(self, parent, option, index):
+        cb = QComboBox(parent)
+        cb.addItems(index.data(ColInfoTableModel.ItemsRole))
+        cb.currentIndexChanged.connect(self.onCurrentIndexChanged)
+        return cb
+
+    def paint(self, painter, option, index):
+        if isinstance(self.parent(), QAbstractItemView):
+            self.parent().openPersistentEditor(index)
+        super().paint(painter, option, index)
+
+    def onCurrentIndexChanged(self, index):
+        editor = self.sender()
+        self.commitData.emit(editor)
+        self.closeEditor.emit(editor, QAbstractItemDelegate.EndEditHint.NoHint)
