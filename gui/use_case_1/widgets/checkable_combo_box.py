@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2024 University of Manchester
+#
+# SPDX-License-Identifier: apache-2.0
+
 # Code from https://gis.stackexchange.com/questions/350148/qcombobox-multiple-selection-pyqt5
 
 from PyQt6.QtCore import Qt, QEvent
