@@ -183,7 +183,7 @@ class MainWidget(QMainWindow):
             col_info_data.append([var_name, 0, ','.join(col_info_row_val)])
 
         # Populate table
-        self.col_info_table_view.setModel(ColInfoTableModel(col_info_data))
+        self.col_info_table_view.model().resetModel(col_info_data)
 
     @pyqtSlot()
     def open_save_dialog(self):
@@ -307,11 +307,11 @@ class ColInfoTableModel(QAbstractTableModel):
     def __init__(self, data):
         super().__init__()
         self._data = data
+        self._headers = ['Name', 'Data Type', 'Possible Values']
 
     def headerData(self, section, orientation, role):
         if (role == Qt.ItemDataRole.DisplayRole or role == Qt.ItemDataRole.EditRole) and orientation == Qt.Orientation.Horizontal:
-            header = ['Name', 'Data Type', 'Possible Values']
-            return header[section]
+            return self._headers[section]
         return super().headerData(section, orientation, role)
     
     def data(self, index, role=Qt.ItemDataRole.DisplayRole):
@@ -365,6 +365,12 @@ class ColInfoTableModel(QAbstractTableModel):
             self.endRemoveRows()
         return True
     
+    def resetModel(self, data):
+        self.beginResetModel()
+        self._data = data
+        self.endResetModel()
+        return True
+
 
 class DataTypeDelegate(QStyledItemDelegate):
     def setModelData(self, editor, model, index):
