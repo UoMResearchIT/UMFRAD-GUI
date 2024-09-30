@@ -52,6 +52,9 @@ class MainWidget(QMainWindow):
         self.col_info_table_view.model().rowsInserted.connect(self.update_num_col)
         self.col_info_table_view.model().rowsRemoved.connect(self.update_num_col)
 
+        # Set scroll area's layout as vertical
+        self.stats_list_contents.setLayout(QVBoxLayout())
+
         # Initialise CheckableComboBoxes in advanced settings tab
         self.catcols = CheckableComboBox(parent=self.tab_2)
         self.catcols.setGeometry(QRect(190, 180, 251, 22))
@@ -214,12 +217,20 @@ class MainWidget(QMainWindow):
 
     @pyqtSlot()
     def add_stat(self):
-        if self.stat_option.currentText() == 'Frequency Table (two-way)':
+        if self.stat_option.currentText() == 'Frequency Table (two-way)' and self.stats_list_contents.findChild(QTableView, name='freq_table_view') is None:
+            vbox = self.stats_list_contents.findChild(QVBoxLayout)
+
+            # Set label
+            self.freq_table_label = QLabel(parent=self.stats_list_contents)
+            self.freq_table_label.setObjectName('freq_table_label')
+            self.freq_table_label.setText("List of column values and their frequency")
+            vbox.addWidget(self.freq_table_label)
+
             # Initialise frequency table view
-            self.freq_table_view = QTableView(parent=self.stats_list_scroll_area)
-            self.freq_table_view.setGeometry(QRect(10, 30, 311, 121))
+            self.freq_table_view = QTableView(parent=self.stats_list_contents)
             self.freq_table_view.setObjectName('freq_table_view')
             self.freq_table_view.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+            vbox.addWidget(self.freq_table_view)
 
             # Populate table
             freq_data = np.array([
@@ -227,17 +238,6 @@ class MainWidget(QMainWindow):
                 [1, 0, 2],
             ])
             self.freq_table_view.setModel(FreqTableModel(freq_data))
-
-            # Display table
-            self.freq_table_view.show()
-
-            # Set label
-            self.label_4 = QLabel(parent=self.stats_list_scroll_area)
-            self.label_4.setGeometry(QRect(10, 10, 311, 21))
-            self.label_4.setObjectName('label_4')
-            self.label_4.setText("List of column values and their frequency")
-            self.label_4.show()
-
 
     @pyqtSlot()
     def add_col_info(self):
