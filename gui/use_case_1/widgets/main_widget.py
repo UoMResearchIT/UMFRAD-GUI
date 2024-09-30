@@ -49,6 +49,8 @@ class MainWidget(QMainWindow):
         self.col_info_edit_btn.clicked.connect(self.edit_col_info)
         self.col_info_delete_btn.clicked.connect(self.delete_col_info)
         self.col_info_table_view.selectionModel().selectionChanged.connect(self.col_info_selection_changed)
+        self.col_info_table_view.model().rowsInserted.connect(self.update_num_col)
+        self.col_info_table_view.model().rowsRemoved.connect(self.update_num_col)
 
         # Initialise CheckableComboBoxes in advanced settings tab
         self.catcols = CheckableComboBox(parent=self.tab_2)
@@ -183,7 +185,9 @@ class MainWidget(QMainWindow):
         for i, var_name in enumerate(var_dns[3]):
             col_info_row_val = []
             for j in range(len(var_dns[0][i])):
-                col_info_row_val.append(str(var_dns[0][i][j]) + '(' + str(var_dns[1][i][j]) + ')')
+                col_info_row_val.append(str(var_dns[0][i][j]))
+                # var_dns[1][i][j] # Probability
+                # var_dns[2][i][j] # Probability of uniform distribution
             col_info_data.append([var_name, 0, ','.join(col_info_row_val)])
 
         # Populate table
@@ -210,7 +214,7 @@ class MainWidget(QMainWindow):
 
     @pyqtSlot()
     def add_stat(self):
-        if self.stat_option.currentText() == 'Frequency':
+        if self.stat_option.currentText() == 'Frequency Table (two-way)':
             # Initialise frequency table view
             self.freq_table_view = QTableView(parent=self.stats_list_scroll_area)
             self.freq_table_view.setGeometry(QRect(10, 30, 311, 121))
@@ -243,7 +247,6 @@ class MainWidget(QMainWindow):
 
     @pyqtSlot()
     def edit_col_info(self):
-        print(self.sender())
         for m_index in self.col_info_table_view.selectionModel().selectedIndexes():
             if self.sender() == self.col_info_edit_btn or (self.sender() == self.col_info_table_view and m_index.column() == 2):
                 dlg = ColInfoDialog()
@@ -254,7 +257,6 @@ class MainWidget(QMainWindow):
         selected_rows = []
         for m_index in self.col_info_table_view.selectionModel().selectedIndexes():
             selected_rows.append(m_index.row()) if m_index.row() not in selected_rows else 0
-        print(selected_rows)
         self.col_info_table_view.model().removeRows(selected_rows)
     
     @pyqtSlot()
@@ -265,6 +267,10 @@ class MainWidget(QMainWindow):
         else:
             self.col_info_edit_btn.setEnabled(False)
             self.col_info_delete_btn.setEnabled(False)
+
+    @pyqtSlot()
+    def update_num_col(self):
+        self.num_col.setValue(self.col_info_table_view.model().rowCount())
 
     def closeEvent(self, event):
         os._exit(00)
@@ -381,7 +387,6 @@ class DataTypeDelegate(QStyledItemDelegate):
         model.setData(index, editor.currentIndex(), ColInfoTableModel.ActiveRole)
 
     def setEditorData(self, editor, index):
-        print(index.data(ColInfoTableModel.ActiveRole))
         editor.setCurrentIndex(index.data(ColInfoTableModel.ActiveRole))
 
     def createEditor(self, parent, option, index):

@@ -264,7 +264,12 @@ SPDX-License-Identifier: apache-2.0
        </item>
        <item>
         <property name="text">
-         <string>Frequency</string>
+         <string>Frequency Table (one-way)</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>Frequency Table (two-way)</string>
         </property>
        </item>
        <item>
@@ -274,7 +279,32 @@ SPDX-License-Identifier: apache-2.0
        </item>
        <item>
         <property name="text">
-         <string>Means</string>
+         <string>Linear Regression</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>Means Table (two-way)</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>Medians Table (two-way)</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>Correlation Matrix</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>Principal Component Analysis</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>Cluster Analysis</string>
         </property>
        </item>
       </widget>
