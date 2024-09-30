@@ -104,7 +104,7 @@ class MainWidget(QMainWindow):
         # Currently the results folder is passed into the EA function, so the output directory has to be selected before EA is run
         # TODO: Separate run and save 
         # Save files to directory
-        results_folder = QFileDialog.getExistingDirectory(self, "Select Folder")
+        results_folder = QFileDialog.getExistingDirectory(self, "Select Folder")  # TODO: Check whether a folder is selected; Stop (return) if no folder is selected
         # results_folder = 'gui_results/'
         # os.makedirs(results_folder, exist_ok=True)
 
@@ -191,7 +191,7 @@ class MainWidget(QMainWindow):
                 col_info_row_val.append(str(var_dns[0][i][j]))
                 # var_dns[1][i][j] # Probability
                 # var_dns[2][i][j] # Probability of uniform distribution
-            col_info_data.append([var_name, 0, ','.join(col_info_row_val)])
+            col_info_data.append([var_name, 'integer', ','.join(col_info_row_val)])
 
         # Populate table
         self.col_info_table_view.model().resetModel(col_info_data)
@@ -233,10 +233,17 @@ class MainWidget(QMainWindow):
             vbox.addWidget(self.freq_table_view)
 
             # Populate table
-            freq_data = np.array([
-                [1, 9, 1],
-                [1, 0, 2],
-            ])
+            # freq_data = np.array([
+            #     [1, 9, 1],
+            #     [1, 0, 2],
+            # ])
+            freq_data = []
+            col_info_data = self.col_info_table_view.model().getData()
+            for col_info_row in col_info_data:
+                values = col_info_row[2].split(',')
+                uniform_frequency = 1 / len(values)
+                for value in values:
+                    freq_data.append([col_info_row[0], value, uniform_frequency])
             self.freq_table_view.setModel(FreqTableModel(freq_data))
 
     @pyqtSlot()
@@ -304,10 +311,10 @@ class FreqTableModel(QAbstractTableModel):
         return Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsEditable
     
     def rowCount(self, index):
-        return self._data.shape[0]
+        return len(self._data)
     
     def columnCount(self, index):
-        return self._data.shape[1]
+        return 0 if len(self._data) == 0 else len(self._data[0])
     
 
 class ColInfoTableModel(QAbstractTableModel):
@@ -329,9 +336,9 @@ class ColInfoTableModel(QAbstractTableModel):
             if role == self.ItemsRole:
                 return ['integer', 'string', 'float']
             elif role == self.ActiveRole:
-                return 0
+                return 0                                      # TODO: Return selected item
             elif role == Qt.ItemDataRole.DisplayRole and index.column() == 1:
-                return ['integer', 'string', 'float'][0]
+                return ['integer', 'string', 'float'][0]      # TODO: Return selected item to display in data type column of the table
             elif role == Qt.ItemDataRole.DisplayRole or role == Qt.ItemDataRole.EditRole:
                 value = self._data[index.row()][index.column()]
                 return value
@@ -344,6 +351,9 @@ class ColInfoTableModel(QAbstractTableModel):
             self._data[index.row()][index.column()] = value
             return True
         return False
+    
+    def getData(self):
+        return self._data
     
     def flags(self, index):
         flg = super().flags(index)
