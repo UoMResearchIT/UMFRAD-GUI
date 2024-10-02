@@ -42,8 +42,7 @@ class MainWidget(QMainWindow):
         # Initialise and populate column info table view 
         self.col_info_table_view.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
 
-        self.col_info_table_view.setModel(ColInfoTableModel([['','','',''],]))
-        self.col_info_table_view.setItemDelegateForColumn(1, DataTypeDelegate())
+        self.col_info_table_view.setModel(ColInfoTableModel([['', 'Integer', '', ''],]))
         self.col_info_table_view.doubleClicked.connect(self.edit_col_info)
         self.col_info_add_btn.clicked.connect(self.add_col_info)
         self.col_info_edit_btn.clicked.connect(self.edit_col_info)
@@ -192,7 +191,7 @@ class MainWidget(QMainWindow):
                 col_info_row_val.append(str(var_dns[0][i][j]))
                 col_info_row_pp.append(str(var_dns[1][i][j]))
                 # var_dns[2][i][j] # Probability of uniform distribution
-            col_info_data.append([var_name, 'integer', ','.join(col_info_row_val), ','.join(col_info_row_pp)])
+            col_info_data.append([var_name, 'Integer', ','.join(col_info_row_val), ','.join(col_info_row_pp)])
 
         # Populate table
         self.col_info_table_view.model().resetModel(col_info_data)
@@ -247,12 +246,12 @@ class MainWidget(QMainWindow):
     def add_col_info(self):
         dlg = ColInfoDialog()
         dlg.exec()
-        self.col_info_table_view.model().insertRows([['', '', '', '']], -1, 1)
+        self.col_info_table_view.model().insertRows([['', 'Integer', '', '']], -1, 1)
 
     @pyqtSlot()
     def edit_col_info(self):
         for m_index in self.col_info_table_view.selectionModel().selectedIndexes():
-            if self.sender() == self.col_info_edit_btn or (self.sender() == self.col_info_table_view and (m_index.column() == 2 or m_index.column() == 3)):
+            if self.sender() == self.col_info_edit_btn or (self.sender() == self.col_info_table_view and m_index.column() != 0):
                 dlg = ColInfoDialog()
                 dlg.exec()
     
@@ -315,9 +314,6 @@ class FreqTableModel(QAbstractTableModel):
     
 
 class ColInfoTableModel(QAbstractTableModel):
-    ItemsRole = Qt.ItemDataRole.UserRole + 1
-    ActiveRole = Qt.ItemDataRole.UserRole + 2
-
     def __init__(self, data):
         super().__init__()
         self._data = data
@@ -330,21 +326,12 @@ class ColInfoTableModel(QAbstractTableModel):
     
     def data(self, index, role=Qt.ItemDataRole.DisplayRole):
         if index.isValid():
-            if role == self.ItemsRole:
-                return ['integer', 'string', 'float']
-            elif role == self.ActiveRole:
-                return 0                                      # TODO: Return selected item
-            elif role == Qt.ItemDataRole.DisplayRole and index.column() == 1:
-                return ['integer', 'string', 'float'][0]      # TODO: Return selected item to display in data type column of the table
-            elif role == Qt.ItemDataRole.DisplayRole or role == Qt.ItemDataRole.EditRole:
+            if role == Qt.ItemDataRole.DisplayRole or role == Qt.ItemDataRole.EditRole:
                 value = self._data[index.row()][index.column()]
                 return value
             
     def setData(self, index, value, role):
         if role == Qt.ItemDataRole.EditRole:
-            self._data[index.row()][index.column()] = value
-            return True
-        elif role == self.ActiveRole:
             self._data[index.row()][index.column()] = value
             return True
         return False
@@ -354,7 +341,7 @@ class ColInfoTableModel(QAbstractTableModel):
     
     def flags(self, index):
         flg = super().flags(index)
-        if index.column() == 0 or index.column() == 1:
+        if index.column() == 0:
              flg |= Qt.ItemFlag.ItemIsEditable
         return flg
     
@@ -387,27 +374,3 @@ class ColInfoTableModel(QAbstractTableModel):
         self._data = data
         self.endResetModel()
         return True
-
-
-class DataTypeDelegate(QStyledItemDelegate):
-    def setModelData(self, editor, model, index):
-        model.setData(index, editor.currentIndex(), ColInfoTableModel.ActiveRole)
-
-    def setEditorData(self, editor, index):
-        editor.setCurrentIndex(index.data(ColInfoTableModel.ActiveRole))
-
-    def createEditor(self, parent, option, index):
-        cb = QComboBox(parent)
-        cb.addItems(index.data(ColInfoTableModel.ItemsRole))
-        cb.currentIndexChanged.connect(self.onCurrentIndexChanged)
-        return cb
-
-    def paint(self, painter, option, index):
-        if isinstance(self.parent(), QAbstractItemView):
-            self.parent().openPersistentEditor(index)
-        super().paint(painter, option, index)
-
-    def onCurrentIndexChanged(self, index):
-        editor = self.sender()
-        self.commitData.emit(editor)
-        self.closeEditor.emit(editor, QAbstractItemDelegate.EndEditHint.NoHint)
