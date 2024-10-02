@@ -37,7 +37,7 @@ SPDX-License-Identifier: apache-2.0
     <number>9</number>
    </property>
    <item row="2" column="1" colspan="5">
-    <widget class="QLineEdit" name="lineEdit"/>
+    <widget class="QLineEdit" name="name_field"/>
    </item>
    <item row="8" column="0">
     <spacer name="horizontalSpacer_4">
@@ -80,10 +80,20 @@ SPDX-License-Identifier: apache-2.0
     </widget>
    </item>
    <item row="4" column="1" colspan="5">
-    <widget class="QComboBox" name="comboBox">
+    <widget class="QComboBox" name="type_field">
+     <item>
+      <property name="text">
+       <string>Categorical</string>
+      </property>
+     </item>
      <item>
       <property name="text">
        <string>Integer</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Float</string>
       </property>
      </item>
     </widget>
@@ -127,7 +137,7 @@ SPDX-License-Identifier: apache-2.0
     </widget>
    </item>
    <item row="9" column="1" colspan="5">
-    <widget class="QDialogButtonBox" name="buttonBox">
+    <widget class="QDialogButtonBox" name="btn_box">
      <property name="orientation">
       <enum>Qt::Horizontal</enum>
      </property>
@@ -175,7 +185,7 @@ SPDX-License-Identifier: apache-2.0
  <resources/>
  <connections>
   <connection>
-   <sender>buttonBox</sender>
+   <sender>btn_box</sender>
    <signal>accepted()</signal>
    <receiver>Dialog</receiver>
    <slot>accept()</slot>
@@ -191,7 +201,7 @@ SPDX-License-Identifier: apache-2.0
    </hints>
   </connection>
   <connection>
-   <sender>buttonBox</sender>
+   <sender>btn_box</sender>
    <signal>rejected()</signal>
    <receiver>Dialog</receiver>
    <slot>reject()</slot>

@@ -42,7 +42,7 @@ class MainWidget(QMainWindow):
         # Initialise and populate column info table view 
         self.col_info_table_view.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
 
-        self.col_info_table_view.setModel(ColInfoTableModel([['', 'Integer', '', ''],]))
+        self.col_info_table_view.setModel(ColInfoTableModel([['', 'Categorical', '', ''],]))
         self.col_info_table_view.doubleClicked.connect(self.edit_col_info)
         self.col_info_add_btn.clicked.connect(self.add_col_info)
         self.col_info_edit_btn.clicked.connect(self.edit_col_info)
@@ -103,9 +103,9 @@ class MainWidget(QMainWindow):
         # Currently the results folder is passed into the EA function, so the output directory has to be selected before EA is run
         # TODO: Separate run and save 
         # Save files to directory
-        results_folder = QFileDialog.getExistingDirectory(self, "Select Folder")  # TODO: Check whether a folder is selected; Stop (return) if no folder is selected
-        # results_folder = 'gui_results/'
-        # os.makedirs(results_folder, exist_ok=True)
+        results_folder = QFileDialog.getExistingDirectory(self, "Select Folder")
+        if not results_folder:
+            return
 
         results_filename = os.path.join(results_folder, 'test_mse.csv')
         results_filename_ch = os.path.join(results_folder, 'test_mse_ch.csv')
@@ -191,7 +191,7 @@ class MainWidget(QMainWindow):
                 col_info_row_val.append(str(var_dns[0][i][j]))
                 col_info_row_pp.append(str(var_dns[1][i][j]))
                 # var_dns[2][i][j] # Probability of uniform distribution
-            col_info_data.append([var_name, 'Integer', ','.join(col_info_row_val), ','.join(col_info_row_pp)])
+            col_info_data.append([var_name, 'Categorical', ','.join(col_info_row_val), ','.join(col_info_row_pp)])
 
         # Populate table
         self.col_info_table_view.model().resetModel(col_info_data)
@@ -244,16 +244,24 @@ class MainWidget(QMainWindow):
 
     @pyqtSlot()
     def add_col_info(self):
-        dlg = ColInfoDialog()
-        dlg.exec()
-        self.col_info_table_view.model().insertRows([['', 'Integer', '', '']], -1, 1)
+        dlg = ColInfoDialog(self)
+        if dlg.exec():
+            self.col_info_table_view.model().insertRows([dlg.data], -1, 1)
 
     @pyqtSlot()
     def edit_col_info(self):
         for m_index in self.col_info_table_view.selectionModel().selectedIndexes():
             if self.sender() == self.col_info_edit_btn or (self.sender() == self.col_info_table_view and m_index.column() != 0):
-                dlg = ColInfoDialog()
-                dlg.exec()
+                # Populate dialog with selected row's data
+                row = []
+                table_model = self.col_info_table_view.model()
+                for i in range(table_model.columnCount()):
+                    row.append(table_model.index(m_index.row(), i).data(0))
+
+                dlg = ColInfoDialog(self, row)
+                if dlg.exec():
+                    for i in range(4):
+                        table_model.setData(table_model.index(m_index.row(), i), dlg.data[i], Qt.ItemDataRole.EditRole)
     
     @pyqtSlot()
     def delete_col_info(self):
@@ -264,7 +272,14 @@ class MainWidget(QMainWindow):
     
     @pyqtSlot()
     def col_info_selection_changed(self):
-        if self.col_info_table_view.selectionModel().hasSelection():
+        selected_rows = []
+        for m_index in self.col_info_table_view.selectionModel().selectedIndexes():
+            selected_rows.append(m_index.row()) if m_index.row() not in selected_rows else 0
+
+        if len(selected_rows) > 1:
+            self.col_info_edit_btn.setEnabled(False)
+            self.col_info_delete_btn.setEnabled(True)
+        elif len(selected_rows) == 1:
             self.col_info_edit_btn.setEnabled(True)
             self.col_info_delete_btn.setEnabled(True)
         else:
@@ -348,7 +363,7 @@ class ColInfoTableModel(QAbstractTableModel):
     def rowCount(self, index=QModelIndex()):
         return 0 if index.isValid() else len(self._data)
     
-    def columnCount(self, index):
+    def columnCount(self, index=QModelIndex()):
         return 0 if len(self._data) == 0 else len(self._data[0])
     
     def insertRows(self, new_rows, position, rows, parent=QModelIndex()):
