@@ -42,7 +42,7 @@ class MainWidget(QMainWindow):
         # Initialise and populate column info table view 
         self.col_info_table_view.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
 
-        self.col_info_table_view.setModel(ColInfoTableModel([['','',''],]))
+        self.col_info_table_view.setModel(ColInfoTableModel([['','','',''],]))
         self.col_info_table_view.setItemDelegateForColumn(1, DataTypeDelegate())
         self.col_info_table_view.doubleClicked.connect(self.edit_col_info)
         self.col_info_add_btn.clicked.connect(self.add_col_info)
@@ -187,11 +187,12 @@ class MainWidget(QMainWindow):
         col_info_data = []
         for i, var_name in enumerate(var_dns[3]):
             col_info_row_val = []
+            col_info_row_pp = []
             for j in range(len(var_dns[0][i])):
                 col_info_row_val.append(str(var_dns[0][i][j]))
-                # var_dns[1][i][j] # Probability
+                col_info_row_pp.append(str(var_dns[1][i][j]))
                 # var_dns[2][i][j] # Probability of uniform distribution
-            col_info_data.append([var_name, 'integer', ','.join(col_info_row_val)])
+            col_info_data.append([var_name, 'integer', ','.join(col_info_row_val), ','.join(col_info_row_pp)])
 
         # Populate table
         self.col_info_table_view.model().resetModel(col_info_data)
@@ -233,29 +234,25 @@ class MainWidget(QMainWindow):
             vbox.addWidget(self.freq_table_view)
 
             # Populate table
-            # freq_data = np.array([
-            #     [1, 9, 1],
-            #     [1, 0, 2],
-            # ])
             freq_data = []
             col_info_data = self.col_info_table_view.model().getData()
             for col_info_row in col_info_data:
                 values = col_info_row[2].split(',')
-                uniform_frequency = 1 / len(values)
-                for value in values:
-                    freq_data.append([col_info_row[0], value, uniform_frequency])
+                proportions = col_info_row[3].split(',')
+                for i, value in enumerate(values):
+                    freq_data.append([col_info_row[0], value, proportions[i]])
             self.freq_table_view.setModel(FreqTableModel(freq_data))
 
     @pyqtSlot()
     def add_col_info(self):
         dlg = ColInfoDialog()
         dlg.exec()
-        self.col_info_table_view.model().insertRows([['', '', '']], -1, 1)
+        self.col_info_table_view.model().insertRows([['', '', '', '']], -1, 1)
 
     @pyqtSlot()
     def edit_col_info(self):
         for m_index in self.col_info_table_view.selectionModel().selectedIndexes():
-            if self.sender() == self.col_info_edit_btn or (self.sender() == self.col_info_table_view and m_index.column() == 2):
+            if self.sender() == self.col_info_edit_btn or (self.sender() == self.col_info_table_view and (m_index.column() == 2 or m_index.column() == 3)):
                 dlg = ColInfoDialog()
                 dlg.exec()
     
@@ -324,7 +321,7 @@ class ColInfoTableModel(QAbstractTableModel):
     def __init__(self, data):
         super().__init__()
         self._data = data
-        self._headers = ['Name', 'Data Type', 'Possible Values']
+        self._headers = ['Name', 'Data Type', 'Possible Values', 'Proportions']
 
     def headerData(self, section, orientation, role):
         if (role == Qt.ItemDataRole.DisplayRole or role == Qt.ItemDataRole.EditRole) and orientation == Qt.Orientation.Horizontal:
