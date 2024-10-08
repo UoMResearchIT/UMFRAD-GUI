@@ -15,7 +15,7 @@ from sklearn.preprocessing import StandardScaler
 
 from PyQt6 import uic
 from PyQt6.QtCore import QModelIndex, pyqtSlot, QAbstractTableModel, Qt, QRect
-from PyQt6.QtWidgets import QMainWindow, QFileDialog, QComboBox, QLabel, QHeaderView, QTableView, QAbstractItemView, QStyledItemDelegate, QAbstractItemDelegate, QWidget, QVBoxLayout, QHBoxLayout
+from PyQt6.QtWidgets import QMainWindow, QFileDialog, QComboBox, QLabel, QTabWidget, QScrollArea, QHeaderView, QTableView, QAbstractItemView, QStyledItemDelegate, QAbstractItemDelegate, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout
 
 from .dialogs import ColInfoDialog, WarningDialog
 from .checkable_combo_box import CheckableComboBox
@@ -51,28 +51,24 @@ class MainWidget(QMainWindow):
         self.col_info_table_view.model().rowsInserted.connect(self.update_num_col)
         self.col_info_table_view.model().rowsRemoved.connect(self.update_num_col)
 
-        # Set scroll area's layout as vertical
-        self.stats_list_contents.setLayout(QVBoxLayout())
-
         # Initialise CheckableComboBoxes in advanced settings tab
-        self.catcols = CheckableComboBox(parent=self.tab_2)
+        self.catcols = CheckableComboBox(parent=self.settings_tab)
         self.catcols.setGeometry(QRect(190, 180, 251, 22))
         self.catcols.setObjectName('catcols')
         self.catcols.addItems(['AREAP', 'SEX', 'ETHGROUP', 'LTILL', 'TENURE'])
         for i in range(5):
             self.catcols.model().item(i).setCheckState(Qt.CheckState.Checked)
 
-        self.numcols = CheckableComboBox(parent=self.tab_2)
+        self.numcols = CheckableComboBox(parent=self.settings_tab)
         self.numcols.setGeometry(QRect(190, 220, 251, 22))
         self.numcols.setObjectName('numcols')
 
-        self.ref_levels = CheckableComboBox(parent=self.tab_2)
+        self.ref_levels = CheckableComboBox(parent=self.settings_tab)
         self.ref_levels.setGeometry(QRect(190, 260, 251, 22))
         self.ref_levels.setObjectName('ref_levels')
         self.ref_levels.addItems(['AREAP_51','SEX_1','ETHGROUP_1','LTILL_2','TENURE_1'])
         for i in range(5):
             self.ref_levels.model().item(i).setCheckState(Qt.CheckState.Checked)
-
 
     @pyqtSlot()
     def run_ea(self):
@@ -217,8 +213,33 @@ class MainWidget(QMainWindow):
 
     @pyqtSlot()
     def add_stat(self):
-        if self.stat_option.currentText() == 'Frequency Table (two-way)' and self.stats_list_contents.findChild(QTableView, name='freq_table_view') is None:
-            vbox = self.stats_list_contents.findChild(QVBoxLayout)
+        # TODO: Store stats tabs in a list and check that the tab does not exist before adding. (originally: self.stats_list_contents.findChild(QTableView, name='freq_table_view') is None) 
+        if self.stat_option.currentText() == 'Frequency Table (one-way)':
+            # Add frequency tab
+            # TODO: add a function to add do this for all stats tabs
+            self.stats_tab_1 = QWidget()
+            self.stats_tab_1.setObjectName("stats_tab_1")
+
+            # self.stats_tab_1_grid = QGridLayout(self.stats_tab_1)
+            # self.stats_tab_1_grid.setObjectName("stats_tab_1_grid")
+            self.stats_tab_1.setLayout(QGridLayout())
+
+            self.stats_list = QScrollArea(parent=self.stats_tab_1)
+            self.stats_list.setWidgetResizable(True)
+            self.stats_list.setObjectName("stats_list")
+            self.stats_list_contents = QWidget()
+            self.stats_list_contents.setObjectName("stats_list_contents")
+            self.stats_list.setWidget(self.stats_list_contents)
+
+            # self.stats_tab_1_grid.addWidget(self.stats_list, 0, 0, 1, 1)
+            self.stats_tab_1.layout().addWidget(self.stats_list, 0, 0, 1, 1)
+
+            self.stats_tabs.addTab(self.stats_tab_1, "Frequency")
+        
+            # Set scroll area's layout as vertical
+            self.stats_list_contents.setLayout(QVBoxLayout())
+
+            vbox = self.stats_list_contents.layout()
 
             # Set label
             self.freq_table_label = QLabel(parent=self.stats_list_contents)
