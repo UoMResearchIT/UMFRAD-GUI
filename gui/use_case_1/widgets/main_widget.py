@@ -70,6 +70,13 @@ class MainWidget(QMainWindow):
         for i in range(5):
             self.ref_levels.model().item(i).setCheckState(Qt.CheckState.Checked)
 
+        # Initialise variables
+        self._current_dialog = None
+
+    @property
+    def current_dialog(self):
+        return self._current_dialog
+
     @pyqtSlot()
     def run_ea(self):
         # TODO: Input validation
@@ -276,9 +283,10 @@ class MainWidget(QMainWindow):
 
     @pyqtSlot()
     def add_col_info(self):
-        dlg = ColInfoDialog(self)
-        if dlg.exec():
-            self.col_info_table_view.model().insertRows([dlg.data], -1, 1)
+        self._current_dialog = ColInfoDialog(self)
+        if self._current_dialog.exec():
+            self.col_info_table_view.model().insertRows([self._current_dialog.data], -1, 1)
+        self._current_dialog = None
 
     @pyqtSlot()
     def edit_col_info(self):
@@ -290,10 +298,11 @@ class MainWidget(QMainWindow):
                 for i in range(table_model.columnCount()):
                     row.append(table_model.index(m_index.row(), i).data(0))
 
-                dlg = ColInfoDialog(self, row)
-                if dlg.exec():
+                self._current_dialog = ColInfoDialog(self, row)
+                if self._current_dialog.exec():
                     for i in range(4):
-                        table_model.setData(table_model.index(m_index.row(), i), dlg.data[i], Qt.ItemDataRole.EditRole)
+                        table_model.setData(table_model.index(m_index.row(), i), self._current_dialog.data[i], Qt.ItemDataRole.EditRole)
+                self._current_dialog = None
     
     @pyqtSlot()
     def delete_col_info(self):
