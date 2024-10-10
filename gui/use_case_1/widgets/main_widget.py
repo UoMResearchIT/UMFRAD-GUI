@@ -72,7 +72,19 @@ class MainWidget(QMainWindow):
 
     @pyqtSlot()
     def run_ea(self):
-        var_dns = self.var_dns
+        # TODO: Input validation
+
+        # Get user inputs
+        var_dns = [[], [], [], [], self.num_row.value()]
+        col_info_data = self.col_info_table_view.model().getData()
+
+        for col_info_row in col_info_data:
+            values = col_info_row[2].split(',')
+            proportions = col_info_row[3].split(',')
+            var_dns[0].append([eval(v) for v in values])
+            var_dns[1].append([eval(p) for p in proportions])
+            var_dns[2].append([1 / len(proportions)] * len(proportions))
+            var_dns[3].append(col_info_row[0])
 
         # Load logistic regression, which is an output of some function, an input of EA
         outp1 = pd.read_csv('data/output1_logreg.csv', index_col=0)
@@ -173,7 +185,6 @@ class MainWidget(QMainWindow):
         # Import json file
         with open(os.path.join('data', 'config_files', 'var_dns.json'), 'r') as fp:
             var_dns = json.load(fp)
-            self.var_dns = var_dns
 
         # Process data to be displayed in col_info table
         # TODO: Use model to save data instead of list
