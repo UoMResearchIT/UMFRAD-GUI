@@ -17,7 +17,7 @@ from PyQt6 import uic
 from PyQt6.QtCore import QModelIndex, pyqtSlot, QAbstractTableModel, Qt, QRect
 from PyQt6.QtWidgets import QMainWindow, QFileDialog, QComboBox, QLabel, QTabWidget, QScrollArea, QHeaderView, QTableView, QAbstractItemView, QStyledItemDelegate, QAbstractItemDelegate, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout
 
-from .dialogs import ColInfoDialog, WarningDialog
+from .dialogs import ColInfoDialog, WarningMessage
 from .checkable_combo_box import CheckableComboBox
 
 sys.path.append(os.path.abspath('code'))
@@ -79,20 +79,61 @@ class MainWidget(QMainWindow):
 
     @pyqtSlot()
     def run_ea(self):
-        # TODO: Input validation
+        # Input validation: number of rows and columns
+        if self.num_row.value() is None:
+            self.display_warning("Number of rows is required")
+            return
+        if self.num_col.value() is None:
+            self.display_warning("Number of columns is required")
+            return
 
-        # Get user inputs
         var_dns = [[], [], [], [], self.num_row.value()]
         col_info_data = self.col_info_table_view.model().getData()
 
         for col_info_row in col_info_data:
-            values = col_info_row[2].split(',')
-            proportions = col_info_row[3].split(',')
-            var_dns[0].append([eval(v) for v in values])
-            var_dns[1].append([eval(p) for p in proportions])
+            # Input validation: check for empty cells
+            for cell in col_info_row:
+                if not cell:
+                    WarningMessage(self, "Please fill in the table", detailed_text="There should not be empty cells in the table. If the row is not required, please delete the row before running the Evolutionary Algorithm.").exec()
+                    return
+
+            # String manipulation
+            str_values = col_info_row[2].split(',')
+            str_proportions = col_info_row[3].split(',')
+
+            # Input validation: check data type of values
+            if col_info_row[1] == "Categorical" or col_info_row[1] == "Integer":
+                try:
+                    values = [int(v) for v in str_values]
+                except:
+                    WarningMessage(self, f"Values of type '{col_info_row[1]}' must be integers").exec()
+                    return
+            elif col_info_row[1] == "Float":
+                try:
+                    values = [float(v) for v in str_values]
+                except:
+                    WarningMessage(self, f"Values of type '{col_info_row[1]}' must be float").exec()
+                    return
+
+            # Input validation: check data type of proportions
+            try:
+                proportions = [float(p) for p in str_proportions]
+            except:
+                WarningMessage(self, f"Proportions must be of the type float").exec()
+                return
+
+            # Input validation: check propotions add to 1
+            if np.sum(proportions) != 1:
+                WarningMessage(self, "The proportions does not add up to 1").exec()
+                return
+
+            # Get user inputs
+            var_dns[0].append(values)
+            var_dns[1].append(proportions)
             var_dns[2].append([1 / len(proportions)] * len(proportions))
             var_dns[3].append(col_info_row[0])
 
+        # TODO: Input validation of statistics
         # Load logistic regression, which is an output of some function, an input of EA
         outp1 = pd.read_csv('data/output1_logreg.csv', index_col=0)
         outp1.index.name = 'features'

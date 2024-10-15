@@ -4,7 +4,7 @@
 
 from PyQt6 import uic
 from PyQt6.QtCore import pyqtSlot
-from PyQt6.QtWidgets import QDialog, QHeaderView, QTableWidgetItem
+from PyQt6.QtWidgets import QDialog, QMessageBox, QHeaderView, QTableWidgetItem
 
 
 class ColInfoDialog(QDialog):
@@ -59,7 +59,8 @@ class ColInfoDialog(QDialog):
         super().accept()
 
 
-class WarningDialog(QDialog):
-    def __init__(self):
-        super().__init__()
-        uic.loadUi('gui/use_case_1/widgets/warning_dialog.ui', self)
+class WarningMessage(QMessageBox):
+    def __init__(self, parent, text, informative_text=None, detailed_text=None):
+        super().__init__(QMessageBox.Icon.Warning, "Alert", text, buttons=QMessageBox.StandardButton.Ok, parent=parent)
+        self.setInformativeText(informative_text) if informative_text is not None else None
+        self.setDetailedText(detailed_text) if detailed_text is not None else None
