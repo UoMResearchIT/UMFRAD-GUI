@@ -93,7 +93,7 @@ SPDX-License-Identifier: apache-2.0
      </item>
      <item>
       <property name="text">
-       <string>Float</string>
+       <string>Continuous</string>
       </property>
      </item>
     </widget>

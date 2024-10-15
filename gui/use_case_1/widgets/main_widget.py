@@ -72,6 +72,7 @@ class MainWidget(QMainWindow):
 
         # Initialise variables
         self._current_dialog = None
+        self.best_df = None
 
     @property
     def current_dialog(self):
@@ -108,7 +109,7 @@ class MainWidget(QMainWindow):
                 except:
                     WarningMessage(self, f"Values of type '{col_info_row[1]}' must be integers").exec()
                     return
-            elif col_info_row[1] == "Float":
+            elif col_info_row[1] == "Continuous":
                 try:
                     values = [float(v) for v in str_values]
                 except:
@@ -156,17 +157,24 @@ class MainWidget(QMainWindow):
 
         # Initialise EA 
 
-        # Currently the results folder is passed into the EA function, so the output directory has to be selected before EA is run
-        # TODO: Separate run and save 
-        # Save files to directory
-        results_folder = QFileDialog.getExistingDirectory(self, "Select Folder")
-        if not results_folder:
-            return
+        results_filename = None
+        results_filename_ch = None
+        # results_filename_diversity = None
+        # results_filename_diversity_coeffs = None
+        verbose = False
 
-        results_filename = os.path.join(results_folder, 'test_mse.csv')
-        results_filename_ch = os.path.join(results_folder, 'test_mse_ch.csv')
-        # results_filename_diversity = results_folder+'test_mse_diversity.csv'
-        # results_filename_diversity_coeffs = results_folder+'test_mse_diversity_coeffs.csv'
+        if self.save_results.isChecked():
+            # Save files to directory
+            results_folder = QFileDialog.getExistingDirectory(self, "Select Folder")
+            if not results_folder:
+                return
+
+            results_filename = os.path.join(results_folder, 'test_mse.csv')
+            results_filename_ch = os.path.join(results_folder, 'test_mse_ch.csv')
+            # results_filename_diversity = os.path.join(results_folder, 'test_mse_diversity.csv')
+            # results_filename_diversity_coeffs = os.path.join(results_folder, 'test_mse_diversity_coeffs.csv')
+            verbose = True
+
         random_sd = 123  # random seed
 
         # initialise population, store the scores in initial file
@@ -174,7 +182,9 @@ class MainWidget(QMainWindow):
                                         filename=results_filename,output1=outp1,catvars=catcols, numvars=numcols,
                                         target='CARS', reflevels=ref_levels, le=le, scaler=scaler, errortype='mse',
                                         diversity_meas=False,joblib_num_cores=job_num_cores,
-                                        joblib_max_nbytes=job_max_nbytes, verbose=True)
+                                        joblib_max_nbytes=job_max_nbytes, verbose=verbose)
+        # print Population initialised using {initial_pop_dn} distribution
+        # print Scores calculated
 
         # initialise variables to store the 'best' dataframe across all generations
         best_score = 100            # best score - choose very high to initialise
@@ -186,8 +196,8 @@ class MainWidget(QMainWindow):
         # print(scores)
 
         # Raise error if condition not met (GUI: in the form of an alert?)
-        # assert np.max(scores) > 4
-        # assert np.std(scores) < 0.3, np.std(scores)
+        assert np.max(scores) > 4
+        assert np.std(scores) < 0.3, np.std(scores)
 
         # Run EA
         for i in range(generations):
@@ -197,19 +207,24 @@ class MainWidget(QMainWindow):
                                         catvars=catcols, numvars=numcols,target='CARS', reflevels=ref_levels, le=le, scaler=scaler, 
                                         errortype='mse',joblib_num_cores=-2, joblib_max_nbytes='10M', 
                                         cross_rate=0, cross_prob=None, mut_rate=m_rate, mut_dist='univariate',
-                                        next_gen='best',verbose=True)  
+                                        next_gen='best',verbose=verbose)  
             
             print(f"Gen {i} at {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} min {np.min(scores)}, mean {np.mean(scores)}")
             
-            # store the "best" dataframe, from whichever generation. 
+            # Store the current "best" dataframe and the generation
             if min(scores) < best_score:
                 best_score = min(scores)
                 best_df = pop[scores.index(best_score)]
                 best_gen = i
+            
+            # Dataset with minimum score found
             if min(scores) == 0:
-                print('Dataset with minimum score found')
-          
+                break
+
         print(f'minimum score score was {best_score} at generation {best_gen}')
+        self.best_score = best_score
+        self.best_df = best_df
+        self.best_gen = best_gen
 
         # Compare the regression coefficients for the optimal synthetic dataset with the original coefficients
         df = urfuncs.preprocess_cols(pop[0], catcols, numcols, le, scaler, drop_orig_col=True)
@@ -253,22 +268,13 @@ class MainWidget(QMainWindow):
 
     @pyqtSlot()
     def open_save_dialog(self):
-        # # Open file diaglog
-        # fname = QFileDialog.getOpenFileName(
-        #     self,
-        #     "Open File",
-        #     "${HOME}",
-        #     "All Files (*);; Python Files (*.py);; PNG Files (*.png)",
-        # )
-
-        # # Save file dialog
-        # fname = QFileDialog.getSaveFileName(self, "Save File")
-
-        # # Warning dialog
-        # dlg = WarningDialog()
-        # dlg.exec()
-
-        pass
+        if self.best_df is not None:
+            # Save file dialog
+            filename = QFileDialog.getSaveFileName(self, "Save File", "best_dataset.csv", "CSV Files (*.csv)")
+            path = filename[0] if filename[0].endswith('.csv') else filename[0] + '.csv'
+            self.best_df.to_csv(path, encoding='utf-8', index=False, header=True)
+        else:
+            WarningMessage(self, "Please generate the output before saving.").exec()
 
     @pyqtSlot()
     def add_stat(self):
