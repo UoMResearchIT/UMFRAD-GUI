@@ -17,7 +17,7 @@ from PyQt6 import uic
 from PyQt6.QtCore import QModelIndex, pyqtSlot, QAbstractTableModel, Qt, QRect
 from PyQt6.QtWidgets import QMainWindow, QFileDialog, QComboBox, QLabel, QTabWidget, QScrollArea, QHeaderView, QTableView, QAbstractItemView, QStyledItemDelegate, QAbstractItemDelegate, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout
 
-from .dialogs import ColInfoDialog, WarningMessage
+from .dialogs import ColInfoDialog, LoadConfigDialog, WarningMessage
 from .checkable_combo_box import CheckableComboBox
 
 sys.path.append(os.path.abspath('code'))
@@ -244,6 +244,12 @@ class MainWidget(QMainWindow):
         # Export vars_dns as json file
         # with open(os.path.join('data', 'config_files', 'var_dns.json'), 'w') as fp:
         #     json.dump(var_dns, fp)
+
+        self._current_dialog = LoadConfigDialog(self)
+        if self._current_dialog.exec():
+            print("'Ok' clicked")
+            print(self._current_dialog.data)
+        self._current_dialog = None
 
         # Import json file
         with open(os.path.join('data', 'config_files', 'var_dns.json'), 'r') as fp:
