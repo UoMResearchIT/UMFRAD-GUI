@@ -1,0 +1,3 @@
+[submodule "UMFRAD"]
+	path = UMFRAD
+	url = https://github.com/UoMResearchIT/UMFRAD.git
