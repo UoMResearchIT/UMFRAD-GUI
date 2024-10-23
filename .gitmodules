@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2024 University of Manchester
+#
+# SPDX-License-Identifier: apache-2.0
+
+[submodule "UMFRAD"]
+	path = UMFRAD
+	url = https://github.com/UoMResearchIT/UMFRAD.git

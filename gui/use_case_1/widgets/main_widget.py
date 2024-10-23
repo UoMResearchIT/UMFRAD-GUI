@@ -20,7 +20,7 @@ from PyQt6.QtWidgets import QMainWindow, QFileDialog, QComboBox, QLabel, QTabWid
 from .dialogs import ColInfoDialog, LoadConfigDialog, WarningMessage
 from .checkable_combo_box import CheckableComboBox
 
-sys.path.append(os.path.abspath('code'))
+sys.path.append(os.path.abspath('UMFRAD/code'))
 
 import EA_functions as ea
 import EA_utility_risk_functions as urfuncs
