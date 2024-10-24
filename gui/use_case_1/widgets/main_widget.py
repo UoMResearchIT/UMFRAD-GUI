@@ -75,6 +75,8 @@ class MainWidget(QMainWindow):
             return
         
         var_dns = self.var_dns
+        var_dns_dec = [['PAY','HEIGHT'], [5, 1.24], [100.00, 1.89], [31.45, None], [10.44, None], [0,2], [True, False], [[-99],[]], [[0.1],[]],[0,4]]
+        var_types = {'AREAP':'cat','AGE':'int','SEX':'cat','ETHGROUP':'cat','LTILL':'cat','TENURE':'cat','CARS':'cat','PAY':'float','HEIGHT':'float'}
 
         # TODO: Input validation of statistics
         # Load logistic regression, which is an output of some function, an input of EA
@@ -88,6 +90,8 @@ class MainWidget(QMainWindow):
         job_max_nbytes = str(self.job_max_nbytes.value()) + 'M'
         catcols = self.catcols.currentData()
         numcols = self.numcols.currentData()
+        predictors = ['AREAP', 'AGE', 'SEX', 'ETHGROUP', 'LTILL', 'TENURE']
+        target = 'CARS'
         ref_levels = self.ref_levels.currentData()
         le = preprocessing.LabelEncoder()
         scaler = StandardScaler()
@@ -122,9 +126,9 @@ class MainWidget(QMainWindow):
         # initialise population, store the scores in initial file
         pop,scores = ea.setup_initial_pop(var_dns,population_size, initial_pop_dn='uniform',rand_seed=random_sd,
                                         filename=results_filename,output1=outp1,catvars=catcols, numvars=numcols,
-                                        target='CARS', reflevels=ref_levels, le=le, scaler=scaler, errortype='mse',
-                                        diversity_meas=False,joblib_num_cores=job_num_cores,
-                                        joblib_max_nbytes=job_max_nbytes, verbose=verbose)
+                                        target=target,predictors=predictors,reflevels=ref_levels, le=le, scaler=scaler,
+                                        errortype='mse',source_distribution_dec=var_dns_dec,diversity_meas=False,
+                                        joblib_num_cores=job_num_cores,joblib_max_nbytes=job_max_nbytes, verbose=verbose)
         # print Population initialised using {initial_pop_dn} distribution
         # print Scores calculated
 
@@ -143,11 +147,11 @@ class MainWidget(QMainWindow):
 
         # Run EA
         for i in range(generations):
-            m_rate=0.01   # constant mutation rate   
+            m_rate=0.01   # constant mutation rate
             pop, scores = ea.GA_parallel(pop=pop, scores_pop=scores, pop_size=population_size, source_distribution=var_dns,
-                                        filename=results_filename, filename_ch=results_filename_ch,output1=outp1,
-                                        catvars=catcols, numvars=numcols,target='CARS', reflevels=ref_levels, le=le, scaler=scaler, 
-                                        errortype='mse',joblib_num_cores=-2, joblib_max_nbytes='10M', 
+                                        source_distribution_dec=var_dns_dec,var_types=var_types,filename=results_filename,filename_ch=results_filename_ch,
+                                        output1=outp1,catvars=catcols, numvars=numcols,target=target,predictors=predictors,reflevels=ref_levels, 
+                                        le=le, scaler=scaler, errortype='mse',joblib_num_cores=-2, joblib_max_nbytes='10M', 
                                         cross_rate=0, cross_prob=None, mut_rate=m_rate, mut_dist='univariate',
                                         next_gen='best',verbose=verbose)  
             
@@ -169,7 +173,8 @@ class MainWidget(QMainWindow):
         self.best_gen = best_gen
 
         # Compare the regression coefficients for the optimal synthetic dataset with the original coefficients
-        df = urfuncs.preprocess_cols(pop[0], catcols, numcols, le, scaler, drop_orig_col=True)
+        df = pop[0][predictors + [target]]
+        df = urfuncs.preprocess_cols(df, catcols, numcols, le, scaler, drop_orig_col=True)
         df = df.drop(ref_levels, axis=1)
         df_coeffs = urfuncs.run_logreg(df, 'CARS')
         pd.concat([outp1, df_coeffs], axis=0)
@@ -199,6 +204,8 @@ class MainWidget(QMainWindow):
         if self.best_df is not None:
             # Save file dialog
             filename = QFileDialog.getSaveFileName(self, "Save File", "best_dataset.csv", "CSV Files (*.csv)")
+            if not filename[0]:
+                return
             path = filename[0] if filename[0].endswith('.csv') else filename[0] + '.csv'
             self.best_df.to_csv(path, encoding='utf-8', index=False, header=True)
         else:
