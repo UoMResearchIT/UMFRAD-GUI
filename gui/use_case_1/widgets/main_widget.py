@@ -20,16 +20,19 @@ from PyQt6.QtWidgets import QMainWindow, QFileDialog, QComboBox, QLabel, QTabWid
 from .dialogs import ColInfoDialog, LoadConfigDialog, WarningMessage
 from .checkable_combo_box import CheckableComboBox
 
-sys.path.append(os.path.abspath('UMFRAD/code'))
-
-import EA_functions as ea
-import EA_utility_risk_functions as urfuncs
+import UMFRAD.code.EA_functions as ea
+import UMFRAD.code.EA_utility_risk_functions as urfuncs
 
 
 class MainWidget(QMainWindow):
     def __init__(self):
         super().__init__()
-        uic.loadUi('gui/use_case_1/widgets/main_widget.ui', self)
+
+        ui_path = 'gui/use_case_1/widgets/main_widget.ui'
+        if getattr(sys, 'frozen', False):
+            uic.loadUi(os.path.join('lib', ui_path), self)
+        else:
+            uic.loadUi(ui_path, self)
 
         # Main buttons clicked
         self.run_btn.clicked.connect(self.run_ea)
