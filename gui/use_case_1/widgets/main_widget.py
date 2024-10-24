@@ -15,7 +15,7 @@ from sklearn.preprocessing import StandardScaler
 
 from PyQt6 import uic
 from PyQt6.QtCore import QModelIndex, pyqtSlot, QAbstractTableModel, Qt, QRect
-from PyQt6.QtWidgets import QMainWindow, QFileDialog, QComboBox, QLabel, QTabWidget, QScrollArea, QHeaderView, QTableView, QAbstractItemView, QStyledItemDelegate, QAbstractItemDelegate, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout
+from PyQt6.QtWidgets import QMainWindow, QFileDialog, QComboBox, QLabel, QTabWidget, QScrollArea, QAbstractScrollArea, QHeaderView, QTableView, QAbstractItemView, QStyledItemDelegate, QAbstractItemDelegate, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout
 
 from .dialogs import ColInfoDialog, LoadConfigDialog, WarningMessage
 from .checkable_combo_box import CheckableComboBox
@@ -91,7 +91,7 @@ class MainWidget(QMainWindow):
         var_dns = [[], [], [], [], self.num_row.value()]
         col_info_data = self.col_info_table_view.model().getData()
 
-        for col_info_row in col_info_data:
+        for i, col_info_row in enumerate(col_info_data):
             # Input validation: check for empty cells
             for cell in col_info_row:
                 if not cell:
@@ -107,25 +107,25 @@ class MainWidget(QMainWindow):
                 try:
                     values = [int(v) for v in str_values]
                 except:
-                    WarningMessage(self, f"Values of type '{col_info_row[1]}' must be integers").exec()
+                    WarningMessage(self, f"Values of type '{col_info_row[1]}' must be integers", detailed_text=f"Error in row {str(i)}, variable name '{col_info_row[0]}'").exec()
                     return
             elif col_info_row[1] == "Continuous":
                 try:
                     values = [float(v) for v in str_values]
                 except:
-                    WarningMessage(self, f"Values of type '{col_info_row[1]}' must be float").exec()
+                    WarningMessage(self, f"Values of type '{col_info_row[1]}' must be float", detailed_text=f"Error in row {str(i)}, variable name '{col_info_row[0]}'").exec()
                     return
 
             # Input validation: check data type of proportions
             try:
                 proportions = [float(p) for p in str_proportions]
             except:
-                WarningMessage(self, f"Proportions must be of the type float").exec()
+                WarningMessage(self, f"Proportions must be of the type float", detailed_text=f"Error in row {str(i)}, variable name '{col_info_row[0]}'").exec()
                 return
 
             # Input validation: check propotions add to 1
             if np.sum(proportions) != 1:
-                WarningMessage(self, "The proportions does not add up to 1").exec()
+                WarningMessage(self, "The proportions does not add up to 1", detailed_text=f"Error in row {str(i)}, variable name '{col_info_row[0]}'").exec()
                 return
 
             # Get user inputs
@@ -312,27 +312,54 @@ class MainWidget(QMainWindow):
 
             vbox = self.stats_list_contents.layout()
 
-            # Set label
-            self.freq_table_label = QLabel(parent=self.stats_list_contents)
-            self.freq_table_label.setObjectName('freq_table_label')
-            self.freq_table_label.setText("List of column values and their frequency")
-            vbox.addWidget(self.freq_table_label)
+            # # Set label
+            # self.freq_table_label = QLabel(parent=self.stats_list_contents)
+            # self.freq_table_label.setObjectName('freq_table_label')
+            # self.freq_table_label.setText("List of column values and their frequency")
+            # vbox.addWidget(self.freq_table_label)
 
-            # Initialise frequency table view
-            self.freq_table_view = QTableView(parent=self.stats_list_contents)
-            self.freq_table_view.setObjectName('freq_table_view')
-            self.freq_table_view.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
-            vbox.addWidget(self.freq_table_view)
+            # # Initialise frequency table view
+            # self.freq_table_view = QTableView(parent=self.stats_list_contents)
+            # self.freq_table_view.setObjectName('freq_table_view')
+            # self.freq_table_view.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+            # vbox.addWidget(self.freq_table_view)
+
+            # # Populate table
+            # freq_data = []
+            # col_info_data = self.col_info_table_view.model().getData()
+            # for col_info_row in col_info_data:
+            #     values = col_info_row[2].split(',')
+            #     proportions = col_info_row[3].split(',')
+            #     for i, value in enumerate(values):
+            #         freq_data.append([col_info_row[0], value, proportions[i]])
+            # self.freq_table_view.setModel(FreqTableModel(freq_data))
 
             # Populate table
-            freq_data = []
+            self.freq_table_labels = []
+            self.freq_table_views = []
             col_info_data = self.col_info_table_view.model().getData()
-            for col_info_row in col_info_data:
+            for i, col_info_row in enumerate(col_info_data):
+                label = QLabel(parent=self.stats_list_contents)
+                label.setObjectName('freq_table_label' + str(i))
+                label.setText(col_info_row[0] if col_info_row[0] else "<variable name>")
+                vbox.addWidget(label)
+                self.freq_table_labels.append(label)
+
+                freq_table_view = QTableView(parent=self.stats_list_contents)
+                freq_table_view.setObjectName('freq_table_view' + str(i))
+                freq_table_view.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+                # freq_table_view.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+                freq_table_view.setSizeAdjustPolicy(QAbstractScrollArea.SizeAdjustPolicy.AdjustToContents)
+                vbox.addWidget(freq_table_view)
+                self.freq_table_views.append(freq_table_view)
+
                 values = col_info_row[2].split(',')
                 proportions = col_info_row[3].split(',')
-                for i, value in enumerate(values):
-                    freq_data.append([col_info_row[0], value, proportions[i]])
-            self.freq_table_view.setModel(FreqTableModel(freq_data))
+                freq_data = []
+                for j, value in enumerate(values):
+                    freq_data.append([value, proportions[j], ''])
+
+                freq_table_view.setModel(FreqTableModel(freq_data, col_info_row[0]))
 
     @pyqtSlot()
     def add_col_info(self):
@@ -389,13 +416,14 @@ class MainWidget(QMainWindow):
 
 
 class FreqTableModel(QAbstractTableModel):
-    def __init__(self, data):
+    def __init__(self, data, var_name):
         super().__init__()
         self._data = data
+        self._var_name = var_name
 
     def headerData(self, section, orientation, role):
         if (role == Qt.ItemDataRole.DisplayRole or role == Qt.ItemDataRole.EditRole) and orientation == Qt.Orientation.Horizontal:
-            header = ['Column', 'Value', 'Frequency']
+            header = [self._var_name if self._var_name else '<variable name>', 'Proportion', 'Missing']
             return header[section]
         else: 
             return super().headerData(section, orientation, role)
