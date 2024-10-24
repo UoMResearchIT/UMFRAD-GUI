@@ -1,0 +1,14 @@
+[project]
+name = "umfrad"
+version = "0.1"
+description = "GUI for Enhancing Data Accessibility and Security through Innovative Data Synthesis (EDASIDA) project"
+
+[tool.cxfreeze]
+executables = [
+    {script = "main.py", base = "gui"}
+]
+
+[tool.cxfreeze.build_exe]
+excludes = ["pytest"]
+zip_include_packages = ["pyqt6"]
+include_msvcr = true
