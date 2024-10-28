@@ -11,6 +11,6 @@ scikit-learn
 statsmodels
 nbstripout
 nbmake
-pyqt6==6.4.2
+pyqt6-tools
 pytest==8.3.2
 pytest-qt==4.4.0
