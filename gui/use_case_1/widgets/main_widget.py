@@ -9,13 +9,14 @@ import sys
 import numpy as np
 import pandas as pd
 
+from glob import glob
 from datetime import datetime
 from sklearn import preprocessing
 from sklearn.preprocessing import StandardScaler
 
 from PyQt6 import uic
 from PyQt6.QtCore import pyqtSlot, Qt, QRect, QRegularExpression
-from PyQt6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit
+from PyQt6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit, QListWidget
 
 from .dialogs import WarningMessage
 from .checkable_combo_box import CheckableComboBox
@@ -36,17 +37,30 @@ class MainWidget(QMainWindow):
         self.save_btn.clicked.connect(self.open_save_dialog)
 
         # Initialise list of csv filename(s) fields and buttons
-        browse_btn_regex = QRegularExpression("browse_[a-z\\_]+_btn")
-        self._browse_btns = self.findChildren(QPushButton, browse_btn_regex)
-        self._csv_filenames = []
+        csv_filename_field_regex = QRegularExpression("[a-z\\_]+_fname")
+        csv_filename_list_regex = QRegularExpression("[a-z\\_]+_fnames")
+        self._csv_fields = self.findChildren(QLineEdit, csv_filename_field_regex)
+        self._csv_list_widgets = self.findChildren(QListWidget, csv_filename_list_regex)
 
-        for i, button in enumerate(self._browse_btns):
-            name = button.objectName()[7:-4]
-            name += "_fname" if name == "var_name_type" else "_fnames"
-            self._csv_filenames.append(self.findChild(QLineEdit, name))
+        # Browse buttons clicked (single file)
+        for i, field in enumerate(self._csv_fields):
+            btn_name = f"browse_{field.objectName()[:-6]}_btn"
+            button = self.findChild(QPushButton, btn_name)
             # Note: Lambda captures the variable and not the value, so will use the final value of the loop variable.
             #       Assigning i to index avoids this.
-            button.clicked.connect(lambda checked, index=i: self.browse_files(index))
+            button.clicked.connect(lambda checked, index=i: self.browse_and_set_path(index))
+        
+        # Browse buttons clicked (multiple files and single folder)
+        for i, widget in enumerate(self._csv_list_widgets):
+            name = widget.objectName()[:-7]
+            btn1_name = f"browse_{name}_btn"
+            btn2_name = f"browse_dir_{name}_btn"
+            button1 = self.findChild(QPushButton, btn1_name)
+            button2 = self.findChild(QPushButton, btn2_name)
+            # Note: Lambda captures the variable and not the value, so will use the final value of the loop variable.
+            #       Assigning i to index avoids this.
+            button1.clicked.connect(lambda checked, index=i: self.browse_and_set_multiple_paths(index))
+            button2.clicked.connect(lambda checked, index=i: self.browse_and_set_multiple_paths(index, is_folder=True))
 
         # Initialise CheckableComboBoxes in advanced settings tab
         self.catcols = CheckableComboBox(parent=self.settings_tab)
@@ -70,6 +84,7 @@ class MainWidget(QMainWindow):
         # Initialise variables
         self._current_dialog = None
         self.best_df = None
+        self._csv_filename_dict = {}
 
     @property
     def current_dialog(self):
@@ -212,11 +227,25 @@ class MainWidget(QMainWindow):
             WarningMessage(self, "Please generate the output before saving.").exec()
     
     @pyqtSlot()
-    def browse_files(self, index):
+    def browse_and_set_path(self, index):
         filename = QFileDialog.getOpenFileName(self, "Open File", "", "CSV Files (*.csv)")
         if not filename[0]:
             return
-        self._csv_filenames[index].setText(filename[0])
+        self._csv_fields[index].setText(filename[0])
+
+    @pyqtSlot()
+    def browse_and_set_multiple_paths(self, index, is_folder=False):
+        if is_folder:
+            dir = QFileDialog.getExistingDirectory(self, "Select Folder")
+            if not dir:
+                return
+            filenames = glob(os.path.join(dir, '*.csv'))
+        else:
+            files = QFileDialog.getOpenFileNames(self, "Open File", "", "CSV Files (*.csv)")
+            if not files[0]:
+                return
+            filenames = files[0]
+        self._csv_list_widgets[index].addItems(filenames)
 
     def closeEvent(self, event):
         os._exit(00)
