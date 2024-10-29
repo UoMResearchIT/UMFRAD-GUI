@@ -9,6 +9,7 @@ executables = [
 ]
 
 [tool.cxfreeze.build_exe]
+include_files = ["data"]
 excludes = ["pytest"]
 zip_include_packages = ["pyqt6"]
 include_msvcr = true
