@@ -4,8 +4,7 @@
 
 import sys
 
-# # Sub directories
-# sys.path.append('widgets')
+from joblib import parallel_backend
 
 from PyQt6.QtWidgets import QApplication
 from gui.use_case_1.widgets.main_widget import MainWidget
@@ -17,6 +16,8 @@ def main():
     main_widget = MainWidget()
     main_widget.show()
     sys.exit(app.exec())
-    
+
 if __name__ == '__main__':
+    if getattr(sys, 'frozen', False):
+        parallel_backend("threading")
     main()
