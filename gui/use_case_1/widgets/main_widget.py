@@ -8,6 +8,7 @@ import sys
 
 import numpy as np
 import pandas as pd
+import qtawesome as qta
 
 from glob import glob
 from datetime import datetime
@@ -15,8 +16,9 @@ from sklearn import preprocessing
 from sklearn.preprocessing import StandardScaler
 
 from PyQt6 import uic
-from PyQt6.QtCore import pyqtSlot, Qt, QRect, QRegularExpression
-from PyQt6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit, QListWidget
+from PyQt6.QtGui import QIcon, QAction
+from PyQt6.QtCore import pyqtSlot, Qt, QRect, QRegularExpression, QTimer
+from PyQt6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit, QListWidget, QListWidgetItem, QStyledItemDelegate, QStyleOptionViewItem, QLabel, QToolButton
 
 from .dialogs import WarningMessage
 from .checkable_combo_box import CheckableComboBox
@@ -35,6 +37,7 @@ class MainWidget(QMainWindow):
         # Main buttons clicked
         self.run_btn.clicked.connect(self.run_ea)
         self.save_btn.clicked.connect(self.open_save_dialog)
+        self.validate_all_btn.clicked.connect(self.validate_all)
 
         # Initialise list of csv filename(s) fields and buttons
         csv_filename_field_regex = QRegularExpression("[a-z\\_]+_fname")
@@ -50,8 +53,11 @@ class MainWidget(QMainWindow):
             #       Assigning i to index avoids this.
             button.clicked.connect(lambda checked, index=i: self.browse_and_set_path(index))
         
+        delegate = ListItemDelegate()
+
         # Browse buttons clicked (multiple files and single folder)
         for i, widget in enumerate(self._csv_list_widgets):
+            widget.setItemDelegate(delegate)
             name = widget.objectName()[:-7]
             btn1_name = f"browse_{name}_btn"
             btn2_name = f"browse_dir_{name}_btn"
@@ -226,12 +232,61 @@ class MainWidget(QMainWindow):
         else:
             WarningMessage(self, "Please generate the output before saving.").exec()
     
+    def update_validation_status(self, object, status, mock_valid=1):
+        if status == 1:
+            icon = QIcon(qta.icon('fa5s.dot-circle')) # In progress
+        elif status == 2 and mock_valid == 1:
+            icon = QIcon(qta.icon('fa5s.check-circle'))
+        elif status == 2 and mock_valid == 0:
+            icon = QIcon(qta.icon('fa5s.times-circle'))
+        
+        object.setIcon(icon)
+        if status == 1:
+            QTimer.singleShot(1000, lambda: self.update_validation_status(object, 2, mock_valid))
+
+    def validate_all_recursive(self, jobs):
+        if jobs:
+            job = jobs.pop(0)
+            # TODO: Validation using job[0] and job[1], input type and filename respectively
+            QTimer.singleShot(1000, lambda: self.update_validation_status(job[2], 1, len(jobs) % 2))
+            QTimer.singleShot(1000, lambda: self.validate_all_recursive(jobs))
+        else:
+            WarningMessage(self, "There are errors in the uploaded CSVs", informative_text="<informative text>", detailed_text="<detailed text>").exec()
+
+    @pyqtSlot()
+    def validate_all(self):
+        jobs = []
+        type = 1
+
+        for action in self._csv_fields[0].actions():
+            jobs.append((type, self._csv_fields[0].text(), action))
+
+        for widget in self._csv_list_widgets:
+            type += 1
+            for item_index in range(widget.count()):
+                item = widget.item(item_index)
+                jobs.append((type, item.text(), item))
+
+        for field in self._csv_fields[1:]:
+            type += 1
+            for action in field.actions():
+                jobs.append((type, field.text(), action))
+        
+        QTimer.singleShot(0, lambda: self.validate_all_recursive(jobs))
+
     @pyqtSlot()
     def browse_and_set_path(self, index):
         filename = QFileDialog.getOpenFileName(self, "Open File", "", "CSV Files (*.csv)")
         if not filename[0]:
             return
         self._csv_fields[index].setText(filename[0])
+        icon = QIcon(qta.icon('fa5s.circle'))
+        if self._csv_fields[index].actions():
+            self._csv_fields[index].actions()[0].setIcon(icon)
+        else:
+            self._csv_fields[index].addAction(icon, QLineEdit.ActionPosition.TrailingPosition)
+        # TODO: add actions to a list?
+        # action.triggered.connect()
 
     @pyqtSlot()
     def browse_and_set_multiple_paths(self, index, is_folder=False):
@@ -245,7 +300,15 @@ class MainWidget(QMainWindow):
             if not files[0]:
                 return
             filenames = files[0]
-        self._csv_list_widgets[index].addItems(filenames)
+        icon = QIcon(qta.icon('fa5s.circle'))
+        for fn in filenames:
+            QListWidgetItem(icon, fn, self._csv_list_widgets[index], 0)
 
     def closeEvent(self, event):
         os._exit(00)
+
+
+class ListItemDelegate(QStyledItemDelegate):
+    def paint(self, painter, option, index):
+        option.decorationPosition = QStyleOptionViewItem.Position.Right
+        super().paint(painter, option, index)
