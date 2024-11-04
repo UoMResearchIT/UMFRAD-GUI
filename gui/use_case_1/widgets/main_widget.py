@@ -52,7 +52,14 @@ class MainWidget(QMainWindow):
             # Note: Lambda captures the variable and not the value, so will use the final value of the loop variable.
             #       Assigning i to index avoids this.
             button.clicked.connect(lambda checked, index=i: self.browse_and_set_path(index))
-        
+
+            # Enable clear button and replace icon
+            field.setClearButtonEnabled(True)
+            clear_btn = field.findChild(QToolButton)
+            clear_btn.defaultAction().setIcon(qta.icon('fa5s.trash'))
+            clear_btn.setEnabled(True) # Enable after changing icon
+            clear_btn.clicked.connect((lambda checked, index=i: self.clear_actions(index)))
+
         delegate = ListItemDelegate()
 
         # Browse buttons clicked (multiple files and single folder)
@@ -67,6 +74,12 @@ class MainWidget(QMainWindow):
             #       Assigning i to index avoids this.
             button1.clicked.connect(lambda checked, index=i: self.browse_and_set_multiple_paths(index))
             button2.clicked.connect(lambda checked, index=i: self.browse_and_set_multiple_paths(index, is_folder=True))
+
+            # Delete button behaviours
+            del_btn_name = f"delete_{name}_btn"
+            del_btn = self.findChild(QPushButton, del_btn_name)
+            del_btn.clicked.connect(lambda checked, index=i: self.delete_filename_items(index))
+            widget.selectionModel().selectionChanged.connect(lambda new_selection, old_selection, index=i, btn=del_btn: self.filename_item_selection_changed(index, btn)) # new = select, old = deselect
 
         # Initialise CheckableComboBoxes in advanced settings tab
         self.catcols = CheckableComboBox(parent=self.settings_tab)
@@ -303,6 +316,30 @@ class MainWidget(QMainWindow):
         icon = QIcon(qta.icon('fa5s.circle'))
         for fn in filenames:
             QListWidgetItem(icon, fn, self._csv_list_widgets[index], 0)
+    
+    @pyqtSlot()
+    def clear_actions(self, index):
+        field = self._csv_fields[index]
+        icon = QIcon(qta.icon('fa5s.circle'))
+        if field.actions():
+            field.removeAction(field.actions()[0])
+
+    @pyqtSlot()
+    def delete_filename_items(self, index):
+        selected_rows = []
+        for m_index in self._csv_list_widgets[index].selectionModel().selectedIndexes():
+            selected_rows.append(m_index.row())
+
+        selected_rows.sort(reverse=True)
+        for row in selected_rows:
+            self._csv_list_widgets[index].model().removeRow(row) # Returns true and false, can use for confirmation messages
+
+    @pyqtSlot()
+    def filename_item_selection_changed(self, index, del_btn):
+        if self._csv_list_widgets[index].selectionModel().hasSelection():
+            del_btn.setEnabled(True)
+        else:
+            del_btn.setEnabled(False)
 
     def closeEvent(self, event):
         os._exit(00)

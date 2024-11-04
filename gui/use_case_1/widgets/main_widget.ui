@@ -560,6 +560,16 @@ SPDX-License-Identifier: apache-2.0
                   </widget>
                  </item>
                  <item>
+                  <widget class="QPushButton" name="delete_uni_cat_int_btn">
+                   <property name="enabled">
+                    <bool>false</bool>
+                   </property>
+                   <property name="text">
+                    <string>Delete</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
                   <spacer name="verticalSpacer_6">
                    <property name="orientation">
                     <enum>Qt::Vertical</enum>
@@ -587,6 +597,16 @@ SPDX-License-Identifier: apache-2.0
                   <widget class="QPushButton" name="browse_dir_uni_continuous_btn">
                    <property name="text">
                     <string>Browse Folder</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="delete_uni_continuous_btn">
+                   <property name="enabled">
+                    <bool>false</bool>
+                   </property>
+                   <property name="text">
+                    <string>Delete</string>
                    </property>
                   </widget>
                  </item>
@@ -817,6 +837,16 @@ SPDX-License-Identifier: apache-2.0
                   </widget>
                  </item>
                  <item>
+                  <widget class="QPushButton" name="delete_bi_cat_int_btn">
+                   <property name="enabled">
+                    <bool>false</bool>
+                   </property>
+                   <property name="text">
+                    <string>Delete</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
                   <spacer name="verticalSpacer_12">
                    <property name="orientation">
                     <enum>Qt::Vertical</enum>
@@ -844,6 +874,16 @@ SPDX-License-Identifier: apache-2.0
                   <widget class="QPushButton" name="browse_dir_bi_cond_medians_btn">
                    <property name="text">
                     <string>Browse Folder</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="delete_bi_cond_medians_btn">
+                   <property name="enabled">
+                    <bool>false</bool>
+                   </property>
+                   <property name="text">
+                    <string>Delete</string>
                    </property>
                   </widget>
                  </item>
@@ -879,6 +919,16 @@ SPDX-License-Identifier: apache-2.0
                   </widget>
                  </item>
                  <item>
+                  <widget class="QPushButton" name="delete_bi_cond_means_btn">
+                   <property name="enabled">
+                    <bool>false</bool>
+                   </property>
+                   <property name="text">
+                    <string>Delete</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
                   <spacer name="verticalSpacer_9">
                    <property name="orientation">
                     <enum>Qt::Vertical</enum>
@@ -910,6 +960,16 @@ SPDX-License-Identifier: apache-2.0
                   </widget>
                  </item>
                  <item>
+                  <widget class="QPushButton" name="delete_cond_medians_btn">
+                   <property name="enabled">
+                    <bool>false</bool>
+                   </property>
+                   <property name="text">
+                    <string>Delete</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
                   <spacer name="verticalSpacer_10">
                    <property name="orientation">
                     <enum>Qt::Vertical</enum>
@@ -937,6 +997,16 @@ SPDX-License-Identifier: apache-2.0
                   <widget class="QPushButton" name="browse_dir_cond_means_btn">
                    <property name="text">
                     <string>Browse Folder</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="delete_cond_means_btn">
+                   <property name="enabled">
+                    <bool>false</bool>
+                   </property>
+                   <property name="text">
+                    <string>Delete</string>
                    </property>
                   </widget>
                  </item>
