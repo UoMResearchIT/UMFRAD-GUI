@@ -17,9 +17,16 @@ A Command Line Interface (CLI)
 
 ### 1. Clone the repo
 
-In the CLI:
-`git clone https://github.com/UoMResearchIT/UMFRAD-GUI.git`
+To clone the [repository](https://github.com/UoMResearchIT/UMFRAD-GUI), click `<> Code` above the list of files on the GitHub page of this repo, and copy the URL under your choice of clone method (HTTPS / SSH Key / GitHub CLI). 
+
+In the CLI (Git Bash / Terminal):
+`git clone --recursive <URL>`
+
+Change into the repo directory for the following steps.
 `cd UMFRAD-GUI`
+
+If the repository was not cloned recursively (i.e. the `UMFRAD` folder is empty), use the following command to fetch the submodule.
+`git submodule update --init --recursive`
 
 ### 2. Set up the development environment
 
@@ -46,7 +53,7 @@ The packages will be installed in a virtual environment.
 
 `python3 -m venv <virtual_environment_name>`
 `source <virtual_environment_name>/bin/activate`
-`pip install -r requirements.txt`
+`python -m pip install -r requirements.txt`
 
 Some additional packages may be required for Linux distributions to run the gui. To install the packages, run the following commands: 
 
@@ -58,7 +65,7 @@ sudo apt install pyqt6-dev-tools
 ##### Windows
 `python3 -m venv <virtual_environment_name>`
 `<virtual_environment_name>\Scripts\activate`
-`pip install -r requirements.txt`
+`python -m pip install -r requirements.txt`
 
 ### 3. Run the GUI
 
