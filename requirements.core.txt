@@ -5,12 +5,9 @@
 ipykernel
 numpy==1.26
 pandas==2.0
-pytest
 joblib
 scikit-learn
 statsmodels
 nbstripout
 nbmake
 pyqt6-tools
-pytest==8.3.2
-pytest-qt==4.4.0

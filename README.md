@@ -19,13 +19,13 @@ A Command Line Interface (CLI)
 
 To clone the [repository](https://github.com/UoMResearchIT/UMFRAD-GUI), click `<> Code` above the list of files on the GitHub page of this repo, and copy the URL under your choice of clone method (HTTPS / SSH Key / GitHub CLI). 
 
-In the CLI (Git Bash / Terminal):
+In the CLI (Git Bash / Terminal): \
 `git clone --recursive <URL>`
 
-Change into the repo directory for the following steps.
+Change into the repo directory for the following steps. \
 `cd UMFRAD-GUI`
 
-If the repository was not cloned recursively (i.e. the `UMFRAD` folder is empty), use the following command to fetch the submodule.
+If the repository was not cloned recursively (i.e. the `UMFRAD` folder is empty), use the following command to fetch the submodule. \
 `git submodule update --init --recursive`
 
 ### 2. Set up the development environment
@@ -36,9 +36,9 @@ The initial development was done using Python 3.11.10. If the version of Python 
 
 ##### Linux / WSL
 
-`sudo add-apt-repository ppa:deadsnakes/ppa`
-`sudo apt update`
-`sudo apt install python3.11`
+`sudo add-apt-repository ppa:deadsnakes/ppa` \
+`sudo apt update` \
+`sudo apt install python3.11` \
 `sudo apt install python3.11-venv`
 
 ##### Windows
@@ -51,21 +51,21 @@ The packages will be installed in a virtual environment.
 
 ##### Linux / WSL
 
-`python3 -m venv <virtual_environment_name>`
-`source <virtual_environment_name>/bin/activate`
-`python -m pip install -r requirements.txt`
+`python3 -m venv <virtual_environment_name>` \
+`source <virtual_environment_name>/bin/activate` \
+`python -m pip install -r requirements.core.txt` \
+`python -m pip install -r requirements.dev.txt`
 
 Some additional packages may be required for Linux distributions to run the gui. To install the packages, run the following commands: 
 
-```bash
-sudo apt install libxkbcommon-x11-0 ffmpeg libsm6 libxext6
-sudo apt install pyqt6-dev-tools
-```
+`sudo apt install libxkbcommon-x11-0 ffmpeg libsm6 libxext6` \
+`sudo apt install pyqt6-dev-tools`
 
 ##### Windows
-`python3 -m venv <virtual_environment_name>`
-`<virtual_environment_name>\Scripts\activate`
-`python -m pip install -r requirements.txt`
+`python3 -m venv <virtual_environment_name>` \
+`<virtual_environment_name>\Scripts\activate` \
+`python -m pip install -r requirements.core.txt` \
+`python -m pip install -r requirements.dev.txt`
 
 ### 3. Run the GUI
 
@@ -73,15 +73,18 @@ sudo apt install pyqt6-dev-tools
 
 ### 4. Run the tests
 
-Using unittest (Python's built-in unit testing framework):
-`python -m unittest discover -s gui.use_case_1.tests -t . -v` OR
-`coverage run -m unittest discover -s gui.use_case_1.tests -t . -v`
+Four different commands can use used to run the tests, with different level of detail in the outputs. The `unittest`'s output is more concise, whereas the `pytest`'s output contain more details and has better syntax. The commands starting with `coverage` will measure the coverage of the tests and generate a `.coverage` file.
 
-Using pytest:
-`pytest --pyargs gui -v`
-`coverage run -m pytest --pyargs gui -v`
+- Using unittest (Python's built-in unit testing framework)
+    `python -m unittest discover -s gui.use_case_1.tests -t . -v`
+- Using unittest with coverage report:
+    `coverage run -m unittest discover -s gui.use_case_1.tests -t . -v`
+- Using pytest: 
+    `pytest --pyargs gui -v`
+- Using pytest with coverage report: 
+    `coverage run -m pytest --pyargs gui -v`
 
-Check coverage:
+To check the generated coverage report: \
 `coverage report`
 
 # Enhancing Data Accessibility and Security through Innovative Data Synthesis (EDASIDA)
