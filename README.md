@@ -7,11 +7,14 @@ SPDX-License-Identifier: apache-2.0
 # GUI for Enhancing Data Accessibility and Security through Innovative Data Synthesis (EDASIDA) project
 
 ## Requirements
+
 ```
 Python 3.7-3.11
 Git
 A Command Line Interface (CLI)
 ```
+
+On windows, download and install Git from https://git-scm.com/downloads/win.
 
 ## GUI Setup
 
@@ -45,6 +48,11 @@ The initial development was done using Python 3.11.10. If the version of Python 
 
 Download from python.org or the Microsoft Store.
 
+##### macOS
+
+Install the XCode Command Line Tools: `xcode-select --install`
+This currently installs Python 3.9.6, which is sufficient for this GUI.
+
 #### Install packages
 
 The packages will be installed in a virtual environment.
@@ -62,8 +70,16 @@ Some additional packages may be required for Linux distributions to run the gui.
 `sudo apt install pyqt6-dev-tools`
 
 ##### Windows
+
 `python3 -m venv <virtual_environment_name>` \
 `<virtual_environment_name>\Scripts\activate` \
+`python -m pip install -r requirements.core.txt` \
+`python -m pip install -r requirements.dev.txt`
+
+##### macOS
+
+`python3 -m venv <virtual_environment_name>` \
+`source <virtual_environment_name>/bin/activate` \
 `python -m pip install -r requirements.core.txt` \
 `python -m pip install -r requirements.dev.txt`
 
