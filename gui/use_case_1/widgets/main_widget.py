@@ -14,10 +14,10 @@ from sklearn import preprocessing
 from sklearn.preprocessing import StandardScaler
 
 from PyQt6 import uic
-from PyQt6.QtCore import pyqtSlot, Qt, QRect
-from PyQt6.QtWidgets import QMainWindow, QFileDialog
+from PyQt6.QtCore import pyqtSlot, Qt, QRect, QRegularExpression
+from PyQt6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit
 
-from .dialogs import LoadConfigDialog, WarningMessage
+from .dialogs import WarningMessage
 from .checkable_combo_box import CheckableComboBox
 
 sys.path.append(os.path.abspath('UMFRAD/code'))
@@ -33,8 +33,20 @@ class MainWidget(QMainWindow):
 
         # Main buttons clicked
         self.run_btn.clicked.connect(self.run_ea)
-        self.load_inputs_btn.clicked.connect(self.open_load_dialog)
         self.save_btn.clicked.connect(self.open_save_dialog)
+
+        # Initialise list of csv filename(s) fields and buttons
+        browse_btn_regex = QRegularExpression("browse_[a-z\\_]+_btn")
+        self._browse_btns = self.findChildren(QPushButton, browse_btn_regex)
+        self._csv_filenames = []
+
+        for i, button in enumerate(self._browse_btns):
+            name = button.objectName()[7:-4]
+            name += "_fname" if name == "var_name_type" else "_fnames"
+            self._csv_filenames.append(self.findChild(QLineEdit, name))
+            # Note: Lambda captures the variable and not the value, so will use the final value of the loop variable.
+            #       Assigning i to index avoids this.
+            button.clicked.connect(lambda checked, index=i: self.browse_files(index))
 
         # Initialise CheckableComboBoxes in advanced settings tab
         self.catcols = CheckableComboBox(parent=self.settings_tab)
@@ -57,7 +69,6 @@ class MainWidget(QMainWindow):
 
         # Initialise variables
         self._current_dialog = None
-        self.var_dns = []
         self.best_df = None
 
     @property
@@ -73,8 +84,10 @@ class MainWidget(QMainWindow):
         if self.num_col.value() is None:
             self.display_warning("Number of columns is required")
             return
-        
-        var_dns = self.var_dns
+
+        # Import json file
+        with open(os.path.join('data', 'config_files', 'var_dns.json'), 'r') as fp:
+            var_dns = json.load(fp)
         var_dns_dec = [['PAY','HEIGHT'], [5, 1.24], [100.00, 1.89], [31.45, None], [10.44, None], [0,2], [True, False], [[-99],[]], [[0.1],[]],[0,4]]
         var_types = {'AREAP':'cat','AGE':'int','SEX':'cat','ETHGROUP':'cat','LTILL':'cat','TENURE':'cat','CARS':'cat','PAY':'float','HEIGHT':'float'}
 
@@ -187,19 +200,6 @@ class MainWidget(QMainWindow):
         assert np.std(scores) < 0.05, np.std(scores)
 
     @pyqtSlot()
-    def open_load_dialog(self):
-        self._current_dialog = LoadConfigDialog(self)
-        if self._current_dialog.exec():
-            print("'Ok' clicked")
-            print(self._current_dialog.data)
-        self._current_dialog = None
-
-        # Import json file
-        with open(os.path.join('data', 'config_files', 'var_dns.json'), 'r') as fp:
-            var_dns = json.load(fp)
-            self.var_dns = var_dns
-
-    @pyqtSlot()
     def open_save_dialog(self):
         if self.best_df is not None:
             # Save file dialog
@@ -210,6 +210,13 @@ class MainWidget(QMainWindow):
             self.best_df.to_csv(path, encoding='utf-8', index=False, header=True)
         else:
             WarningMessage(self, "Please generate the output before saving.").exec()
+    
+    @pyqtSlot()
+    def browse_files(self, index):
+        filename = QFileDialog.getOpenFileName(self, "Open File", "", "CSV Files (*.csv)")
+        if not filename[0]:
+            return
+        self._csv_filenames[index].setText(filename[0])
 
     def closeEvent(self, event):
         os._exit(00)
