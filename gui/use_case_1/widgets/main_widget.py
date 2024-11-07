@@ -18,7 +18,7 @@ from sklearn.preprocessing import StandardScaler
 from PyQt6 import uic
 from PyQt6.QtGui import QIcon, QAction
 from PyQt6.QtCore import pyqtSlot, Qt, QRect, QRegularExpression, QTimer
-from PyQt6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit, QListWidget, QListWidgetItem, QStyledItemDelegate, QStyleOptionViewItem, QLabel, QToolButton
+from PyQt6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit, QListWidget, QListWidgetItem, QStyledItemDelegate, QStyleOptionViewItem, QLabel, QToolButton, QHeaderView
 
 from .dialogs import WarningMessage
 from .checkable_combo_box import CheckableComboBox
@@ -38,6 +38,9 @@ class MainWidget(QMainWindow):
         self.run_btn.clicked.connect(self.run_ea)
         self.save_btn.clicked.connect(self.open_save_dialog)
         self.validate_all_btn.clicked.connect(self.validate_all)
+
+        # Table
+        self.var_info_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
 
         # Initialise list of csv filename(s) fields and buttons
         csv_filename_field_regex = QRegularExpression("[a-z\\_]+_fname")
@@ -81,6 +84,9 @@ class MainWidget(QMainWindow):
             del_btn.clicked.connect(lambda checked, index=i: self.delete_filename_items(index))
             widget.selectionModel().selectionChanged.connect(lambda new_selection, old_selection, index=i, btn=del_btn: self.filename_item_selection_changed(index, btn)) # new = select, old = deselect
 
+        # =================================================================================
+        # TODO: Remove
+
         # Initialise CheckableComboBoxes in advanced settings tab
         self.catcols = CheckableComboBox(parent=self.settings_tab)
         self.catcols.setGeometry(QRect(190, 180, 251, 22))
@@ -100,6 +106,13 @@ class MainWidget(QMainWindow):
         for i in range(5):
             self.ref_levels.model().item(i).setCheckState(Qt.CheckState.Checked)
 
+        self.job_num_cores.hide()
+        self.job_max_nbytes.hide()
+        self.catcols.hide()
+        self.numcols.hide()
+        self.ref_levels.hide()
+        # =================================================================================
+
         # Initialise variables
         self._current_dialog = None
         self.best_df = None
@@ -114,9 +127,6 @@ class MainWidget(QMainWindow):
         # Input validation: number of rows and columns
         if self.num_row.value() is None:
             self.display_warning("Number of rows is required")
-            return
-        if self.num_col.value() is None:
-            self.display_warning("Number of columns is required")
             return
 
         # Import json file
@@ -156,7 +166,7 @@ class MainWidget(QMainWindow):
         # results_filename_diversity_coeffs = None
         verbose = False
 
-        if self.save_results.isChecked():
+        if self.save_results_chk.isChecked():
             # Save files to directory
             results_folder = QFileDialog.getExistingDirectory(self, "Select Folder")
             if not results_folder:
