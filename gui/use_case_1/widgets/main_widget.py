@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: apache-2.0
 
+import csv
 import json
 import os
 import sys
@@ -17,8 +18,8 @@ from sklearn.preprocessing import StandardScaler
 
 from PyQt6 import uic
 from PyQt6.QtGui import QIcon, QAction
-from PyQt6.QtCore import pyqtSlot, Qt, QRect, QRegularExpression, QTimer
-from PyQt6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit, QListWidget, QListWidgetItem, QStyledItemDelegate, QStyleOptionViewItem, QLabel, QToolButton, QHeaderView
+from PyQt6.QtCore import pyqtSlot, Qt, QRect, QRegularExpression, QTimer, QSize
+from PyQt6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit, QListWidget, QListWidgetItem, QTableWidgetItem, QStyledItemDelegate, QStyleOptionViewItem, QLabel, QToolButton, QHeaderView
 
 from .dialogs import WarningMessage
 from .checkable_combo_box import CheckableComboBox
@@ -38,6 +39,9 @@ class MainWidget(QMainWindow):
         self.run_btn.clicked.connect(self.run_ea)
         self.save_btn.clicked.connect(self.open_save_dialog)
         self.validate_all_btn.clicked.connect(self.validate_all)
+
+        # Variable names and types file changed
+        self.var_name_type_fname.textChanged.connect(self.update_var_info_table)
 
         # Table
         self.var_info_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
@@ -296,6 +300,42 @@ class MainWidget(QMainWindow):
                 jobs.append((type, field.text(), action))
         
         QTimer.singleShot(0, lambda: self.validate_all_recursive(jobs))
+
+    @pyqtSlot()
+    def update_var_info_table(self):
+        filename = self.var_name_type_fname.text()
+        table = self.var_info_table
+
+        # Reset table
+        table.setRowCount(0)
+        table.setMinimumSize(QSize(0, 0))
+
+        # End update as user removed the filename
+        if not filename:
+            return
+
+        # Read the file and update table
+        with open(filename, newline='') as file:
+            reader = csv.reader(file, delimiter=',')
+            if next(reader) == ['Variable_name', 'Type']:
+                for i, row in enumerate(reader):
+                    # Validation: 
+                    if len(row) != 2 or row[1] not in ['Integer', 'Categorical', 'Continuous']:
+                        WarningMessage(self, "Invalid row encountered, variable information not loaded.").exec()
+                        table.setRowCount(0)
+                        return
+                    # Insert the validated row
+                    table.insertRow(i)
+                    table.setItem(i, 0, QTableWidgetItem(row[0]))
+                    table.setItem(i, 1, QTableWidgetItem(row[1]))
+
+                # Set table size
+                h = table.horizontalHeader().height() + 2
+                for i in range(table.rowCount()):
+                    h += table.rowHeight(i)
+                table.setMinimumSize(QSize(0, h))
+            else: 
+                WarningMessage(self, "Invalid header.").exec()
 
     @pyqtSlot()
     def browse_and_set_path(self, index):

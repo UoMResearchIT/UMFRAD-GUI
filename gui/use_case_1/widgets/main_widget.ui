@@ -1021,6 +1021,12 @@ SPDX-License-Identifier: apache-2.0
               <layout class="QGridLayout" name="gridLayout_11">
                <item row="0" column="0">
                 <widget class="QTableWidget" name="var_info_table">
+                 <property name="verticalScrollBarPolicy">
+                  <enum>Qt::ScrollBarAlwaysOff</enum>
+                 </property>
+                 <property name="horizontalScrollBarPolicy">
+                  <enum>Qt::ScrollBarAlwaysOff</enum>
+                 </property>
                  <attribute name="verticalHeaderVisible">
                   <bool>false</bool>
                  </attribute>
