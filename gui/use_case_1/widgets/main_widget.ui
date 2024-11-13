@@ -1027,6 +1027,15 @@ SPDX-License-Identifier: apache-2.0
                  <property name="horizontalScrollBarPolicy">
                   <enum>Qt::ScrollBarAlwaysOff</enum>
                  </property>
+                 <property name="editTriggers">
+                  <set>QAbstractItemView::NoEditTriggers</set>
+                 </property>
+                 <property name="textElideMode">
+                  <enum>Qt::ElideLeft</enum>
+                 </property>
+                 <property name="wordWrap">
+                  <bool>false</bool>
+                 </property>
                  <attribute name="verticalHeaderVisible">
                   <bool>false</bool>
                  </attribute>
@@ -1037,12 +1046,12 @@ SPDX-License-Identifier: apache-2.0
                  </column>
                  <column>
                   <property name="text">
-                   <string>New Column</string>
+                   <string>Variable type</string>
                   </property>
                  </column>
                  <column>
                   <property name="text">
-                   <string>Variable type</string>
+                   <string>File path</string>
                   </property>
                  </column>
                  <column>

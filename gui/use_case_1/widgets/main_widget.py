@@ -43,8 +43,9 @@ class MainWidget(QMainWindow):
         # Variable names and types file changed
         self.var_name_type_fname.textChanged.connect(self.update_var_info_table)
 
-        # Table
-        self.var_info_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        # Initialise variable information table
+        self.var_info_table.setItemDelegate(RightIconItemDelegate())
+        self.var_info_table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
 
         # Initialise list of csv filename(s) fields and buttons
         csv_filename_field_regex = QRegularExpression("[a-z\\_]+_fname")
@@ -67,11 +68,9 @@ class MainWidget(QMainWindow):
             clear_btn.setEnabled(True) # Enable after changing icon
             clear_btn.clicked.connect((lambda checked, index=i: self.clear_actions(index)))
 
-        delegate = ListItemDelegate()
-
         # Browse buttons clicked (multiple files and single folder)
         for i, widget in enumerate(self._csv_list_widgets):
-            widget.setItemDelegate(delegate)
+            widget.setItemDelegate(RightIconItemDelegate())
             name = widget.objectName()[:-7]
             btn1_name = f"browse_{name}_btn"
             btn2_name = f"browse_dir_{name}_btn"
@@ -328,6 +327,8 @@ class MainWidget(QMainWindow):
                     table.insertRow(i)
                     table.setItem(i, 0, QTableWidgetItem(row[0]))
                     table.setItem(i, 1, QTableWidgetItem(row[1]))
+                    table.setCellWidget(i, 3, QPushButton("Load file"))
+                    table.cellWidget(i, 3).clicked.connect((lambda checked, row=i: self.browse_and_set_cell_path(row)))
 
                 # Set table size
                 h = table.horizontalHeader().height() + 2
@@ -350,6 +351,15 @@ class MainWidget(QMainWindow):
             self._csv_fields[index].addAction(icon, QLineEdit.ActionPosition.TrailingPosition)
         # TODO: add actions to a list?
         # action.triggered.connect()
+    
+    @pyqtSlot()
+    def browse_and_set_cell_path(self, row):
+        filename = QFileDialog.getOpenFileName(self, "Open File", "", "CSV Files (*.csv)")
+        if not filename[0]:
+            return
+        
+        icon = QIcon(qta.icon('fa5s.circle'))
+        self.var_info_table.setItem(row, 2, QTableWidgetItem(icon, filename[0]))
 
     @pyqtSlot()
     def browse_and_set_multiple_paths(self, index, is_folder=False):
@@ -395,7 +405,7 @@ class MainWidget(QMainWindow):
         os._exit(00)
 
 
-class ListItemDelegate(QStyledItemDelegate):
+class RightIconItemDelegate(QStyledItemDelegate):
     def paint(self, painter, option, index):
         option.decorationPosition = QStyleOptionViewItem.Position.Right
         super().paint(painter, option, index)
