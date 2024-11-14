@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2024 University of Manchester
+#
+# SPDX-License-Identifier: apache-2.0
+
 import enum
 
 from PyQt6.QtCore import QObject
@@ -38,6 +42,11 @@ class FileModel(QObject):
         @classmethod
         def to_str(cls, file_type):
             return file_type.label
+        
+        def is_multi(self):
+            if self > 1 and self <= 8:
+                return True
+            return False
 
     class ValidationStatus(enum.Enum):
         PENDING = 1
