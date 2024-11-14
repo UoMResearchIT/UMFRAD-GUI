@@ -23,6 +23,7 @@ from PyQt6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit, QL
 
 from .dialogs import WarningMessage
 from .checkable_combo_box import CheckableComboBox
+from ..models.file import FileModel
 
 sys.path.append(os.path.abspath('UMFRAD/code'))
 
@@ -46,6 +47,7 @@ class MainWidget(QMainWindow):
         # Initialise variable information table
         self.var_info_table.setItemDelegate(RightIconItemDelegate())
         self.var_info_table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        self.var_info_table.cellChanged.connect(lambda row_index, col_index: self.var_info_table_cell_changed(row_index, col_index))
 
         # Initialise list of csv filename(s) fields and buttons
         csv_filename_field_regex = QRegularExpression("[a-z\\_]+_fname")
@@ -119,7 +121,7 @@ class MainWidget(QMainWindow):
         # Initialise variables
         self._current_dialog = None
         self.best_df = None
-        self._csv_filename_dict = {}
+        self._files = []
 
     @property
     def current_dialog(self):
@@ -309,6 +311,11 @@ class MainWidget(QMainWindow):
         table.setRowCount(0)
         table.setMinimumSize(QSize(0, 0))
 
+        # Remove old FileModel
+        for file in self._files[:]:
+            if file.type in [FileModel.Type.VAR_INFO, FileModel.Type.UNI_CAT_INT, FileModel.Type.UNI_CONT]:
+                self._files.remove(file)
+
         # End update as user removed the filename
         if not filename:
             return
@@ -328,15 +335,31 @@ class MainWidget(QMainWindow):
                     table.setItem(i, 0, QTableWidgetItem(row[0]))
                     table.setItem(i, 1, QTableWidgetItem(row[1]))
                     table.setCellWidget(i, 3, QPushButton("Load file"))
-                    table.cellWidget(i, 3).clicked.connect((lambda checked, row=i: self.browse_and_set_cell_path(row)))
-
-                # Set table size
-                h = table.horizontalHeader().height() + 2
-                for i in range(table.rowCount()):
-                    h += table.rowHeight(i)
-                table.setMinimumSize(QSize(0, h))
+                    table.cellWidget(i, 3).clicked.connect(lambda checked, row=i: self.browse_and_set_cell_path(row))
             else: 
                 WarningMessage(self, "Invalid header.").exec()
+                return
+        
+        # Set table size
+        h = table.horizontalHeader().height() + 2
+        for i in range(table.rowCount()):
+            h += table.rowHeight(i)
+        table.setMinimumSize(QSize(0, h))
+
+        # Append new FileModel
+        self._files.append(FileModel(filename, FileModel.Type.VAR_INFO, FileModel.ValidationStatus.PENDING))
+
+    @pyqtSlot()
+    def var_info_table_cell_changed(self, row, col):
+        if col == 2:
+            filename = self.var_info_table.item(row, col).text()
+            var_type = self.var_info_table.item(row, 1).text()
+
+            # Append new FileModel
+            if var_type in ['Integer', 'Categorical']:
+                self._files.append(FileModel(filename, FileModel.Type.UNI_CAT_INT, FileModel.ValidationStatus.PENDING))
+            elif var_type == 'Continuous':
+                self._files.append(FileModel(filename, FileModel.Type.UNI_CONT, FileModel.ValidationStatus.PENDING))
 
     @pyqtSlot()
     def browse_and_set_path(self, index):
