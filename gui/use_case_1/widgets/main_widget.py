@@ -42,53 +42,23 @@ class MainWidget(QMainWindow):
         self.save_btn.clicked.connect(self.open_save_dialog)
         self.validate_all_btn.clicked.connect(self.validate_all)
 
+        # Enable filename field clear button and replace icon
+        self.var_info_filename_field.setClearButtonEnabled(True)
+        clear_btn = self.var_info_filename_field.findChild(QToolButton)
+        clear_btn.defaultAction().setIcon(qta.icon('fa5s.trash'))
+        clear_btn.setEnabled(True) # Enable after changing icon
+        clear_btn.clicked.connect(self.clear_actions)
+
+        # Load names and types file button clicked
+        self.load_var_info_btn.clicked.connect(self.load_var_info_file)
+
         # Variable names and types file changed
-        self.var_name_type_fname.textChanged.connect(self.update_var_info_table)
+        self.var_info_filename_field.textChanged.connect(self.update_var_info_table)
 
         # Initialise variable information table
         self.var_info_table.setItemDelegate(RightIconItemDelegate())
         self.var_info_table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
         self.var_info_table.cellChanged.connect(lambda row_index, col_index: self.var_info_table_cell_changed(row_index, col_index))
-
-        # Initialise list of csv filename(s) fields and buttons
-        csv_filename_field_regex = QRegularExpression("[a-z\\_]+_fname")
-        csv_filename_list_regex = QRegularExpression("[a-z\\_]+_fnames")
-        self._csv_fields = self.findChildren(QLineEdit, csv_filename_field_regex)
-        self._csv_list_widgets = self.findChildren(QListWidget, csv_filename_list_regex)
-
-        # Browse buttons clicked (single file)
-        for i, field in enumerate(self._csv_fields):
-            btn_name = f"browse_{field.objectName()[:-6]}_btn"
-            button = self.findChild(QPushButton, btn_name)
-            # Note: Lambda captures the variable and not the value, so will use the final value of the loop variable.
-            #       Assigning i to index avoids this.
-            button.clicked.connect(lambda checked, index=i: self.browse_and_set_path(index))
-
-            # Enable clear button and replace icon
-            field.setClearButtonEnabled(True)
-            clear_btn = field.findChild(QToolButton)
-            clear_btn.defaultAction().setIcon(qta.icon('fa5s.trash'))
-            clear_btn.setEnabled(True) # Enable after changing icon
-            clear_btn.clicked.connect((lambda checked, index=i: self.clear_actions(index)))
-
-        # Browse buttons clicked (multiple files and single folder)
-        for i, widget in enumerate(self._csv_list_widgets):
-            widget.setItemDelegate(RightIconItemDelegate())
-            name = widget.objectName()[:-7]
-            btn1_name = f"browse_{name}_btn"
-            btn2_name = f"browse_dir_{name}_btn"
-            button1 = self.findChild(QPushButton, btn1_name)
-            button2 = self.findChild(QPushButton, btn2_name)
-            # Note: Lambda captures the variable and not the value, so will use the final value of the loop variable.
-            #       Assigning i to index avoids this.
-            button1.clicked.connect(lambda checked, index=i: self.browse_and_set_multiple_paths(index))
-            button2.clicked.connect(lambda checked, index=i: self.browse_and_set_multiple_paths(index, is_folder=True))
-
-            # Delete button behaviours
-            del_btn_name = f"delete_{name}_btn"
-            del_btn = self.findChild(QPushButton, del_btn_name)
-            del_btn.clicked.connect(lambda checked, index=i: self.delete_filename_items(index))
-            widget.selectionModel().selectionChanged.connect(lambda new_selection, old_selection, index=i, btn=del_btn: self.filename_item_selection_changed(index, btn)) # new = select, old = deselect
 
         # Analytical outputs tab
         self.add_output_btn.clicked.connect(self.add_output)
@@ -122,7 +92,6 @@ class MainWidget(QMainWindow):
         self.catcols.hide()
         self.numcols.hide()
         self.ref_levels.hide()
-        self.groupBox_2.hide()
         # =================================================================================
 
         # Initialise variables
@@ -290,6 +259,9 @@ class MainWidget(QMainWindow):
 
     @pyqtSlot()
     def validate_all(self):
+        return
+        # TODO: Rewrite validate all
+
         jobs = []
         type = 1
 
@@ -310,8 +282,30 @@ class MainWidget(QMainWindow):
         QTimer.singleShot(0, lambda: self.validate_all_recursive(jobs))
 
     @pyqtSlot()
+    def clear_actions(self, index):
+        field = self._csv_fields[index]
+        icon = QIcon(qta.icon('fa5s.circle'))
+        if field.actions():
+            field.removeAction(field.actions()[0])
+
+    @pyqtSlot()
+    def load_var_info_file(self):
+        filename = QFileDialog.getOpenFileName(self, "Open File", "", "CSV Files (*.csv)")
+        if not filename[0]:
+            return
+        self.var_info_filename_field.setText(filename[0])
+
+        # Initialise or reset validation status icon
+        icon = qta.icon('fa5s.circle')
+        if self.var_info_filename_field.actions():
+            self.var_info_filename_field.actions()[0].setIcon(icon)
+        else:
+            self.var_info_filename_field.addAction(icon, QLineEdit.ActionPosition.TrailingPosition)
+        # action.triggered.connect()
+
+    @pyqtSlot()
     def update_var_info_table(self):
-        filename = self.var_name_type_fname.text()
+        filename = self.var_info_filename_field.text()
         table = self.var_info_table
 
         # Reset table
@@ -342,6 +336,8 @@ class MainWidget(QMainWindow):
                     table.setItem(i, 0, QTableWidgetItem(row[0]))
                     table.setItem(i, 1, QTableWidgetItem(row[1]))
                     table.setCellWidget(i, 3, QPushButton("Load file"))
+                    # Note: Lambda captures the variable and not the value, so will use the final value of the loop variable.
+                    #       Assigning i to row avoids this.
                     table.cellWidget(i, 3).clicked.connect(lambda checked, row=i: self.browse_and_set_cell_path(row))
             else: 
                 WarningMessage(self, "Invalid header.").exec()
@@ -357,6 +353,15 @@ class MainWidget(QMainWindow):
         self._files.append(FileModel(filename, FileModel.Type.VAR_INFO, FileModel.ValidationStatus.PENDING))
 
     @pyqtSlot()
+    def browse_and_set_cell_path(self, row):
+        filename = QFileDialog.getOpenFileName(self, "Open File", "", "CSV Files (*.csv)")
+        if not filename[0]:
+            return
+        
+        icon = QIcon(qta.icon('fa5s.circle'))
+        self.var_info_table.setItem(row, 2, QTableWidgetItem(icon, filename[0]))
+
+    @pyqtSlot()
     def var_info_table_cell_changed(self, row, col):
         if col == 2:
             filename = self.var_info_table.item(row, col).text()
@@ -367,69 +372,6 @@ class MainWidget(QMainWindow):
                 self._files.append(FileModel(filename, FileModel.Type.UNI_CAT_INT, FileModel.ValidationStatus.PENDING))
             elif var_type == 'Continuous':
                 self._files.append(FileModel(filename, FileModel.Type.UNI_CONT, FileModel.ValidationStatus.PENDING))
-
-    @pyqtSlot()
-    def browse_and_set_path(self, index):
-        filename = QFileDialog.getOpenFileName(self, "Open File", "", "CSV Files (*.csv)")
-        if not filename[0]:
-            return
-        self._csv_fields[index].setText(filename[0])
-        icon = QIcon(qta.icon('fa5s.circle'))
-        if self._csv_fields[index].actions():
-            self._csv_fields[index].actions()[0].setIcon(icon)
-        else:
-            self._csv_fields[index].addAction(icon, QLineEdit.ActionPosition.TrailingPosition)
-        # TODO: add actions to a list?
-        # action.triggered.connect()
-    
-    @pyqtSlot()
-    def browse_and_set_cell_path(self, row):
-        filename = QFileDialog.getOpenFileName(self, "Open File", "", "CSV Files (*.csv)")
-        if not filename[0]:
-            return
-        
-        icon = QIcon(qta.icon('fa5s.circle'))
-        self.var_info_table.setItem(row, 2, QTableWidgetItem(icon, filename[0]))
-
-    @pyqtSlot()
-    def browse_and_set_multiple_paths(self, index, is_folder=False):
-        if is_folder:
-            dir = QFileDialog.getExistingDirectory(self, "Select Folder")
-            if not dir:
-                return
-            filenames = glob(os.path.join(dir, '*.csv'))
-        else:
-            files = QFileDialog.getOpenFileNames(self, "Open File", "", "CSV Files (*.csv)")
-            if not files[0]:
-                return
-            filenames = files[0]
-        icon = QIcon(qta.icon('fa5s.circle'))
-        for fn in filenames:
-            QListWidgetItem(icon, fn, self._csv_list_widgets[index], 0)
-    
-    @pyqtSlot()
-    def clear_actions(self, index):
-        field = self._csv_fields[index]
-        icon = QIcon(qta.icon('fa5s.circle'))
-        if field.actions():
-            field.removeAction(field.actions()[0])
-
-    @pyqtSlot()
-    def delete_filename_items(self, index):
-        selected_rows = []
-        for m_index in self._csv_list_widgets[index].selectionModel().selectedIndexes():
-            selected_rows.append(m_index.row())
-
-        selected_rows.sort(reverse=True)
-        for row in selected_rows:
-            self._csv_list_widgets[index].model().removeRow(row) # Returns true and false, can use for confirmation messages
-
-    @pyqtSlot()
-    def filename_item_selection_changed(self, index, del_btn):
-        if self._csv_list_widgets[index].selectionModel().hasSelection():
-            del_btn.setEnabled(True)
-        else:
-            del_btn.setEnabled(False)
 
     @pyqtSlot()
     def add_output(self):
