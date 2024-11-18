@@ -1165,61 +1165,7 @@ SPDX-License-Identifier: apache-2.0
                 </spacer>
                </item>
                <item row="0" column="0" colspan="2">
-                <layout class="QVBoxLayout" name="outputs_layout">
-                 <item>
-                  <layout class="QHBoxLayout" name="output_1_layout">
-                   <item>
-                    <widget class="QLabel" name="output_lbl_1">
-                     <property name="text">
-                      <string>Output 1</string>
-                     </property>
-                    </widget>
-                   </item>
-                   <item>
-                    <widget class="QComboBox" name="output_type_cmb_1">
-                     <property name="sizePolicy">
-                      <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-                       <horstretch>0</horstretch>
-                       <verstretch>0</verstretch>
-                      </sizepolicy>
-                     </property>
-                     <item>
-                      <property name="text">
-                       <string>Select type</string>
-                      </property>
-                     </item>
-                    </widget>
-                   </item>
-                   <item>
-                    <widget class="QLabel" name="weight_lbl_1">
-                     <property name="text">
-                      <string>Weight:</string>
-                     </property>
-                    </widget>
-                   </item>
-                   <item>
-                    <widget class="QDoubleSpinBox" name="weight_spinbox_1">
-                     <property name="maximum">
-                      <double>1.000000000000000</double>
-                     </property>
-                     <property name="singleStep">
-                      <double>0.100000000000000</double>
-                     </property>
-                    </widget>
-                   </item>
-                   <item>
-                    <widget class="QLineEdit" name="filename_field_1"/>
-                   </item>
-                   <item>
-                    <widget class="QPushButton" name="load_output_btn_1">
-                     <property name="text">
-                      <string>Load file</string>
-                     </property>
-                    </widget>
-                   </item>
-                  </layout>
-                 </item>
-                </layout>
+                <layout class="QVBoxLayout" name="outputs_layout"/>
                </item>
               </layout>
              </widget>
@@ -1245,8 +1191,8 @@ SPDX-License-Identifier: apache-2.0
             <rect>
              <x>0</x>
              <y>0</y>
-             <width>612</width>
-             <height>296</height>
+             <width>707</width>
+             <height>383</height>
             </rect>
            </property>
            <layout class="QGridLayout" name="gridLayout_8">

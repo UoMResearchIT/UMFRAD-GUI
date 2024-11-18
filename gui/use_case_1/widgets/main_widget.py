@@ -24,6 +24,7 @@ from PyQt6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit, QL
 from .dialogs import WarningMessage
 from .checkable_combo_box import CheckableComboBox
 from ..models.file import FileModel
+from .analytical_output_row_widget import AnalyticalOutputRowWidget
 
 sys.path.append(os.path.abspath('UMFRAD/code'))
 
@@ -92,10 +93,7 @@ class MainWidget(QMainWindow):
         # Analytical outputs tab
         self.add_output_btn.clicked.connect(self.add_output)
         self.uni_weight_chk.stateChanged.connect(self.output_weight_check_changed)
-        self.weight_lbl_1.hide()
-        self.weight_spinbox_1.hide()
-        for file_type in [t for t in FileModel.Type][3:]:
-            self.output_type_cmb_1.addItem(file_type.label, file_type)
+        self.outputs_layout.addWidget(AnalyticalOutputRowWidget(1, self.uni_weight_chk.isChecked()))
 
         # =================================================================================
         # TODO: Remove
@@ -131,15 +129,6 @@ class MainWidget(QMainWindow):
         self._current_dialog = None
         self.best_df = None
         self._files = []
-        # TODO: Create custom widget for analytical outputs
-        self._outputs_widgets = {
-            'output_labels': [self.output_lbl_1] + [QLabel('Output n') for i in range(11)],
-            'type_cmbs': [self.output_type_cmb_1] + [QComboBox() for i in range(11)],
-            'weight_labels': [self.weight_lbl_1] + [QLabel('Weight:') for i in range(11)],
-            'weight_spinboxes': [self.weight_spinbox_1] + [QDoubleSpinBox() for i in range(11)],
-            'filename_fields': [self.filename_field_1] + [QLineEdit() for i in range(11)],
-            'buttons': [self.load_output_btn_1] + [QPushButton('Load file') for i in range(11)],
-        }
 
     @property
     def current_dialog(self):
@@ -444,43 +433,20 @@ class MainWidget(QMainWindow):
 
     @pyqtSlot()
     def add_output(self):
-        next_index = self.outputs_layout.count()
-
-        hbox = QHBoxLayout()
-
-        hbox.addWidget(self._outputs_widgets['output_labels'][next_index])
-        hbox.addWidget(self._outputs_widgets['type_cmbs'][next_index])
-        hbox.addWidget(self._outputs_widgets['weight_labels'][next_index])
-        hbox.addWidget(self._outputs_widgets['weight_spinboxes'][next_index])
-        hbox.addWidget(self._outputs_widgets['filename_fields'][next_index])
-        hbox.addWidget(self._outputs_widgets['buttons'][next_index])
-
-        hbox.itemAt(0).widget().setText("Output " + str(next_index + 1))
-        hbox.itemAt(1).widget().addItem("Select type")
-        hbox.itemAt(1).widget().setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        for file_type in [t for t in FileModel.Type][3:]:
-            hbox.itemAt(1).widget().addItem(file_type.label, file_type)
-        hbox.itemAt(3).widget().setMaximum(1)
-        hbox.itemAt(3).widget().setSingleStep(0.1)
-        if self.uni_weight_chk.isChecked():
-            hbox.itemAt(2).widget().hide()
-            hbox.itemAt(3).widget().hide()
-
-        self.outputs_layout.addLayout(hbox)
+        outputs_num = self.outputs_layout.count()
+        output = AnalyticalOutputRowWidget(outputs_num + 1, self.uni_weight_chk.isChecked())
+        self.outputs_layout.addWidget(output)
 
     @pyqtSlot()
     def output_weight_check_changed(self):
-        hboxes = self.outputs_layout.findChildren(QHBoxLayout)
+        outputs_num = self.outputs_layout.count()
+        checked = self.uni_weight_chk.isChecked()
 
         # Show/Hide output weight spinbox widgets based on checkbox state
-        if self.uni_weight_chk.isChecked():
-            for hbox in hboxes:
-                hbox.itemAt(2).widget().hide()
-                hbox.itemAt(3).widget().hide()
-        else:
-            for hbox in hboxes:
-                hbox.itemAt(2).widget().show()
-                hbox.itemAt(3).widget().show()
+        for i in range(outputs_num):
+            widget = self.outputs_layout.itemAt(i).widget()
+            widget.weight_label.setVisible(not checked)
+            widget.weight_spinbox.setVisible(not checked)
 
     def closeEvent(self, event):
         os._exit(00)
