@@ -94,13 +94,6 @@ class MainWidget(QMainWindow):
         self.uni_weight_chk.stateChanged.connect(self.output_weight_check_changed)
         self.weight_lbl_1.hide()
         self.weight_spinbox_1.hide()
-        self.filenames_list_1.hide()
-
-        # Multi load design test
-        self.multi_files_btn_1.hide()
-        self.multi_folder_btn_1.hide()
-        self.multi_delete_btn_1.hide()
-        self.output_type_cmb_1.currentIndexChanged.connect(lambda item_index: self.output_type_cmb_index_changed(0, item_index))
         for file_type in [t for t in FileModel.Type][3:]:
             self.output_type_cmb_1.addItem(file_type.label, file_type)
 
@@ -146,18 +139,7 @@ class MainWidget(QMainWindow):
             'weight_spinboxes': [self.weight_spinbox_1] + [QDoubleSpinBox() for i in range(11)],
             'filename_fields': [self.filename_field_1] + [QLineEdit() for i in range(11)],
             'buttons': [self.load_output_btn_1] + [QPushButton('Load file') for i in range(11)],
-            'filenames_lists': [self.filenames_list_1] + [QListWidget() for i in range(11)],
-            'multi_buttons': [self.multi_buttons_layout_1],
         }
-
-        # Design test
-        for i in range(11):
-            vbox = QVBoxLayout()
-            vbox.addWidget(QPushButton('Load file(s)'))
-            vbox.addWidget(QPushButton('Load folder'))
-            vbox.addWidget(QPushButton('Delete'))
-            vbox.itemAt(2).widget().setEnabled(False)
-            self._outputs_widgets['multi_buttons'].append(vbox)
 
     @property
     def current_dialog(self):
@@ -463,9 +445,6 @@ class MainWidget(QMainWindow):
     @pyqtSlot()
     def add_output(self):
         next_index = self.outputs_layout.count()
-        # Remove if design test not used
-        if next_index == 12:
-            return
 
         hbox = QHBoxLayout()
 
@@ -475,26 +454,17 @@ class MainWidget(QMainWindow):
         hbox.addWidget(self._outputs_widgets['weight_spinboxes'][next_index])
         hbox.addWidget(self._outputs_widgets['filename_fields'][next_index])
         hbox.addWidget(self._outputs_widgets['buttons'][next_index])
-        # Design test
-        hbox.addWidget(self._outputs_widgets['filenames_lists'][next_index])
-        hbox.addLayout(self._outputs_widgets['multi_buttons'][next_index])
 
         hbox.itemAt(0).widget().setText("Output " + str(next_index + 1))
         hbox.itemAt(1).widget().addItem("Select type")
         hbox.itemAt(1).widget().setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         for file_type in [t for t in FileModel.Type][3:]:
             hbox.itemAt(1).widget().addItem(file_type.label, file_type)
-        hbox.itemAt(1).widget().currentIndexChanged.connect(lambda item_index: self.output_type_cmb_index_changed(next_index, item_index))
         hbox.itemAt(3).widget().setMaximum(1)
         hbox.itemAt(3).widget().setSingleStep(0.1)
         if self.uni_weight_chk.isChecked():
             hbox.itemAt(2).widget().hide()
             hbox.itemAt(3).widget().hide()
-        # Design test
-        hbox.itemAt(6).widget().hide()
-        vbox = hbox.itemAt(7).layout()
-        for i in range(vbox.count()):
-            vbox.itemAt(i).widget().hide()
 
         self.outputs_layout.addLayout(hbox)
 
@@ -511,26 +481,6 @@ class MainWidget(QMainWindow):
             for hbox in hboxes:
                 hbox.itemAt(2).widget().show()
                 hbox.itemAt(3).widget().show()
-
-    @pyqtSlot()
-    def output_type_cmb_index_changed(self, widget_index, item_index):
-        # Design test
-        hbox = self.outputs_layout.itemAt(widget_index)
-        current_data = hbox.itemAt(1).widget().currentData()
-        if type(current_data) == FileModel.Type and current_data.is_multi():
-            hbox.itemAt(4).widget().hide()
-            hbox.itemAt(5).widget().hide()
-            hbox.itemAt(6).widget().show()
-            vbox = hbox.itemAt(7).layout()
-            for i in range(vbox.count()):
-                vbox.itemAt(i).widget().show()
-        else:
-            hbox.itemAt(4).widget().show()
-            hbox.itemAt(5).widget().show()
-            hbox.itemAt(6).widget().hide()
-            vbox = hbox.itemAt(7).layout()
-            for i in range(vbox.count()):
-                vbox.itemAt(i).widget().hide()
 
     def closeEvent(self, event):
         os._exit(00)

@@ -1217,37 +1217,6 @@ SPDX-License-Identifier: apache-2.0
                      </property>
                     </widget>
                    </item>
-                   <item>
-                    <widget class="QListWidget" name="filenames_list_1"/>
-                   </item>
-                   <item>
-                    <layout class="QVBoxLayout" name="multi_buttons_layout_1">
-                     <item>
-                      <widget class="QPushButton" name="multi_files_btn_1">
-                       <property name="text">
-                        <string>Browse Files</string>
-                       </property>
-                      </widget>
-                     </item>
-                     <item>
-                      <widget class="QPushButton" name="multi_folder_btn_1">
-                       <property name="text">
-                        <string>Browse Folder</string>
-                       </property>
-                      </widget>
-                     </item>
-                     <item>
-                      <widget class="QPushButton" name="multi_delete_btn_1">
-                       <property name="enabled">
-                        <bool>false</bool>
-                       </property>
-                       <property name="text">
-                        <string>Delete</string>
-                       </property>
-                      </widget>
-                     </item>
-                    </layout>
-                   </item>
                   </layout>
                  </item>
                 </layout>
@@ -1276,8 +1245,8 @@ SPDX-License-Identifier: apache-2.0
             <rect>
              <x>0</x>
              <y>0</y>
-             <width>707</width>
-             <height>383</height>
+             <width>612</width>
+             <height>296</height>
             </rect>
            </property>
            <layout class="QGridLayout" name="gridLayout_8">
