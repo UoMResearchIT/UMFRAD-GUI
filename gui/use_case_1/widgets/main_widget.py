@@ -63,7 +63,7 @@ class MainWidget(QMainWindow):
         # Analytical outputs tab
         self.add_output_btn.clicked.connect(self.add_output)
         self.uni_weight_chk.stateChanged.connect(self.output_weight_check_changed)
-        self.outputs_layout.addWidget(AnalyticalOutputRowWidget(1, self.uni_weight_chk.isChecked()))
+        self.add_output()
 
         # =================================================================================
         # TODO: Remove
@@ -375,8 +375,37 @@ class MainWidget(QMainWindow):
     @pyqtSlot()
     def add_output(self):
         outputs_num = self.outputs_layout.count()
+
+        # Show delete button of the first output widget
+        if outputs_num == 1:
+            self.outputs_layout.itemAt(0).widget().delete_btn.show()
+
+        # Add new output widget to layout
         output = AnalyticalOutputRowWidget(outputs_num + 1, self.uni_weight_chk.isChecked())
+        output.destroyed.connect(self.output_destroyed)
         self.outputs_layout.addWidget(output)
+
+    @pyqtSlot()
+    def output_destroyed(self):
+        outputs_num = self.outputs_layout.count()
+        widgets = [self.outputs_layout.itemAt(i).widget() for i in range(outputs_num)]
+
+        # If number of outputs after deletion (not destroyed yet so outputs_num == 2) is 1,
+        # hide the delete button of the remaining widget and re-write index if required
+        if outputs_num == 2:
+            if isinstance(widgets[0], AnalyticalOutputRowWidget):
+                widgets[0].delete_btn.hide()
+            else:
+                widgets[1].output_label.setText('Output 1')
+                widgets[1].delete_btn.hide()
+            return
+
+        # Re-write indexes for widgets which will remain after deletion
+        index = 1
+        for widget in widgets:
+            if isinstance(widget, AnalyticalOutputRowWidget):
+                widget.output_label.setText('Output ' + str(index))
+                index += 1
 
     @pyqtSlot()
     def output_weight_check_changed(self):

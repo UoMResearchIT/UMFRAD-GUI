@@ -49,6 +49,12 @@ class AnalyticalOutputRowWidget(QWidget):
         self.load_btn = QPushButton('Load file')
         self.load_btn.clicked.connect(self.load_file)
 
+        # Delete button
+        self.delete_btn = QToolButton()
+        self.delete_btn.setIcon(qta.icon('fa5s.minus'))
+        self.delete_btn.hide() if index == 1 else None
+        self.delete_btn.clicked.connect(self.delete_row)
+
         # Layout
         hbox = QHBoxLayout()
         hbox.addWidget(self.output_label)
@@ -57,6 +63,7 @@ class AnalyticalOutputRowWidget(QWidget):
         hbox.addWidget(self.weight_spinbox)
         hbox.addWidget(self.filename_field)
         hbox.addWidget(self.load_btn)
+        hbox.addWidget(self.delete_btn)
 
         # Self
         self.setLayout(hbox)
@@ -81,3 +88,7 @@ class AnalyticalOutputRowWidget(QWidget):
             self.filename_field.actions()[0].setIcon(icon)
         else:
             self.filename_field.addAction(icon, QLineEdit.ActionPosition.TrailingPosition)
+
+    @pyqtSlot()
+    def delete_row(self):
+        self.deleteLater()
