@@ -10,38 +10,39 @@ from PyQt6.QtCore import QObject
 class FileModel(QObject):
 
     class Type(int, enum.Enum):
-        VAR_INFO = (1, 'var_name_type')
-        UNI_CAT_INT = (2, 'uni_cat_int')
-        UNI_CONT = (3, 'uni_continuous')
-        BI_CAT_INT = (4, 'bi_cat_int')
-        COND_MEANS = (5, 'cond_means')
-        COND_MEDIANS = (6, 'cond_medians')
-        BI_COND_MEANS = (7, 'bi_cond_means')
-        BI_COND_MEDIANS = (8, 'bi_cond_medians')
-        BINARY_LOG_REG = (9, 'binary_log_reg')
-        BINARY_LOG_REG_WITH_CAT_PREDICTORS = (10, 'binary_log_reg_with_cat_predictors')
-        LINEAR_REG = (11, 'linear_reg')
-        LINEAR_REG_WITH_CAT_PREDICTORS = (12, 'linear_reg_with_cat_predictors')
-        CORRELATION_MATRIX = (13, 'correlation_matrix')
-        PCA = (14, 'pca')
-        K_MEANS_CLUSTER_ANALYSIS = (15, 'k_means_cluster_analysis')
+        VAR_INFO = (1, 'var_name_type', 'Variable names and types')
+        UNI_CAT_INT = (2, 'univ_tab', 'Univariate categorical and integer')
+        UNI_CONT = (3, 'cont_var', 'Univariate continuous')
+        BI_CAT_INT = (4, 'biv_cat', 'Bivariate categorical and integer')
+        COND_MEANS = (5, 'univ_mean_tab', 'Table of conditional means')
+        COND_MEDIANS = (6, 'univ_med_tab', 'Table of conditional medians')
+        BI_COND_MEANS = (7, 'biv_mean_tab', 'Table of bivariate conditional means')
+        BI_COND_MEDIANS = (8, 'biv_med_tab', 'Table of bivariate conditional medians')
+        BINARY_LOG_REG = (9, 'log_reg', 'Binary logistic regression')
+        BINARY_LOG_REG_WITH_CAT_PREDICTORS = (10, 'log_reg_with_cat', 'Binary logistic regression with categorical predictor')
+        LINEAR_REG = (11, 'lin_reg', 'Linear regression')
+        LINEAR_REG_WITH_CAT_PREDICTORS = (12, 'lin_reg_with_cat', 'Linear regression with categorical predictors')
+        CORRELATION_MATRIX = (13, 'corr_mat', 'Correlation matrix')
+        PCA = (14, 'pca', 'Principlal component analysis')
+        K_MEANS_CLUSTER_ANALYSIS = (15, 'k_means', 'K-means cluster analysis')
 
-        def __new__(cls, value, label):
+        def __new__(cls, value, uid, label):
             obj = int.__new__(cls, value)
             obj._value_ = value
+            obj.uid = uid
             obj.label = label
             return obj
 
         @classmethod
-        def from_str(cls, label):
+        def from_uid(cls, uid):
             for file_type in cls:
-                if file_type.label == label:
-                    return type
-            raise ValueError(f"{label} is not a valid label of {cls.__qualname__}")
+                if file_type.uid == uid:
+                    return file_type
+            raise ValueError(f"{uid} is not a valid UID of {cls.__qualname__}")
 
         @classmethod
-        def to_str(cls, file_type):
-            return file_type.label
+        def to_uid(cls, file_type):
+            return file_type.uid
         
         def is_multi(self):
             if self > 1 and self <= 8:
