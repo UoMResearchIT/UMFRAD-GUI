@@ -282,11 +282,10 @@ class MainWidget(QMainWindow):
         QTimer.singleShot(0, lambda: self.validate_all_recursive(jobs))
 
     @pyqtSlot()
-    def clear_actions(self, index):
-        field = self._csv_fields[index]
-        icon = QIcon(qta.icon('fa5s.circle'))
-        if field.actions():
-            field.removeAction(field.actions()[0])
+    def clear_actions(self):
+        # Remove validation status action icon
+        if self.var_info_filename_field.actions():
+            self.var_info_filename_field.removeAction(self.var_info_filename_field.actions()[0])
 
     @pyqtSlot()
     def load_var_info_file(self):
