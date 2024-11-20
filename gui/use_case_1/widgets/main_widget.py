@@ -11,20 +11,18 @@ import numpy as np
 import pandas as pd
 import qtawesome as qta
 
-from glob import glob
 from datetime import datetime
 from sklearn import preprocessing
 from sklearn.preprocessing import StandardScaler
 
 from PyQt6 import uic
-from PyQt6.QtGui import QIcon, QAction
-from PyQt6.QtCore import pyqtSlot, Qt, QRect, QRegularExpression, QTimer, QSize
-from PyQt6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit, QListWidget, QListWidgetItem, QTableWidgetItem, QStyledItemDelegate, QStyleOptionViewItem, QLabel, QToolButton, QHeaderView, QHBoxLayout, QVBoxLayout, QComboBox, QDoubleSpinBox, QSizePolicy
+from PyQt6.QtCore import pyqtSlot, Qt, QRect, QTimer, QSize
+from PyQt6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit, QTableWidgetItem, QStyledItemDelegate, QStyleOptionViewItem, QToolButton, QHeaderView
 
 from .dialogs import WarningMessage
 from .checkable_combo_box import CheckableComboBox
-from ..models.file import FileModel
 from .analytical_output_row_widget import AnalyticalOutputRowWidget
+from ..models.file import FileModel
 
 sys.path.append(os.path.abspath('UMFRAD/code'))
 
@@ -419,10 +417,36 @@ class MainWidget(QMainWindow):
         if outputs_num == 1:
             self.outputs_layout.itemAt(0).widget().delete_btn.show()
 
+        # Get analytical outputs file types and the currently selected file types 
+        file_types = [t for t in FileModel.Type][3:]
+        selected_types = []
+        for i in range(outputs_num):
+            cmb_data = self.outputs_layout.itemAt(i).widget().output_type_cmb.currentData() 
+            if isinstance(cmb_data, FileModel.Type):
+                selected_types.append(cmb_data)
+
         # Add new output widget to layout
-        output = AnalyticalOutputRowWidget(outputs_num + 1, self.uni_weight_chk.isChecked())
+        output = AnalyticalOutputRowWidget(outputs_num + 1, self.uni_weight_chk.isChecked(), file_types, selected_types)
+        output.current_output_type_changed.connect(lambda index, prev_idx: self.output_cmb_index_changed(index, prev_idx, output.output_type_cmb))
         output.destroyed.connect(self.output_destroyed)
         self.outputs_layout.addWidget(output)
+
+    @pyqtSlot()
+    def output_cmb_index_changed(self, index, prev_idx, output_type_cmb):
+        comboboxes = [self.outputs_layout.itemAt(i).widget().output_type_cmb for i in range(self.outputs_layout.count())]
+
+        # Enable the previously selected output type in combobox
+        # if the previous type is disabled (single load types)
+        if prev_idx > 0 and not output_type_cmb.itemData(prev_idx).is_multi():
+            for cmb in comboboxes:
+                cmb.model().item(prev_idx).setEnabled(True)
+
+        # Disable the current output type in other comboboxes 
+        # if the selected type is a single load type 
+        if index > 0 and not output_type_cmb.currentData().is_multi():
+            for cmb in comboboxes:
+                if cmb != output_type_cmb:
+                    cmb.model().item(index).setEnabled(False)
 
     @pyqtSlot()
     def output_destroyed(self):
