@@ -76,3 +76,11 @@ class FileModel(QObject):
     @type.setter
     def type(self, value):
         self._type = value
+
+    @property
+    def validation_status(self):
+        return self._validation_status
+
+    @validation_status.setter
+    def validation_status(self, status):
+        self._validation_status = status
