@@ -2,23 +2,27 @@
 #
 # SPDX-License-Identifier: apache-2.0
 
+import csv
 import json
 import os
 import sys
 
 import numpy as np
 import pandas as pd
+import qtawesome as qta
 
 from datetime import datetime
 from sklearn import preprocessing
 from sklearn.preprocessing import StandardScaler
 
 from PyQt6 import uic
-from PyQt6.QtCore import pyqtSlot, Qt, QRect, QRegularExpression
-from PyQt6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit
+from PyQt6.QtCore import pyqtSlot, Qt, QRect, QTimer, QSize
+from PyQt6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit, QTableWidgetItem, QStyledItemDelegate, QStyleOptionViewItem, QToolButton, QHeaderView
 
 from .dialogs import WarningMessage
 from .checkable_combo_box import CheckableComboBox
+from .analytical_output_row_widget import AnalyticalOutputRowWidget
+from ..models.file import FileModel
 
 sys.path.append(os.path.abspath('UMFRAD/code'))
 
@@ -34,19 +38,33 @@ class MainWidget(QMainWindow):
         # Main buttons clicked
         self.run_btn.clicked.connect(self.run_ea)
         self.save_btn.clicked.connect(self.open_save_dialog)
+        self.validate_all_btn.clicked.connect(self.validate_all)
 
-        # Initialise list of csv filename(s) fields and buttons
-        browse_btn_regex = QRegularExpression("browse_[a-z\\_]+_btn")
-        self._browse_btns = self.findChildren(QPushButton, browse_btn_regex)
-        self._csv_filenames = []
+        # Enable filename field clear button and replace icon
+        self.var_info_filename_field.setClearButtonEnabled(True)
+        clear_btn = self.var_info_filename_field.findChild(QToolButton)
+        clear_btn.defaultAction().setIcon(qta.icon('fa5s.trash'))
+        clear_btn.setEnabled(True) # Enable after changing icon
+        clear_btn.clicked.connect(self.clear_actions)
 
-        for i, button in enumerate(self._browse_btns):
-            name = button.objectName()[7:-4]
-            name += "_fname" if name == "var_name_type" else "_fnames"
-            self._csv_filenames.append(self.findChild(QLineEdit, name))
-            # Note: Lambda captures the variable and not the value, so will use the final value of the loop variable.
-            #       Assigning i to index avoids this.
-            button.clicked.connect(lambda checked, index=i: self.browse_files(index))
+        # Load names and types file button clicked
+        self.load_var_info_btn.clicked.connect(self.load_var_info_file)
+
+        # Variable names and types file changed
+        self.var_info_filename_field.textChanged.connect(self.Initialise_var_info_file_model)
+        self.var_info_filename_field.textChanged.connect(self.update_var_info_table)
+
+        # Initialise variable information table
+        self.var_info_table.setItemDelegate(RightIconItemDelegate())
+        self.var_info_table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+
+        # Analytical outputs tab
+        self.add_output_btn.clicked.connect(self.add_output)
+        self.uni_weight_chk.stateChanged.connect(self.output_weight_check_changed)
+        self.add_output()
+
+        # =================================================================================
+        # TODO: Remove
 
         # Initialise CheckableComboBoxes in advanced settings tab
         self.catcols = CheckableComboBox(parent=self.settings_tab)
@@ -67,9 +85,17 @@ class MainWidget(QMainWindow):
         for i in range(5):
             self.ref_levels.model().item(i).setCheckState(Qt.CheckState.Checked)
 
+        self.job_num_cores.hide()
+        self.job_max_nbytes.hide()
+        self.catcols.hide()
+        self.numcols.hide()
+        self.ref_levels.hide()
+        # =================================================================================
+
         # Initialise variables
         self._current_dialog = None
         self.best_df = None
+        self._var_info_file = None
 
     @property
     def current_dialog(self):
@@ -80,9 +106,6 @@ class MainWidget(QMainWindow):
         # Input validation: number of rows and columns
         if self.num_row.value() is None:
             self.display_warning("Number of rows is required")
-            return
-        if self.num_col.value() is None:
-            self.display_warning("Number of columns is required")
             return
 
         # Import json file
@@ -122,7 +145,7 @@ class MainWidget(QMainWindow):
         # results_filename_diversity_coeffs = None
         verbose = False
 
-        if self.save_results.isChecked():
+        if self.save_results_chk.isChecked():
             # Save files to directory
             results_folder = QFileDialog.getExistingDirectory(self, "Select Folder")
             if not results_folder:
@@ -210,13 +233,273 @@ class MainWidget(QMainWindow):
             self.best_df.to_csv(path, encoding='utf-8', index=False, header=True)
         else:
             WarningMessage(self, "Please generate the output before saving.").exec()
-    
+
+    def validate_all_recursive(self, files, icon_objects):
+        data_tab_types = [FileModel.Type.VAR_INFO, FileModel.Type.UNI_CAT_INT, FileModel.Type.UNI_CONT]
+
+        if files:
+            file = files[0]
+            icon_object = icon_objects[0]
+
+            # Show relevant tab
+            if file.type in data_tab_types and self.tabWidget.currentWidget() != self.data_tab:
+                self.tabWidget.setCurrentWidget(self.data_tab)
+            if file.type not in data_tab_types and self.tabWidget.currentWidget() != self.outputs_tab:
+                self.tabWidget.setCurrentWidget(self.outputs_tab)
+
+            # Update validation status and icon, 
+            # or remove file and icon_object from list if no further updates
+            if file.validation_status == FileModel.ValidationStatus.PENDING:
+                self.set_validation_status_and_icon(file, FileModel.ValidationStatus(2), icon_object)
+            elif file.validation_status == FileModel.ValidationStatus.IN_PROGRESS:
+                self.set_validation_status_and_icon(file, FileModel.ValidationStatus(len(files) % 2 + 3), icon_object)
+            else:
+                files.pop(0)
+                icon_objects.pop(0)
+
+            QTimer.singleShot(1000, lambda: self.validate_all_recursive(files, icon_objects))
+        else:
+            QTimer.singleShot(1000, lambda: WarningMessage(self, "There are errors in the uploaded CSVs", informative_text="<informative text>", detailed_text="<detailed text>").exec())
+
     @pyqtSlot()
-    def browse_files(self, index):
+    def validate_all(self):
+        # TODO: Validation using path and type of FilemModels, remove mock validation
+        files = []
+        icon_objects = []
+
+        # Move to Data tab for the following validations
+        self.tabWidget.setCurrentWidget(self.data_tab)
+
+        if self._var_info_file is None:
+            WarningMessage(self, "Variable names and types file is mandatory.").exec()
+            return
+
+        files.append(self._var_info_file)
+        for action in self.var_info_filename_field.actions():
+            icon_objects.append(action)
+        self.set_validation_status_and_icon(files[0], FileModel.ValidationStatus.PENDING, icon_objects[0])
+
+        for row in range(self.var_info_table.rowCount()):
+            if self.var_info_table.item(row, 2) is None:
+                # TODO: Check if there should be a warning here for missing data 
+                continue
+
+            filename = self.var_info_table.item(row, 2).text()
+            var_type = self.var_info_table.item(row, 1).text()
+
+            if filename and var_type in ['Integer', 'Categorical']:
+                files.append(FileModel(filename, FileModel.Type.UNI_CAT_INT, FileModel.ValidationStatus.PENDING))
+            elif filename and var_type == 'Continuous':
+                files.append(FileModel(filename, FileModel.Type.UNI_CONT, FileModel.ValidationStatus.PENDING))
+            icon_objects.append(self.var_info_table.item(row, 2))
+
+        # Move to Analytical Outputs tab for the remaining validations
+        self.tabWidget.setCurrentWidget(self.outputs_tab)
+
+        outputs_num = self.outputs_layout.count()
+        for i in range(outputs_num):
+            widget = self.outputs_layout.itemAt(i).widget()
+            filename = widget.filename_field.text()
+            var_type = widget.output_type_cmb.currentData()
+
+            # TODO: Validation message for more than one invalid analytical outputs
+            if not filename and var_type is None and outputs_num == 1:
+                WarningMessage(self, "There must be one or more analytical outputs.").exec()
+                return
+            if not filename and var_type is None:
+                WarningMessage(self, f"Please fill in analytical output {i + 1}.").exec()
+                return
+            if not filename:
+                WarningMessage(self, f"Please load analytical output {i + 1}.").exec()
+                return
+            if var_type is None:
+                WarningMessage(self, f"Please select the type of analytical output {i + 1}.").exec()
+                return
+
+            files.append(FileModel(filename, var_type, FileModel.ValidationStatus.PENDING))
+            for action in widget.filename_field.actions():
+                icon_objects.append(action)
+
+        # Mock validation
+        QTimer.singleShot(0, lambda: self.validate_all_recursive(files, icon_objects))
+
+    @pyqtSlot()
+    def clear_actions(self):
+        # Remove validation status action icon
+        if self.var_info_filename_field.actions():
+            self.var_info_filename_field.removeAction(self.var_info_filename_field.actions()[0])
+
+    @pyqtSlot()
+    def load_var_info_file(self):
         filename = QFileDialog.getOpenFileName(self, "Open File", "", "CSV Files (*.csv)")
         if not filename[0]:
             return
-        self._csv_filenames[index].setText(filename[0])
+        self.var_info_filename_field.setText(filename[0])
+
+    @pyqtSlot()
+    def Initialise_var_info_file_model(self):
+        filename = self.var_info_filename_field.text()
+        if not filename:
+            self._var_info_file = None
+            return
+
+        # Initialise or reset validation status icon
+        status = FileModel.ValidationStatus.IN_PROGRESS
+        if self.var_info_filename_field.actions():
+            self._var_info_file.path = filename
+            self.set_validation_status_and_icon(self._var_info_file, status, self.var_info_filename_field.actions()[0])
+        else:
+            self._var_info_file = FileModel(filename, FileModel.Type.VAR_INFO, status)
+            self.var_info_filename_field.addAction(self.get_icon(status), QLineEdit.ActionPosition.TrailingPosition)
+        # action.triggered.connect()
+
+    @pyqtSlot()
+    def update_var_info_table(self):
+        filename = self.var_info_filename_field.text()
+        table = self.var_info_table
+
+        # Reset table
+        table.setRowCount(0)
+        table.setMinimumSize(QSize(0, 0))
+
+        # End update as user removed the filename
+        if not filename:
+            return
+
+        actions = [a for a in self.var_info_filename_field.actions()]
+
+        # Read the file and update table
+        with open(filename, newline='') as file:
+            reader = csv.reader(file, delimiter=',')
+            if next(reader) == ['Variable_name', 'Type']:
+                for i, row in enumerate(reader):
+                    # Validation: 
+                    if len(row) != 2 or row[1] not in ['Integer', 'Categorical', 'Continuous']:
+                        WarningMessage(self, "Invalid row encountered, variable information not loaded.").exec()
+                        table.setRowCount(0)
+                        self.set_validation_status_and_icon(self._var_info_file, FileModel.ValidationStatus.INVALID, actions[0])
+                        return
+                    # Insert the validated row
+                    table.insertRow(i)
+                    table.setItem(i, 0, QTableWidgetItem(row[0]))
+                    table.setItem(i, 1, QTableWidgetItem(row[1]))
+                    table.setCellWidget(i, 3, QPushButton("Load file"))
+                    # Note: Lambda captures the variable and not the value, so will use the final value of the loop variable.
+                    #       Assigning i to row avoids this.
+                    table.cellWidget(i, 3).clicked.connect(lambda checked, row=i: self.browse_and_set_cell_path(row))
+            else: 
+                WarningMessage(self, "Invalid header.").exec()
+                self.set_validation_status_and_icon(self._var_info_file, FileModel.ValidationStatus.INVALID, actions[0])
+                return
+
+        self.set_validation_status_and_icon(self._var_info_file, FileModel.ValidationStatus.VALID, actions[0])
+
+        # Set table size
+        h = table.horizontalHeader().height() + 2
+        for i in range(table.rowCount()):
+            h += table.rowHeight(i)
+        table.setMinimumSize(QSize(0, h))
+
+    @pyqtSlot()
+    def browse_and_set_cell_path(self, row):
+        filename = QFileDialog.getOpenFileName(self, "Open File", "", "CSV Files (*.csv)")
+        if not filename[0]:
+            return
+
+        icon = self.get_icon(FileModel.ValidationStatus.PENDING)
+        self.var_info_table.setItem(row, 2, QTableWidgetItem(icon, filename[0]))
+
+    @pyqtSlot()
+    def add_output(self):
+        outputs_num = self.outputs_layout.count()
+
+        # Show delete button of the first output widget
+        if outputs_num == 1:
+            self.outputs_layout.itemAt(0).widget().delete_btn.show()
+
+        # Get analytical outputs file types and the currently selected file types 
+        file_types = [t for t in FileModel.Type][3:]
+        selected_types = []
+        for i in range(outputs_num):
+            cmb_data = self.outputs_layout.itemAt(i).widget().output_type_cmb.currentData() 
+            if isinstance(cmb_data, FileModel.Type):
+                selected_types.append(cmb_data)
+
+        # Add new output widget to layout
+        output = AnalyticalOutputRowWidget(outputs_num + 1, self.uni_weight_chk.isChecked(), file_types, selected_types)
+        output.current_output_type_changed.connect(lambda index, prev_idx: self.output_cmb_index_changed(index, prev_idx, output.output_type_cmb))
+        output.destroyed.connect(self.output_destroyed)
+        self.outputs_layout.addWidget(output)
+
+    @pyqtSlot()
+    def output_cmb_index_changed(self, index, prev_idx, output_type_cmb):
+        comboboxes = [self.outputs_layout.itemAt(i).widget().output_type_cmb for i in range(self.outputs_layout.count())]
+
+        # Enable the previously selected output type in combobox
+        # if the previous type is disabled (single load types)
+        if prev_idx > 0 and not output_type_cmb.itemData(prev_idx).is_multi():
+            for cmb in comboboxes:
+                cmb.model().item(prev_idx).setEnabled(True)
+
+        # Disable the current output type in other comboboxes 
+        # if the selected type is a single load type 
+        if index > 0 and not output_type_cmb.currentData().is_multi():
+            for cmb in comboboxes:
+                if cmb != output_type_cmb:
+                    cmb.model().item(index).setEnabled(False)
+
+    @pyqtSlot()
+    def output_destroyed(self):
+        outputs_num = self.outputs_layout.count()
+        widgets = [self.outputs_layout.itemAt(i).widget() for i in range(outputs_num)]
+
+        # If number of outputs after deletion (not destroyed yet so outputs_num == 2) is 1,
+        # hide the delete button of the remaining widget and re-write index if required
+        if outputs_num == 2:
+            if isinstance(widgets[0], AnalyticalOutputRowWidget):
+                widgets[0].delete_btn.hide()
+            else:
+                widgets[1].output_label.setText('Output 1')
+                widgets[1].delete_btn.hide()
+            return
+
+        # Re-write indexes for widgets which will remain after deletion
+        index = 1
+        for widget in widgets:
+            if isinstance(widget, AnalyticalOutputRowWidget):
+                widget.output_label.setText('Output ' + str(index))
+                index += 1
+
+    @pyqtSlot()
+    def output_weight_check_changed(self):
+        outputs_num = self.outputs_layout.count()
+        checked = self.uni_weight_chk.isChecked()
+
+        # Show/Hide output weight spinbox widgets based on checkbox state
+        for i in range(outputs_num):
+            widget = self.outputs_layout.itemAt(i).widget()
+            widget.weight_label.setVisible(not checked)
+            widget.weight_spinbox.setVisible(not checked)
+
+    def set_validation_status_and_icon(self, file, status, object):
+        file.validation_status = status
+        object.setIcon(self.get_icon(status))
+
+    def get_icon(self, status):
+        if status == FileModel.ValidationStatus.IN_PROGRESS:
+            return qta.icon('fa5s.dot-circle')
+        elif status == FileModel.ValidationStatus.VALID:
+            return qta.icon('fa5s.check-circle')
+        elif status  == FileModel.ValidationStatus.INVALID:
+            return qta.icon('fa5s.times-circle')
+        else:
+            return qta.icon('fa5s.circle')
 
     def closeEvent(self, event):
         os._exit(00)
+
+
+class RightIconItemDelegate(QStyledItemDelegate):
+    def paint(self, painter, option, index):
+        option.decorationPosition = QStyleOptionViewItem.Position.Right
+        super().paint(painter, option, index)

@@ -11,3 +11,4 @@ statsmodels
 nbstripout
 nbmake
 pyqt6-tools
+qtawesome
