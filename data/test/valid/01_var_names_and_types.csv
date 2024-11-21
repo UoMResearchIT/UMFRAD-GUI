@@ -1,0 +1,10 @@
+Variable_name,Type
+AGE,Integer
+AREAP,Categorical
+CARS,Categorical
+HEIGHT,Continuous
+ETHGROUP,Categorical
+LTILL,Categorical
+PAY,Continuous
+SEX,Categorical
+TENURE,Categorical
