@@ -16,11 +16,10 @@ from sklearn import preprocessing
 from sklearn.preprocessing import StandardScaler
 
 from PyQt6 import uic
-from PyQt6.QtCore import pyqtSlot, Qt, QRect, QTimer, QSize
+from PyQt6.QtCore import pyqtSlot, Qt, QTimer, QSize
 from PyQt6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit, QTableWidgetItem, QStyledItemDelegate, QStyleOptionViewItem, QToolButton, QHeaderView, QMessageBox
 
 from .dialogs import WarningMessage
-from .checkable_combo_box import CheckableComboBox
 from .analytical_output_row_widget import AnalyticalOutputRowWidget
 from ..models.file import FileModel
 
@@ -67,35 +66,6 @@ class MainWidget(QMainWindow):
         self.reset_settings_btn.clicked.connect(self.reset_settings)
         self.adaptive_mut_chk.stateChanged.connect(self.adaptive_mutation_check_changed)
 
-        # =================================================================================
-        # TODO: Remove
-
-        # Initialise CheckableComboBoxes in advanced settings tab
-        self.catcols = CheckableComboBox(parent=self.settings_tab)
-        self.catcols.setGeometry(QRect(190, 180, 251, 22))
-        self.catcols.setObjectName('catcols')
-        self.catcols.addItems(['AREAP', 'SEX', 'ETHGROUP', 'LTILL', 'TENURE'])
-        for i in range(5):
-            self.catcols.model().item(i).setCheckState(Qt.CheckState.Checked)
-
-        self.numcols = CheckableComboBox(parent=self.settings_tab)
-        self.numcols.setGeometry(QRect(190, 220, 251, 22))
-        self.numcols.setObjectName('numcols')
-
-        self.ref_levels = CheckableComboBox(parent=self.settings_tab)
-        self.ref_levels.setGeometry(QRect(190, 260, 251, 22))
-        self.ref_levels.setObjectName('ref_levels')
-        self.ref_levels.addItems(['AREAP_51','SEX_1','ETHGROUP_1','LTILL_2','TENURE_1'])
-        for i in range(5):
-            self.ref_levels.model().item(i).setCheckState(Qt.CheckState.Checked)
-
-        self.job_num_cores.hide()
-        self.job_max_nbytes.hide()
-        self.catcols.hide()
-        self.numcols.hide()
-        self.ref_levels.hide()
-        # =================================================================================
-
         # Initialise variables
         self._current_dialog = None
         self.best_df = None
@@ -126,13 +96,13 @@ class MainWidget(QMainWindow):
 
         # Initialise parameters and variables
         population_size = self.population_size.value()
-        job_num_cores = self.job_num_cores.value()
-        job_max_nbytes = str(self.job_max_nbytes.value()) + 'M'
-        catcols = self.catcols.currentData()
-        numcols = self.numcols.currentData()
+        job_num_cores = -2
+        job_max_nbytes = '10M'
+        catcols = ['AREAP', 'SEX', 'ETHGROUP', 'LTILL', 'TENURE']
+        numcols = []
         predictors = ['AREAP', 'AGE', 'SEX', 'ETHGROUP', 'LTILL', 'TENURE']
         target = 'CARS'
-        ref_levels = self.ref_levels.currentData()
+        ref_levels = ['AREAP_51','SEX_1','ETHGROUP_1','LTILL_2','TENURE_1']
         le = preprocessing.LabelEncoder()
         scaler = StandardScaler()
         generations = self.generations.value()
@@ -487,7 +457,9 @@ class MainWidget(QMainWindow):
 
     @pyqtSlot()
     def reset_settings(self):
-        response = QMessageBox.information(self, "Alert", "Are you sure you want to restore default settings?", QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
+        # Restore default settings after confirmation from user
+        msg = "Are you sure you want to restore default settings?"
+        response = QMessageBox.information(self, "Alert", msg, QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
         if response == QMessageBox.StandardButton.Yes:
             self.generations.setValue(50)
             self.population_size.setValue(24)
@@ -498,9 +470,9 @@ class MainWidget(QMainWindow):
             self.error_type_cmb.setCurrentText("Mean Squared Error (MSE)")
             self.next_gen_cmb.setCurrentText("Elite")
 
-
     @pyqtSlot()
     def adaptive_mutation_check_changed(self):
+        # Disable muration rate input field when adaptive mutation is checked
         self.mut_rate.setEnabled(not self.adaptive_mut_chk.isChecked())
 
     def set_validation_status_and_icon(self, file, status, object):
