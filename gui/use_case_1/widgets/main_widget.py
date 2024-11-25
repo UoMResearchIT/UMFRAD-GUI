@@ -23,10 +23,10 @@ from .dialogs import WarningMessage
 from .analytical_output_row_widget import AnalyticalOutputRowWidget
 from ..models.file import FileModel
 
-sys.path.append(os.path.abspath('UMFRAD/code'))
+import UMFRAD.code.EA_functions as ea
+import UMFRAD.code.EA_utility_risk_functions as urfuncs
 
-import EA_functions as ea
-import EA_utility_risk_functions as urfuncs
+sys.path.append(os.path.abspath('UMFRAD/code'))
 
 
 class MainWidget(QMainWindow):
