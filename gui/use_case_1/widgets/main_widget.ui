@@ -533,7 +533,7 @@ SPDX-License-Identifier: apache-2.0
                <number>1</number>
               </property>
               <property name="maximum">
-               <number>1000</number>
+               <number>100</number>
               </property>
               <property name="value">
                <number>24</number>
@@ -598,6 +598,9 @@ SPDX-License-Identifier: apache-2.0
              <widget class="QDoubleSpinBox" name="mut_rate">
               <property name="maximum">
                <double>1.000000000000000</double>
+              </property>
+              <property name="singleStep">
+               <double>0.100000000000000</double>
               </property>
              </widget>
             </item>

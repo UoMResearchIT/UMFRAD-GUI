@@ -17,7 +17,7 @@ from sklearn.preprocessing import StandardScaler
 
 from PyQt6 import uic
 from PyQt6.QtCore import pyqtSlot, Qt, QRect, QTimer, QSize
-from PyQt6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit, QTableWidgetItem, QStyledItemDelegate, QStyleOptionViewItem, QToolButton, QHeaderView
+from PyQt6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit, QTableWidgetItem, QStyledItemDelegate, QStyleOptionViewItem, QToolButton, QHeaderView, QMessageBox
 
 from .dialogs import WarningMessage
 from .checkable_combo_box import CheckableComboBox
@@ -62,6 +62,10 @@ class MainWidget(QMainWindow):
         self.add_output_btn.clicked.connect(self.add_output)
         self.uni_weight_chk.stateChanged.connect(self.output_weight_check_changed)
         self.add_output()
+
+        # Advanced settings tab
+        self.reset_settings_btn.clicked.connect(self.reset_settings)
+        self.adaptive_mut_chk.stateChanged.connect(self.adaptive_mutation_check_changed)
 
         # =================================================================================
         # TODO: Remove
@@ -480,6 +484,24 @@ class MainWidget(QMainWindow):
             widget = self.outputs_layout.itemAt(i).widget()
             widget.weight_label.setVisible(not checked)
             widget.weight_spinbox.setVisible(not checked)
+
+    @pyqtSlot()
+    def reset_settings(self):
+        response = QMessageBox.information(self, "Alert", "Are you sure you want to restore default settings?", QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
+        if response == QMessageBox.StandardButton.Yes:
+            self.generations.setValue(50)
+            self.population_size.setValue(24)
+            self.mut_rate.setValue(0)
+            self.adaptive_mut_chk.setCheckState(Qt.CheckState.Unchecked)
+            self.mut_dist_cmb.setCurrentText("Univariate")
+            self.use_crossover_chk.setCheckState(Qt.CheckState.Unchecked)
+            self.error_type_cmb.setCurrentText("Mean Squared Error (MSE)")
+            self.next_gen_cmb.setCurrentText("Elite")
+
+
+    @pyqtSlot()
+    def adaptive_mutation_check_changed(self):
+        self.mut_rate.setEnabled(not self.adaptive_mut_chk.isChecked())
 
     def set_validation_status_and_icon(self, file, status, object):
         file.validation_status = status
