@@ -23,11 +23,11 @@ from .dialogs import WarningMessage
 from .analytical_output_row_widget import AnalyticalOutputRowWidget
 from ..models.file import FileModel
 
+sys.path.append(os.path.abspath('UMFRAD/code')) # Remove when submodule use relative imports
+
+import UMFRAD.code.EA_data_input as datin
 import UMFRAD.code.EA_functions as ea
 import UMFRAD.code.EA_utility_risk_functions as urfuncs
-
-sys.path.append(os.path.abspath('UMFRAD/code'))
-
 
 class MainWidget(QMainWindow):
     def __init__(self):
@@ -70,6 +70,8 @@ class MainWidget(QMainWindow):
         self._current_dialog = None
         self.best_df = None
         self._var_info_file = None
+        self._var_dns_files = []
+        self._analytical_outputs_files = []
 
     @property
     def current_dialog(self):
@@ -77,124 +79,146 @@ class MainWidget(QMainWindow):
 
     @pyqtSlot()
     def run_ea(self):
+        """
+        EA wrapper module.
+        """
         # Input validation: number of rows and columns
         if self.num_row.value() is None:
-            self.display_warning("Number of rows is required")
+            WarningMessage(self, "Number of rows is required.").exec()
             return
+        
+        # Validation
+        self.validate_all()
 
-        # Import json file
-        with open(os.path.join('data', 'config_files', 'var_dns.json'), 'r') as fp:
-            var_dns = json.load(fp)
-        var_dns_dec = [['PAY','HEIGHT'], [5, 1.24], [100.00, 1.89], [31.45, None], [10.44, None], [0,2], [True, False], [[-99],[]], [[0.1],[]],[0,4]]
-        var_types = {'AREAP':'cat','AGE':'int','SEX':'cat','ETHGROUP':'cat','LTILL':'cat','TENURE':'cat','CARS':'cat','PAY':'float','HEIGHT':'float'}
+        # Load list of variable names and types
+        names = pd.read_csv(self.var_info_filename_field.text())
 
-        # TODO: Input validation of statistics
-        # Load logistic regression, which is an output of some function, an input of EA
-        outp1 = pd.read_csv('data/output1_logreg.csv', index_col=0)
-        outp1.index.name = 'features'
-        print(outp1)
+        # Initialise variable lists and variable information list of lists
+        categorical_vars = []
+        integer_vars = []
+        continuous_vars = []
+        var_dns = [[],[],[],[],[]]
+        var_dns_cont = [[], [], [], [], [], [], [], [], [],]
+        var_types = {}
 
-        # Initialise parameters and variables
-        population_size = self.population_size.value()
+        # Populate variable lists
+        for row in range(self.var_info_table.rowCount()):
+            var_name = self.var_info_table.item(row, 0).text()
+            var_type = self.var_info_table.item(row, 1).text()
+            if var_type == 'Categorical':
+                categorical_vars.append(var_name)
+                var_types[var_name] = 'cat'
+            elif var_type == 'Integer':
+                integer_vars.append(var_name)
+                var_types[var_name] = 'int'
+            elif var_type == 'Continuous':
+                continuous_vars.append(var_name)
+                var_types[var_name] = 'cont'
+
+        # Populate variable information lists
+        for file in self._var_dns_files:
+            if file.type == FileModel.Type.UNI_CAT_INT:
+                var_dns = datin.add_cat_int_to_dist(var_dns, file.path)
+            elif file.type == FileModel.Type.UNI_CONT:
+                var_dns_cont = datin.add_cont_to_dist(var_dns_cont, file.path)
+        var_dns.append(self.num_row.value())
+
+        # Analytical outputs
+        outputs = []
+        for file in self._analytical_outputs_files:
+            if file.type == FileModel.Type.BINARY_LOG_REG_WITH_CAT_PREDICTORS:
+                outputs.append(datin.prepare_regcat(file.path, 'logistic', categorical_vars))
+
+        # Parameters and settings
         job_num_cores = -2
         job_max_nbytes = '10M'
-        catcols = ['AREAP', 'SEX', 'ETHGROUP', 'LTILL', 'TENURE']
-        numcols = []
-        predictors = ['AREAP', 'AGE', 'SEX', 'ETHGROUP', 'LTILL', 'TENURE']
-        target = 'CARS'
-        ref_levels = ['AREAP_51','SEX_1','ETHGROUP_1','LTILL_2','TENURE_1']
         le = preprocessing.LabelEncoder()
         scaler = StandardScaler()
+        weights = self.survey_weights_chk.isChecked()
         generations = self.generations.value()
+        population_size = self.population_size.value()
+        mut_rate = self.mut_rate.value() if not self.adaptive_mut_chk.isChecked() else None
+        mut_dist = self.mut_dist_cmb.currentText().lower()
+        crossover = self.use_crossover_chk.isChecked() # Not sure where it is used
+        error_type = 'mse' if self.error_type_cmb.currentText() == 'Mean Squared Error (MSE)' else 'mae'
+        next_gen = 'best' if self.next_gen_cmb.currentText() == 'Elite' else 'children'
 
-        # ====================================================
-        # ======================== EA ========================
-        # ====================================================
-
-        # Initialise EA 
-
-        results_filename = None
-        results_filename_ch = None
-        # results_filename_diversity = None
-        # results_filename_diversity_coeffs = None
         verbose = False
+        results_filename = None
 
+        # Save results if the checkbox is ticked
         if self.save_results_chk.isChecked():
-            # Save files to directory
             results_folder = QFileDialog.getExistingDirectory(self, "Select Folder")
             if not results_folder:
+                WarningMessage(self, "Please select a location to save the results.").exec()
                 return
-
-            results_filename = os.path.join(results_folder, 'test_mse.csv')
-            results_filename_ch = os.path.join(results_folder, 'test_mse_ch.csv')
-            # results_filename_diversity = os.path.join(results_folder, 'test_mse_diversity.csv')
-            # results_filename_diversity_coeffs = os.path.join(results_folder, 'test_mse_diversity_coeffs.csv')
             verbose = True
+            results_filename = os.path.join(results_folder, 'test_mse.csv')
 
-        random_sd = 123  # random seed
+        # Initialise EA
 
+        random_sd = 123  # TODO: Check if this should be generated?
+
+        # TODO: Check if `initial_pop_dn`, `diversity_meas` are settable by user
+        # TODO: Missing arguments: `output_weights`, `standardise_mse`, `error_power`, `normalise_outputs`
         # initialise population, store the scores in initial file
-        pop,scores = ea.setup_initial_pop(var_dns,population_size, initial_pop_dn='uniform',rand_seed=random_sd,
-                                        filename=results_filename,output1=outp1,catvars=catcols, numvars=numcols,
-                                        target=target,predictors=predictors,reflevels=ref_levels, le=le, scaler=scaler,
-                                        errortype='mse',source_distribution_dec=var_dns_dec,diversity_meas=False,
-                                        joblib_num_cores=job_num_cores,joblib_max_nbytes=job_max_nbytes, verbose=verbose)
-        # print Population initialised using {initial_pop_dn} distribution
-        # print Scores calculated
+        pop, scores = ea.setup_initial_pop(var_dns, population_size, initial_pop_dn='uniform', rand_seed=random_sd,
+                                          filename=results_filename, outputs=outputs, errortype=error_type, initial_run=True,
+                                          le=le,scaler=scaler, source_distribution_dec=var_dns_cont, diversity_meas=False,
+                                          weights=weights, joblib_num_cores=job_num_cores, 
+                                          joblib_max_nbytes=job_max_nbytes, verbose=verbose)
 
         # initialise variables to store the 'best' dataframe across all generations
         best_score = 100            # best score - choose very high to initialise
         best_df = pop[0]            # dataset with best score
         best_gen = 0                # generation with best score
 
-        # Prints
-        # print(pop[0].head())
-        # print(scores)
-
-        # Raise error if condition not met (GUI: in the form of an alert?)
-        assert np.max(scores) > 4
-        assert np.std(scores) < 0.3, np.std(scores)
+        # # Check initial scores are quite high, in a small range
+        # assert np.max(scores) == 1
+        # assert np.std(scores) < 0.3, np.std(scores)
 
         # Run EA
+
+        # TODO: Check if `cross_rate`, `cross_prob` are settable by user
+        # TODO: Missing arguments: `com_scores`, `output_weights`, `missing_vals`, `mutation_vars`, `diversity_meas`, `standardise_mse`, `error_power`, `normalise_outputs`, `filename_div_scores`, `filename_com_scores`
         for i in range(generations):
-            m_rate=0.01   # constant mutation rate
-            pop, scores = ea.GA_parallel(pop=pop, scores_pop=scores, pop_size=population_size, source_distribution=var_dns,
-                                        source_distribution_dec=var_dns_dec,var_types=var_types,filename=results_filename,filename_ch=results_filename_ch,
-                                        output1=outp1,catvars=catcols, numvars=numcols,target=target,predictors=predictors,reflevels=ref_levels, 
-                                        le=le, scaler=scaler, errortype='mse',joblib_num_cores=-2, joblib_max_nbytes='10M', 
-                                        cross_rate=0, cross_prob=None, mut_rate=m_rate, mut_dist='univariate',
-                                        next_gen='best',verbose=verbose)  
+            pop, scores = ea.GA_parallel(pop=pop, scores_pop=scores, pop_size=population_size, 
+                                         source_distribution=var_dns, source_distribution_dec=var_dns_cont,var_types=var_types,filename=results_filename,
+                                         outputs=outputs, le=le, scaler=scaler, errortype=error_type, 
+                                         joblib_num_cores=job_num_cores, joblib_max_nbytes=job_max_nbytes, 
+                                         cross_rate=0, cross_prob=None, mut_rate=mut_rate, mut_dist=mut_dist,
+                                         next_gen=next_gen, weights=weights, verbose=verbose)
             
-            print(f"Gen {i} at {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} min {np.min(scores)}, mean {np.mean(scores)}")
+            print(f"Gen {i} at {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} min {np.min(scores)}, mean {np.mean(scores)}")   
             
             # Store the current "best" dataframe and the generation
             if min(scores) < best_score:
                 best_score = min(scores)
                 best_df = pop[scores.index(best_score)]
                 best_gen = i
-            
-            # Dataset with minimum score found
             if min(scores) == 0:
+                print('Dataset with minimum score found')
                 break
-
+                    
         print(f'minimum score score was {best_score} at generation {best_gen}')
         self.best_score = best_score
         self.best_df = best_df
         self.best_gen = best_gen
 
-        # Compare the regression coefficients for the optimal synthetic dataset with the original coefficients
-        df = pop[0][predictors + [target]]
-        df = urfuncs.preprocess_cols(df, catcols, numcols, le, scaler, drop_orig_col=True)
-        df = df.drop(ref_levels, axis=1)
-        df_coeffs = urfuncs.run_logreg(df, 'CARS')
-        pd.concat([outp1, df_coeffs], axis=0)
+        # TODO: Check if this section is required, and also if all variables are required (currently only "CARS")
+        # Compare regression coeffs for the synthetic dataset compared to the original coeffs
+        # if weights:
+        #     df = pop[0][outputs[0][2] + [outputs[0][1]] + ['Weights']]
+        # else:
+        #     df = pop[0][outputs[0][2] + [outputs[0][1]]] 
+        # df = urfuncs.preprocess_cols(df, catcols=outputs[0][4], numcols=None, scaler=scaler, drop_orig_col=True)
+        # df = df.drop(outputs[0][3], axis=1)
+        # df_coeffs = urfuncs.run_logreg(df, "CARS", weights=weights)
+        # pd.concat([outputs[0][6], df_coeffs[0]], axis=0)
 
-        print(scores)
-
-        # Check final scores are better than initial scores and smaller range
-        # Raise error if condition not met (GUI: in the form of an alert?)
-        assert np.max(scores) < 2.5
-        assert np.std(scores) < 0.05, np.std(scores)
+        # # Check final scores are better than initial scores and smaller range
+        # assert np.max(scores) < 1
+        # assert np.std(scores) < 0.05, np.std(scores)
 
     @pyqtSlot()
     def open_save_dialog(self):
@@ -266,6 +290,9 @@ class MainWidget(QMainWindow):
             elif filename and var_type == 'Continuous':
                 files.append(FileModel(filename, FileModel.Type.UNI_CONT, FileModel.ValidationStatus.PENDING))
             icon_objects.append(self.var_info_table.item(row, 2))
+        
+        # Files loaded in variable information table
+        self._var_dns_files = files[1:]
 
         # Move to Analytical Outputs tab for the remaining validations
         self.tabWidget.setCurrentWidget(self.outputs_tab)
@@ -293,6 +320,9 @@ class MainWidget(QMainWindow):
             files.append(FileModel(filename, var_type, FileModel.ValidationStatus.PENDING))
             for action in widget.filename_field.actions():
                 icon_objects.append(action)
+        
+        # Files loaded in analytical outputs tab
+        self._analytical_outputs_files = files[len(self._var_dns_files)+1:]
 
         # Mock validation
         QTimer.singleShot(0, lambda: self.validate_all_recursive(files, icon_objects))
