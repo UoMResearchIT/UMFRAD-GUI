@@ -10,5 +10,6 @@ scikit-learn
 statsmodels
 nbstripout
 nbmake
+wquantiles
 pyqt6-tools
 qtawesome

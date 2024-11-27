@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: apache-2.0
 
 import csv
-import json
 import os
 import sys
 
@@ -16,7 +15,7 @@ from sklearn import preprocessing
 from sklearn.preprocessing import StandardScaler
 
 from PyQt6 import uic
-from PyQt6.QtCore import pyqtSlot, Qt, QTimer, QSize
+from PyQt6.QtCore import pyqtSlot, pyqtSignal, Qt, QObject, QTimer, QThread, QSize
 from PyQt6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit, QTableWidgetItem, QStyledItemDelegate, QStyleOptionViewItem, QToolButton, QHeaderView, QMessageBox
 
 from .dialogs import WarningMessage
@@ -35,7 +34,8 @@ class MainWidget(QMainWindow):
         uic.loadUi('gui/use_case_1/widgets/main_widget.ui', self)
 
         # Main buttons clicked
-        self.run_btn.clicked.connect(self.run_ea)
+        # self.run_btn.clicked.connect(self.run_ea)
+        self.run_btn.clicked.connect(self.run_btn_clicked)
         self.save_btn.clicked.connect(self.open_save_dialog)
         self.validate_all_btn.clicked.connect(self.validate_all)
 
@@ -78,6 +78,27 @@ class MainWidget(QMainWindow):
         return self._current_dialog
 
     @pyqtSlot()
+    def run_btn_clicked(self):
+        # Initialise thread and worker
+        self.thread = QThread()
+        self.worker = EAWorker(self)
+        self.worker.moveToThread(self.thread)
+
+        # Connect signals
+        self.thread.started.connect(self.worker.run)
+        self.worker.finished.connect(self.thread.quit)
+        self.worker.finished.connect(self.worker.deleteLater)
+        self.thread.finished.connect(self.thread.deleteLater)
+        # self.worker.progress.connect(self.report_progress)
+
+        # Start thread
+        self.thread.start()
+
+        # Disable run button when the EA is running
+        self.run_btn.setEnabled(False)
+        self.thread.finished.connect(lambda: self.run_btn.setEnabled(True))
+
+    @pyqtSlot()
     def run_ea(self):
         """
         EA wrapper module.
@@ -88,10 +109,9 @@ class MainWidget(QMainWindow):
             return
         
         # Validation
-        self.validate_all()
-
-        # Load list of variable names and types
-        names = pd.read_csv(self.var_info_filename_field.text())
+        if not self.validate_all():
+            WarningMessage(self, "Please make sure the data are valid before running EA.").exec()
+            return
 
         # Initialise variable lists and variable information list of lists
         categorical_vars = []
@@ -270,7 +290,7 @@ class MainWidget(QMainWindow):
 
         if self._var_info_file is None:
             WarningMessage(self, "Variable names and types file is mandatory.").exec()
-            return
+            return False
 
         files.append(self._var_info_file)
         for action in self.var_info_filename_field.actions():
@@ -306,16 +326,16 @@ class MainWidget(QMainWindow):
             # TODO: Validation message for more than one invalid analytical outputs
             if not filename and var_type is None and outputs_num == 1:
                 WarningMessage(self, "There must be one or more analytical outputs.").exec()
-                return
+                return False
             if not filename and var_type is None:
                 WarningMessage(self, f"Please fill in analytical output {i + 1}.").exec()
-                return
+                return False
             if not filename:
                 WarningMessage(self, f"Please load analytical output {i + 1}.").exec()
-                return
+                return False
             if var_type is None:
                 WarningMessage(self, f"Please select the type of analytical output {i + 1}.").exec()
-                return
+                return False
 
             files.append(FileModel(filename, var_type, FileModel.ValidationStatus.PENDING))
             for action in widget.filename_field.actions():
@@ -326,6 +346,8 @@ class MainWidget(QMainWindow):
 
         # Mock validation
         QTimer.singleShot(0, lambda: self.validate_all_recursive(files, icon_objects))
+
+        return True
 
     @pyqtSlot()
     def clear_actions(self):
@@ -527,3 +549,16 @@ class RightIconItemDelegate(QStyledItemDelegate):
     def paint(self, painter, option, index):
         option.decorationPosition = QStyleOptionViewItem.Position.Right
         super().paint(painter, option, index)
+
+
+class EAWorker(QObject):
+    finished = pyqtSignal()
+    progress = pyqtSignal(int)
+
+    def __init__(self, parent):
+        super().__init__()
+        self.parent = parent
+
+    def run(self):
+        self.parent.run_ea()
+        self.finished.emit()
