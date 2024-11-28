@@ -159,9 +159,16 @@ class MainWidget(QMainWindow):
         population_size = self.population_size.value()
         mut_rate = self.mut_rate.value() if not self.adaptive_mut_chk.isChecked() else None
         mut_dist = self.mut_dist_cmb.currentText().lower()
-        crossover = self.use_crossover_chk.isChecked() # Not sure where it is used
         error_type = 'mse' if self.error_type_cmb.currentText() == 'Mean Squared Error (MSE)' else 'mae'
         next_gen = 'best' if self.next_gen_cmb.currentText() == 'Elite' else 'children'
+        # TODO: Update Advanced Settings tab with the following settings
+        random_sd = 123 # Randomly generate if not set
+        initial_pop_dn = 'uniform'
+        diversity_meas = False
+        crossover = self.use_crossover_chk.isChecked()
+        # Initialise the following to 0.8 and 0.1 respectively in settings, and get from settings
+        cross_rate = 0.8 if crossover else 0
+        cross_prob = 0.1 if crossover else None
 
         verbose = False
         results_filename = None
@@ -177,14 +184,11 @@ class MainWidget(QMainWindow):
 
         # Initialise EA
 
-        random_sd = 123  # TODO: Check if this should be generated?
-
-        # TODO: Check if `initial_pop_dn`, `diversity_meas` are settable by user
-        # TODO: Missing arguments: `output_weights`, `standardise_mse`, `error_power`, `normalise_outputs`
+        # TODO: Missing arguments that should be set: `output_weights`, `error_power`
         # initialise population, store the scores in initial file
-        pop, scores = ea.setup_initial_pop(var_dns, population_size, initial_pop_dn='uniform', rand_seed=random_sd,
+        pop, scores = ea.setup_initial_pop(var_dns, population_size, initial_pop_dn=initial_pop_dn, rand_seed=random_sd,
                                           filename=results_filename, outputs=outputs, errortype=error_type, initial_run=True,
-                                          le=le,scaler=scaler, source_distribution_dec=var_dns_cont, diversity_meas=False,
+                                          le=le,scaler=scaler, source_distribution_dec=var_dns_cont, diversity_meas=diversity_meas,
                                           weights=weights, joblib_num_cores=job_num_cores, 
                                           joblib_max_nbytes=job_max_nbytes, verbose=verbose)
 
@@ -193,20 +197,15 @@ class MainWidget(QMainWindow):
         best_df = pop[0]            # dataset with best score
         best_gen = 0                # generation with best score
 
-        # # Check initial scores are quite high, in a small range
-        # assert np.max(scores) == 1
-        # assert np.std(scores) < 0.3, np.std(scores)
-
         # Run EA
 
-        # TODO: Check if `cross_rate`, `cross_prob` are settable by user
-        # TODO: Missing arguments: `com_scores`, `output_weights`, `missing_vals`, `mutation_vars`, `diversity_meas`, `standardise_mse`, `error_power`, `normalise_outputs`, `filename_div_scores`, `filename_com_scores`
+        # TODO: Missing arguments that should be set: `output_weights`, `mutation_vars`, `diversity_meas`, `error_power`, `filename_div_scores`, `filename_com_scores`
         for i in range(generations):
             pop, scores = ea.GA_parallel(pop=pop, scores_pop=scores, pop_size=population_size, 
                                          source_distribution=var_dns, source_distribution_dec=var_dns_cont,var_types=var_types,filename=results_filename,
                                          outputs=outputs, le=le, scaler=scaler, errortype=error_type, 
                                          joblib_num_cores=job_num_cores, joblib_max_nbytes=job_max_nbytes, 
-                                         cross_rate=0, cross_prob=None, mut_rate=mut_rate, mut_dist=mut_dist,
+                                         cross_rate=cross_rate, cross_prob=cross_prob, mut_rate=mut_rate, mut_dist=mut_dist,
                                          next_gen=next_gen, weights=weights, verbose=verbose)
             
             print(f"Gen {i} at {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} min {np.min(scores)}, mean {np.mean(scores)}")   
@@ -224,21 +223,6 @@ class MainWidget(QMainWindow):
         self.best_score = best_score
         self.best_df = best_df
         self.best_gen = best_gen
-
-        # TODO: Check if this section is required, and also if all variables are required (currently only "CARS")
-        # Compare regression coeffs for the synthetic dataset compared to the original coeffs
-        # if weights:
-        #     df = pop[0][outputs[0][2] + [outputs[0][1]] + ['Weights']]
-        # else:
-        #     df = pop[0][outputs[0][2] + [outputs[0][1]]] 
-        # df = urfuncs.preprocess_cols(df, catcols=outputs[0][4], numcols=None, scaler=scaler, drop_orig_col=True)
-        # df = df.drop(outputs[0][3], axis=1)
-        # df_coeffs = urfuncs.run_logreg(df, "CARS", weights=weights)
-        # pd.concat([outputs[0][6], df_coeffs[0]], axis=0)
-
-        # # Check final scores are better than initial scores and smaller range
-        # assert np.max(scores) < 1
-        # assert np.std(scores) < 0.05, np.std(scores)
 
     @pyqtSlot()
     def open_save_dialog(self):
@@ -560,5 +544,10 @@ class EAWorker(QObject):
         self.parent = parent
 
     def run(self):
-        self.parent.run_ea()
+        try:
+            self.parent.run_ea()
+        except Exception as e:
+            print("======= Error =======")
+            print(e)
+            print("===== End Error =====")
         self.finished.emit()
