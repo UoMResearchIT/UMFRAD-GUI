@@ -4,6 +4,7 @@
 
 import csv
 import os
+import random
 import sys
 
 import numpy as np
@@ -65,6 +66,13 @@ class MainWidget(QMainWindow):
         # Advanced settings tab
         self.reset_settings_btn.clicked.connect(self.reset_settings)
         self.adaptive_mut_chk.stateChanged.connect(self.adaptive_mutation_check_changed)
+        self.use_crossover_chk.stateChanged.connect(self.crossover_check_changed)
+        self.mut_vars.setPlaceholderText('None')
+        self.cross_rate.hide()
+        self.cross_rate_lbl.hide()
+        self.cross_prob.hide()
+        self.cross_prob_lbl.hide()
+        self.random_seed.setValue(random.randint(0, 1000))
 
         # Initialise variables
         self._current_dialog = None
@@ -146,51 +154,63 @@ class MainWidget(QMainWindow):
         # Analytical outputs
         outputs = []
         for file in self._analytical_outputs_files:
+            # TODO: For every type of output file
             if file.type == FileModel.Type.BINARY_LOG_REG_WITH_CAT_PREDICTORS:
                 outputs.append(datin.prepare_regcat(file.path, 'logistic', categorical_vars))
 
-        # Parameters and settings
+        if self.uni_weight_chk.isChecked():
+            output_weights = None # Equal weights
+        else:
+            output_weights = []
+            for i in range(self.outputs_layout.count()):
+                output_weights.append(self.outputs_layout.itemAt(i).widget().weight_spinbox.value())
+
+        # Parameters (not settable by user)
         job_num_cores = -2
         job_max_nbytes = '10M'
         le = preprocessing.LabelEncoder()
         scaler = StandardScaler()
+
+        # Parameters and settings (from advanced settings tab)
         weights = self.survey_weights_chk.isChecked()
         generations = self.generations.value()
         population_size = self.population_size.value()
+        initial_pop_dn = self.initial_pop_dn.currentText().lower()
         mut_rate = self.mut_rate.value() if not self.adaptive_mut_chk.isChecked() else None
         mut_dist = self.mut_dist_cmb.currentText().lower()
-        error_type = 'mse' if self.error_type_cmb.currentText() == 'Mean Squared Error (MSE)' else 'mae'
-        next_gen = 'best' if self.next_gen_cmb.currentText() == 'Elite' else 'children'
-        # TODO: Update Advanced Settings tab with the following settings
-        random_sd = 123 # Randomly generate if not set
-        initial_pop_dn = 'uniform'
-        diversity_meas = False
+        mut_vars = None # TODO: Get list of variables to mutate
         crossover = self.use_crossover_chk.isChecked()
-        # Initialise the following to 0.8 and 0.1 respectively in settings, and get from settings
-        cross_rate = 0.8 if crossover else 0
-        cross_prob = 0.1 if crossover else None
-
-        verbose = False
+        cross_rate = self.cross_rate.value() if crossover else 0
+        cross_prob = self.cross_prob.value() if crossover else None
+        error_type = 'mse' if self.error_type_cmb.currentText() == 'Mean Squared Error (MSE)' else 'mae'
+        error_power = self.error_power.value()
+        next_gen = 'best' if self.next_gen_cmb.currentText() == 'Elite' else 'children'
+        random_sd = self.random_seed.value()
+        diversity_meas = self.diversity_measure_chk.isChecked()
+        verbose = self.save_results_chk.isChecked()
         results_filename = None
+        filename_div_scores = None
+        filename_com_scores = None
 
         # Save results if the checkbox is ticked
-        if self.save_results_chk.isChecked():
+        if verbose:
             results_folder = QFileDialog.getExistingDirectory(self, "Select Folder")
             if not results_folder:
                 WarningMessage(self, "Please select a location to save the results.").exec()
                 return
-            verbose = True
             results_filename = os.path.join(results_folder, 'test_mse.csv')
+            if diversity_meas:
+                filename_div_scores = os.path.join(results_folder, 'test_mse.csv')
+                filename_com_scores = os.path.join(results_folder, 'test_mse.csv')
 
         # Initialise EA
 
-        # TODO: Missing arguments that should be set: `output_weights`, `error_power`
         # initialise population, store the scores in initial file
-        pop, scores = ea.setup_initial_pop(var_dns, population_size, initial_pop_dn=initial_pop_dn, rand_seed=random_sd,
-                                          filename=results_filename, outputs=outputs, errortype=error_type, initial_run=True,
-                                          le=le,scaler=scaler, source_distribution_dec=var_dns_cont, diversity_meas=diversity_meas,
-                                          weights=weights, joblib_num_cores=job_num_cores, 
-                                          joblib_max_nbytes=job_max_nbytes, verbose=verbose)
+        pop, scores, *other_scores = ea.setup_initial_pop(var_dns, population_size, initial_pop_dn=initial_pop_dn, rand_seed=random_sd,
+                                                          filename=results_filename, outputs=outputs, errortype=error_type, error_power=error_power, initial_run=True,
+                                                          le=le,scaler=scaler, source_distribution_dec=var_dns_cont, diversity_meas=diversity_meas,
+                                                          weights=weights, output_weights=output_weights, joblib_num_cores=job_num_cores, 
+                                                          joblib_max_nbytes=job_max_nbytes, verbose=verbose)
 
         # initialise variables to store the 'best' dataframe across all generations
         best_score = 100            # best score - choose very high to initialise
@@ -199,14 +219,14 @@ class MainWidget(QMainWindow):
 
         # Run EA
 
-        # TODO: Missing arguments that should be set: `output_weights`, `mutation_vars`, `diversity_meas`, `error_power`, `filename_div_scores`, `filename_com_scores`
         for i in range(generations):
-            pop, scores = ea.GA_parallel(pop=pop, scores_pop=scores, pop_size=population_size, 
-                                         source_distribution=var_dns, source_distribution_dec=var_dns_cont,var_types=var_types,filename=results_filename,
-                                         outputs=outputs, le=le, scaler=scaler, errortype=error_type, 
-                                         joblib_num_cores=job_num_cores, joblib_max_nbytes=job_max_nbytes, 
-                                         cross_rate=cross_rate, cross_prob=cross_prob, mut_rate=mut_rate, mut_dist=mut_dist,
-                                         next_gen=next_gen, weights=weights, verbose=verbose)
+            pop, scores, *other_scores = ea.GA_parallel(pop=pop, scores_pop=scores, pop_size=population_size, 
+                                                        source_distribution=var_dns, source_distribution_dec=var_dns_cont, var_types=var_types, 
+                                                        filename=results_filename, filename_div_scores=filename_div_scores, filename_com_scores=filename_com_scores,
+                                                        outputs=outputs, le=le, scaler=scaler, errortype=error_type, error_power=error_power,
+                                                        joblib_num_cores=job_num_cores, joblib_max_nbytes=job_max_nbytes, 
+                                                        cross_rate=cross_rate, cross_prob=cross_prob, mut_rate=mut_rate, mut_dist=mut_dist, mutation_vars=mut_vars,
+                                                        next_gen=next_gen, weights=weights, output_weights=output_weights, verbose=verbose, diversity_meas=diversity_meas)
             
             print(f"Gen {i} at {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} min {np.min(scores)}, mean {np.mean(scores)}")   
             
@@ -324,6 +344,8 @@ class MainWidget(QMainWindow):
             files.append(FileModel(filename, var_type, FileModel.ValidationStatus.PENDING))
             for action in widget.filename_field.actions():
                 icon_objects.append(action)
+        
+        # TODO: Validate that output weights add up to 1
         
         # Files loaded in analytical outputs tab
         self._analytical_outputs_files = files[len(self._var_dns_files)+1:]
@@ -505,11 +527,21 @@ class MainWidget(QMainWindow):
             self.use_crossover_chk.setCheckState(Qt.CheckState.Unchecked)
             self.error_type_cmb.setCurrentText("Mean Squared Error (MSE)")
             self.next_gen_cmb.setCurrentText("Elite")
+            # TODO: Update
 
     @pyqtSlot()
     def adaptive_mutation_check_changed(self):
-        # Disable muration rate input field when adaptive mutation is checked
+        # Disable mutation rate input field when adaptive mutation is checked
         self.mut_rate.setEnabled(not self.adaptive_mut_chk.isChecked())
+
+    @pyqtSlot()
+    def crossover_check_changed(self):
+        # Show crossover rate and probability when use crossover is checked
+        is_visible = self.use_crossover_chk.isChecked()
+        self.cross_rate.setVisible(is_visible)
+        self.cross_rate_lbl.setVisible(is_visible)
+        self.cross_prob.setVisible(is_visible)
+        self.cross_prob_lbl.setVisible(is_visible)
 
     def set_validation_status_and_icon(self, file, status, object):
         file.validation_status = status
