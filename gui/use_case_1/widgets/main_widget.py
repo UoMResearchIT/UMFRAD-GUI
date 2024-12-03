@@ -154,9 +154,36 @@ class MainWidget(QMainWindow):
         # Analytical outputs
         outputs = []
         for file in self._analytical_outputs_files:
-            # TODO: For every type of output file
-            if file.type == FileModel.Type.BINARY_LOG_REG_WITH_CAT_PREDICTORS:
+            # TODO: Some data input functions take weights (boolean) as an argument, check if required
+
+            if file.type == FileModel.Type.BI_CAT_INT:
+                outputs.append(datin.prepare_biv_crosstab(file.path))
+            # TODO: Check how does the following ('?' lines) differentiate between means and medians?
+            # Currently seems to only read in data for means, but says "means or medians" in docstring
+            elif file.type == FileModel.Type.COND_MEANS:
+                outputs.append(datin.prepare_univ_means(file.path))
+            elif file.type == FileModel.Type.COND_MEDIANS:
+                outputs.append(datin.prepare_univ_means(file.path)) # ?
+            elif file.type == FileModel.Type.BI_COND_MEANS:
+                outputs.append(datin.prepare_biv_means_crosstab(file.path))
+            elif file.type == FileModel.Type.BI_COND_MEDIANS:
+                outputs.append(datin.prepare_biv_means_crosstab(file.path)) # ?
+
+            elif file.type == FileModel.Type.BINARY_LOG_REG:
+                outputs.append(datin.prepare_reg(file.path, 'logistic'))
+            elif file.type == FileModel.Type.BINARY_LOG_REG_WITH_CAT_PREDICTORS:
                 outputs.append(datin.prepare_regcat(file.path, 'logistic', categorical_vars))
+            elif file.type == FileModel.Type.LINEAR_REG:
+                outputs.append(datin.prepare_reg(file.path, 'linear'))
+            elif file.type == FileModel.Type.LINEAR_REG_WITH_CAT_PREDICTORS:
+                outputs.append(datin.prepare_regcat(file.path, 'linear', categorical_vars))
+            # TODO: Uncomment the following when the methods are in the UMFRAD repo
+            # elif file.type == FileModel.Type.CORRELATION_MATRIX:
+            #     outputs.append(datin.(file.path))
+            # elif file.type == FileModel.Type.PCA:
+            #     outputs.append(datin.(file.path))
+            # elif file.type == FileModel.Type.K_MEANS_CLUSTER_ANALYSIS:
+            #     outputs.append(datin.(file.path))
 
         if self.uni_weight_chk.isChecked():
             output_weights = None # Equal weights
