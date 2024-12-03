@@ -522,18 +522,25 @@ class MainWidget(QMainWindow):
     @pyqtSlot()
     def reset_settings(self):
         # Restore default settings after confirmation from user
-        msg = "Are you sure you want to restore default settings?"
+        msg = "Restore default settings and generate a new random seed?"
         response = QMessageBox.information(self, "Alert", msg, QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
         if response == QMessageBox.StandardButton.Yes:
             self.generations.setValue(50)
             self.population_size.setValue(24)
-            self.mut_rate.setValue(0)
+            self.initial_pop_dn.setCurrentText("Uniform")
+            self.mut_rate.setValue(0.005)
             self.adaptive_mut_chk.setCheckState(Qt.CheckState.Unchecked)
             self.mut_dist_cmb.setCurrentText("Univariate")
+            self.mut_vars.clear()
             self.use_crossover_chk.setCheckState(Qt.CheckState.Unchecked)
+            self.cross_rate.setValue(0.8)
+            self.cross_prob.setValue(0.1)
             self.error_type_cmb.setCurrentText("Mean Squared Error (MSE)")
+            self.error_power.setValue(2)
             self.next_gen_cmb.setCurrentText("Elite")
-            # TODO: Update
+            self.random_seed.setValue(random.randint(0, 1000))
+            self.diversity_measure_chk.setCheckState(Qt.CheckState.Unchecked)
+            self.save_results_chk.setCheckState(Qt.CheckState.Unchecked)
 
     @pyqtSlot()
     def adaptive_mutation_check_changed(self):
