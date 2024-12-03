@@ -21,6 +21,7 @@ from PyQt6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit, QT
 
 from .dialogs import WarningMessage
 from .analytical_output_row_widget import AnalyticalOutputRowWidget
+from .even_spin_box import EvenSpinBox
 from ..models.file import FileModel
 
 sys.path.append(os.path.abspath('UMFRAD/code')) # Remove when submodule use relative imports
@@ -67,6 +68,12 @@ class MainWidget(QMainWindow):
         self.reset_settings_btn.clicked.connect(self.reset_settings)
         self.adaptive_mut_chk.stateChanged.connect(self.adaptive_mutation_check_changed)
         self.use_crossover_chk.stateChanged.connect(self.crossover_check_changed)
+
+        # Settings widgets 
+        self.population_size = EvenSpinBox(min=2, max=100, value=24)
+        self.population_size.setObjectName('population_size')
+        settings_grid = self.settings_tab.layout().itemAt(0).widget().widget().layout()
+        settings_grid.addWidget(self.population_size, 1, 1)
         self.mut_vars.setPlaceholderText('None')
         self.cross_rate.hide()
         self.cross_rate_lbl.hide()
@@ -552,11 +559,11 @@ class MainWidget(QMainWindow):
         msg = "Restore default settings and generate a new random seed?"
         response = QMessageBox.information(self, "Alert", msg, QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
         if response == QMessageBox.StandardButton.Yes:
-            self.generations.setValue(50)
+            self.generations.setValue(500)
             self.population_size.setValue(24)
             self.initial_pop_dn.setCurrentText("Uniform")
             self.mut_rate.setValue(0.005)
-            self.adaptive_mut_chk.setCheckState(Qt.CheckState.Unchecked)
+            self.adaptive_mut_chk.setCheckState(Qt.CheckState.Checked)
             self.mut_dist_cmb.setCurrentText("Univariate")
             self.mut_vars.clear()
             self.use_crossover_chk.setCheckState(Qt.CheckState.Unchecked)

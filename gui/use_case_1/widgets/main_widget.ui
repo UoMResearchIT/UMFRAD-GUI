@@ -388,9 +388,9 @@ SPDX-License-Identifier: apache-2.0
            <property name="geometry">
             <rect>
              <x>0</x>
-             <y>-69</y>
+             <y>0</y>
              <width>693</width>
-             <height>452</height>
+             <height>443</height>
             </rect>
            </property>
            <layout class="QGridLayout" name="gridLayout_8">
@@ -414,6 +414,9 @@ SPDX-License-Identifier: apache-2.0
               </property>
               <property name="text">
                <string>Adaptive mutation</string>
+              </property>
+              <property name="checked">
+               <bool>true</bool>
               </property>
              </widget>
             </item>
@@ -443,10 +446,10 @@ SPDX-License-Identifier: apache-2.0
                <number>1</number>
               </property>
               <property name="maximum">
-               <number>1000</number>
+               <number>10000</number>
               </property>
               <property name="value">
-               <number>50</number>
+               <number>500</number>
               </property>
               <property name="displayIntegerBase">
                <number>10</number>
@@ -538,22 +541,6 @@ SPDX-License-Identifier: apache-2.0
               </property>
              </widget>
             </item>
-            <item row="1" column="1">
-             <widget class="QSpinBox" name="population_size">
-              <property name="minimum">
-               <number>1</number>
-              </property>
-              <property name="maximum">
-               <number>100</number>
-              </property>
-              <property name="value">
-               <number>24</number>
-              </property>
-              <property name="displayIntegerBase">
-               <number>10</number>
-              </property>
-             </widget>
-            </item>
             <item row="17" column="0">
              <widget class="QLabel" name="label_12">
               <property name="text">
@@ -563,8 +550,11 @@ SPDX-License-Identifier: apache-2.0
             </item>
             <item row="10" column="1">
              <widget class="QSpinBox" name="error_power">
+              <property name="minimum">
+               <number>1</number>
+              </property>
               <property name="maximum">
-               <number>20</number>
+               <number>10</number>
               </property>
               <property name="value">
                <number>2</number>
@@ -614,8 +604,11 @@ SPDX-License-Identifier: apache-2.0
             </item>
             <item row="3" column="1">
              <widget class="QDoubleSpinBox" name="mut_rate">
+              <property name="enabled">
+               <bool>false</bool>
+              </property>
               <property name="decimals">
-               <number>3</number>
+               <number>6</number>
               </property>
               <property name="maximum">
                <double>1.000000000000000</double>
