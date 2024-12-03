@@ -200,8 +200,8 @@ class MainWidget(QMainWindow):
                 return
             results_filename = os.path.join(results_folder, 'test_mse.csv')
             if diversity_meas:
-                filename_div_scores = os.path.join(results_folder, 'test_mse.csv')
-                filename_com_scores = os.path.join(results_folder, 'test_mse.csv')
+                filename_div_scores = os.path.join(results_folder, 'test_div.csv')
+                filename_com_scores = os.path.join(results_folder, 'test_com.csv')
 
         # Initialise EA
 
@@ -211,6 +211,12 @@ class MainWidget(QMainWindow):
                                                           le=le,scaler=scaler, source_distribution_dec=var_dns_cont, diversity_meas=diversity_meas,
                                                           weights=weights, output_weights=output_weights, joblib_num_cores=job_num_cores, 
                                                           joblib_max_nbytes=job_max_nbytes, verbose=verbose)
+
+        # Diversity measure variable
+        if other_scores:
+            div_scores = other_scores[0]
+        else:
+            div_scores = None
 
         # initialise variables to store the 'best' dataframe across all generations
         best_score = 100            # best score - choose very high to initialise
@@ -226,7 +232,7 @@ class MainWidget(QMainWindow):
                                                         outputs=outputs, le=le, scaler=scaler, errortype=error_type, error_power=error_power,
                                                         joblib_num_cores=job_num_cores, joblib_max_nbytes=job_max_nbytes, 
                                                         cross_rate=cross_rate, cross_prob=cross_prob, mut_rate=mut_rate, mut_dist=mut_dist, mutation_vars=mut_vars,
-                                                        next_gen=next_gen, weights=weights, output_weights=output_weights, verbose=verbose, diversity_meas=diversity_meas)
+                                                        next_gen=next_gen, weights=weights, output_weights=output_weights, verbose=verbose, diversity_meas=diversity_meas, com_scores=div_scores)
             
             print(f"Gen {i} at {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} min {np.min(scores)}, mean {np.mean(scores)}")   
             
