@@ -166,21 +166,16 @@ class MainWidget(QMainWindow):
         # Analytical outputs
         outputs = []
         for file in self._analytical_outputs_files:
-            # TODO: Some data input functions take weights (boolean) as an argument, check if required
-
             if file.type == FileModel.Type.BI_CAT_INT:
                 outputs.append(datin.prepare_biv_crosstab(file.path))
-            # TODO: Check how does the following ('?' lines) differentiate between means and medians?
-            # Currently seems to only read in data for means, but says "means or medians" in docstring
             elif file.type == FileModel.Type.COND_MEANS:
                 outputs.append(datin.prepare_univ_means(file.path))
             elif file.type == FileModel.Type.COND_MEDIANS:
-                outputs.append(datin.prepare_univ_means(file.path)) # ?
+                outputs.append(datin.prepare_univ_means(file.path))
             elif file.type == FileModel.Type.BI_COND_MEANS:
                 outputs.append(datin.prepare_biv_means_crosstab(file.path))
             elif file.type == FileModel.Type.BI_COND_MEDIANS:
-                outputs.append(datin.prepare_biv_means_crosstab(file.path)) # ?
-
+                outputs.append(datin.prepare_biv_means_crosstab(file.path))
             elif file.type == FileModel.Type.BINARY_LOG_REG:
                 outputs.append(datin.prepare_reg(file.path, 'logistic'))
             elif file.type == FileModel.Type.BINARY_LOG_REG_WITH_CAT_PREDICTORS:
