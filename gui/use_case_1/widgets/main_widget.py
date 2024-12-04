@@ -21,6 +21,7 @@ from PyQt6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit, QT
 
 from .dialogs import WarningMessage
 from .analytical_output_row_widget import AnalyticalOutputRowWidget
+from .checkable_combo_box import CheckableComboBox
 from .even_spin_box import EvenSpinBox
 from ..models.file import FileModel
 
@@ -54,6 +55,7 @@ class MainWidget(QMainWindow):
         # Variable names and types file changed
         self.var_info_filename_field.textChanged.connect(self.Initialise_var_info_file_model)
         self.var_info_filename_field.textChanged.connect(self.update_var_info_table)
+        self.var_info_filename_field.textChanged.connect(self.update_mut_vars)
 
         # Initialise variable information table
         self.var_info_table.setItemDelegate(RightIconItemDelegate())
@@ -72,9 +74,12 @@ class MainWidget(QMainWindow):
         # Settings widgets 
         self.population_size = EvenSpinBox(min=2, max=100, value=24)
         self.population_size.setObjectName('population_size')
+        self.mut_vars = CheckableComboBox()
+        self.mut_vars.setObjectName('mut_vars')
+        self.mut_vars.lineEdit().setPlaceholderText('None')
         settings_grid = self.settings_tab.layout().itemAt(0).widget().widget().layout()
         settings_grid.addWidget(self.population_size, 1, 1)
-        self.mut_vars.setPlaceholderText('None')
+        settings_grid.addWidget(self.mut_vars, 5, 1)
         self.cross_rate.hide()
         self.cross_rate_lbl.hide()
         self.cross_prob.hide()
@@ -212,7 +217,7 @@ class MainWidget(QMainWindow):
         initial_pop_dn = self.initial_pop_dn.currentText().lower()
         mut_rate = self.mut_rate.value() if not self.adaptive_mut_chk.isChecked() else None
         mut_dist = self.mut_dist_cmb.currentText().lower()
-        mut_vars = None # TODO: Get list of variables to mutate
+        mut_vars = self.mut_vars.currentData() if self.mut_vars.currentData() else None
         crossover = self.use_crossover_chk.isChecked()
         cross_rate = self.cross_rate.value() if crossover else 0
         cross_prob = self.cross_prob.value() if crossover else None
@@ -473,6 +478,14 @@ class MainWidget(QMainWindow):
         table.setMinimumSize(QSize(0, h))
 
     @pyqtSlot()
+    def update_mut_vars(self):
+        vars = []
+        for row in range(self.var_info_table.rowCount()):
+            vars.append(self.var_info_table.item(row, 0).text())
+        self.mut_vars.clear()
+        self.mut_vars.addItems(vars)
+
+    @pyqtSlot()
     def browse_and_set_cell_path(self, row):
         filename = QFileDialog.getOpenFileName(self, "Open File", "", "CSV Files (*.csv)")
         if not filename[0]:
@@ -572,7 +585,7 @@ class MainWidget(QMainWindow):
             self.mut_rate.setValue(0.005)
             self.adaptive_mut_chk.setCheckState(Qt.CheckState.Checked)
             self.mut_dist_cmb.setCurrentText("Univariate")
-            self.mut_vars.clear()
+            self.mut_vars.uncheck_all()
             self.use_crossover_chk.setCheckState(Qt.CheckState.Unchecked)
             self.cross_rate.setValue(0.8)
             self.cross_prob.setValue(0.1)
