@@ -103,6 +103,29 @@ Four different commands can use used to run the tests, with different level of d
 To check the generated coverage report: \
 `coverage report`
 
+## During Development
+
+### Pulling upstream changes from the project remote
+
+Incorporate changes from a remote repository into the current branch:
+
+`git pull`
+
+The command above recursively fetches submodule changes, but does not update the submodules. If there are submodule changes, run the following command:
+
+`git submodule update`
+
+### Changing the commit that the submodule points to
+
+To pull changes from a branch (e.g. `development`) in the submodule's remote repository, run the following commands:
+
+`cd UMFRAD` \
+`git pull origin <branch>`
+
+OR
+
+`git submodule foreach git pull origin <branch>`
+
 # Enhancing Data Accessibility and Security through Innovative Data Synthesis (EDASIDA)
 
 ## Project background and aims
