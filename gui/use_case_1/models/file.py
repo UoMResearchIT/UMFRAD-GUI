@@ -44,12 +44,6 @@ class FileModel(QObject):
         def to_uid(cls, file_type):
             return file_type.uid
 
-        # Part of 'single load analytical output' functionality
-        # def is_multi(self):
-        #     if self > 1 and self <= 8:
-        #         return True
-        #     return False
-
     class ValidationStatus(enum.Enum):
         PENDING = 1
         IN_PROGRESS = 2

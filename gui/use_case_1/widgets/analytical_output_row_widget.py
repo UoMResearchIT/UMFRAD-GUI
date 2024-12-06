@@ -4,14 +4,13 @@
 
 import qtawesome as qta
 
-from PyQt6.QtCore import pyqtSlot, pyqtSignal
+from PyQt6.QtCore import pyqtSlot
 from PyQt6.QtWidgets import QWidget, QLabel, QComboBox, QDoubleSpinBox, QLineEdit, QPushButton, QToolButton, QSizePolicy, QHBoxLayout, QFileDialog
 
 
 class AnalyticalOutputRowWidget(QWidget):
-    # current_output_type_changed = pyqtSignal(int, int)
 
-    def __init__(self, index, uniform_weight, file_types, selected_file_types=[]):
+    def __init__(self, index, uniform_weight, file_types):
         super().__init__()
 
         # Output label
@@ -25,16 +24,6 @@ class AnalyticalOutputRowWidget(QWidget):
         # Populate the combobox
         for file_type in file_types:
             self.output_type_cmb.addItem(file_type.label, file_type)
-
-        # Part of 'single load analytical output' functionality
-        # # Disable any selected single load types
-        # for file_type in selected_file_types:
-        #     if not file_type.is_multi():
-        #         index = self.output_type_cmb.findData(file_type)
-        #         self.output_type_cmb.model().item(index).setEnabled(False)
-
-        # # Combobox index change
-        # self.output_type_cmb.currentIndexChanged.connect(lambda index: self.output_cmb_index_changed(index))
 
         # Output weight label and spinbox
         self.weight_label = QLabel('Weight:')
@@ -80,15 +69,6 @@ class AnalyticalOutputRowWidget(QWidget):
         # Self
         self.setLayout(hbox)
         self.layout().setContentsMargins(0,0,0,0)
-
-    # Part of 'single load analytical output' functionality
-    #     # Initialise variables
-    #     self._previous_cmb_index = 0
-
-    # @pyqtSlot()
-    # def output_cmb_index_changed(self, index):
-    #     self.current_output_type_changed.emit(index, self._previous_cmb_index)
-    #     self._previous_cmb_index = index
 
     @pyqtSlot()
     def clear_actions(self):
