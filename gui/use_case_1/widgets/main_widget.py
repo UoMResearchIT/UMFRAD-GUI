@@ -3,8 +3,8 @@
 # SPDX-License-Identifier: apache-2.0
 
 import csv
-import json
 import os
+import random
 import sys
 
 import numpy as np
@@ -16,18 +16,20 @@ from sklearn import preprocessing
 from sklearn.preprocessing import StandardScaler
 
 from PyQt6 import uic
-from PyQt6.QtCore import pyqtSlot, Qt, QTimer, QSize
+from PyQt6.QtCore import pyqtSlot, pyqtSignal, Qt, QObject, QTimer, QThread, QSize
 from PyQt6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit, QTableWidgetItem, QStyledItemDelegate, QStyleOptionViewItem, QToolButton, QHeaderView, QMessageBox
 
 from .dialogs import WarningMessage
 from .analytical_output_row_widget import AnalyticalOutputRowWidget
+from .checkable_combo_box import CheckableComboBox
+from .even_spin_box import EvenSpinBox
 from ..models.file import FileModel
 
-sys.path.append(os.path.abspath('UMFRAD/code'))
+sys.path.append(os.path.abspath('UMFRAD/code')) # Remove when submodule use relative imports
 
-import EA_functions as ea
-import EA_utility_risk_functions as urfuncs
-
+import UMFRAD.code.EA_data_input as datin
+import UMFRAD.code.EA_functions as ea
+import UMFRAD.code.EA_utility_risk_functions as urfuncs
 
 class MainWidget(QMainWindow):
     def __init__(self):
@@ -35,7 +37,8 @@ class MainWidget(QMainWindow):
         uic.loadUi('gui/use_case_1/widgets/main_widget.ui', self)
 
         # Main buttons clicked
-        self.run_btn.clicked.connect(self.run_ea)
+        # self.run_btn.clicked.connect(self.run_ea)
+        self.run_btn.clicked.connect(self.run_btn_clicked)
         self.save_btn.clicked.connect(self.open_save_dialog)
         self.validate_all_btn.clicked.connect(self.validate_all)
 
@@ -52,6 +55,7 @@ class MainWidget(QMainWindow):
         # Variable names and types file changed
         self.var_info_filename_field.textChanged.connect(self.Initialise_var_info_file_model)
         self.var_info_filename_field.textChanged.connect(self.update_var_info_table)
+        self.var_info_filename_field.textChanged.connect(self.update_mut_vars)
 
         # Initialise variable information table
         self.var_info_table.setItemDelegate(RightIconItemDelegate())
@@ -65,136 +69,220 @@ class MainWidget(QMainWindow):
         # Advanced settings tab
         self.reset_settings_btn.clicked.connect(self.reset_settings)
         self.adaptive_mut_chk.stateChanged.connect(self.adaptive_mutation_check_changed)
+        self.use_crossover_chk.stateChanged.connect(self.crossover_check_changed)
+
+        # Settings widgets 
+        self.population_size = EvenSpinBox(min=2, max=100, value=24)
+        self.population_size.setObjectName('population_size')
+        self.mut_vars = CheckableComboBox()
+        self.mut_vars.setObjectName('mut_vars')
+        self.mut_vars.lineEdit().setPlaceholderText('None')
+        settings_grid = self.settings_tab.layout().itemAt(0).widget().widget().layout()
+        settings_grid.addWidget(self.population_size, 1, 1)
+        settings_grid.addWidget(self.mut_vars, 5, 1)
+        self.cross_rate.hide()
+        self.cross_rate_lbl.hide()
+        self.cross_prob.hide()
+        self.cross_prob_lbl.hide()
+        self.random_seed.setValue(random.randint(0, 1000))
 
         # Initialise variables
         self._current_dialog = None
         self.best_df = None
         self._var_info_file = None
+        self._var_dns_files = []
+        self._analytical_outputs_files = []
 
     @property
     def current_dialog(self):
         return self._current_dialog
 
     @pyqtSlot()
+    def run_btn_clicked(self):
+        # Initialise thread and worker
+        self.thread = QThread()
+        self.worker = EAWorker(self)
+        self.worker.moveToThread(self.thread)
+
+        # Connect signals
+        self.thread.started.connect(self.worker.run)
+        self.worker.finished.connect(self.thread.quit)
+        self.worker.finished.connect(self.worker.deleteLater)
+        self.thread.finished.connect(self.thread.deleteLater)
+        # self.worker.progress.connect(self.report_progress)
+
+        # Start thread
+        self.thread.start()
+
+        # Disable run button when the EA is running
+        self.run_btn.setEnabled(False)
+        self.thread.finished.connect(lambda: self.run_btn.setEnabled(True))
+
+    @pyqtSlot()
     def run_ea(self):
+        """
+        EA wrapper module.
+        """
         # Input validation: number of rows and columns
         if self.num_row.value() is None:
-            self.display_warning("Number of rows is required")
+            WarningMessage(self, "Number of rows is required.").exec()
+            return
+        
+        # Validation
+        if not self.validate_all():
+            WarningMessage(self, "Please make sure the data are valid before running EA.").exec()
             return
 
-        # Import json file
-        with open(os.path.join('data', 'config_files', 'var_dns.json'), 'r') as fp:
-            var_dns = json.load(fp)
-        var_dns_dec = [['PAY','HEIGHT'], [5, 1.24], [100.00, 1.89], [31.45, None], [10.44, None], [0,2], [True, False], [[-99],[]], [[0.1],[]],[0,4]]
-        var_types = {'AREAP':'cat','AGE':'int','SEX':'cat','ETHGROUP':'cat','LTILL':'cat','TENURE':'cat','CARS':'cat','PAY':'float','HEIGHT':'float'}
+        # Initialise variable lists and variable information list of lists
+        categorical_vars = []
+        integer_vars = []
+        continuous_vars = []
+        var_dns = [[],[],[],[],[]]
+        var_dns_cont = [[], [], [], [], [], [], [], [], [],]
+        var_types = {}
 
-        # TODO: Input validation of statistics
-        # Load logistic regression, which is an output of some function, an input of EA
-        outp1 = pd.read_csv('data/output1_logreg.csv', index_col=0)
-        outp1.index.name = 'features'
-        print(outp1)
+        # Populate variable lists
+        for row in range(self.var_info_table.rowCount()):
+            var_name = self.var_info_table.item(row, 0).text()
+            var_type = self.var_info_table.item(row, 1).text()
+            if var_type == 'Categorical':
+                categorical_vars.append(var_name)
+                var_types[var_name] = 'cat'
+            elif var_type == 'Integer':
+                integer_vars.append(var_name)
+                var_types[var_name] = 'int'
+            elif var_type == 'Continuous':
+                continuous_vars.append(var_name)
+                var_types[var_name] = 'cont'
 
-        # Initialise parameters and variables
-        population_size = self.population_size.value()
+        # Populate variable information lists
+        for file in self._var_dns_files:
+            if file.type == FileModel.Type.UNI_CAT_INT:
+                var_dns = datin.add_cat_int_to_dist(var_dns, file.path)
+            elif file.type == FileModel.Type.UNI_CONT:
+                var_dns_cont = datin.add_cont_to_dist(var_dns_cont, file.path)
+        var_dns.append(self.num_row.value())
+
+        # Analytical outputs
+        outputs = []
+        for file in self._analytical_outputs_files:
+            if file.type == FileModel.Type.BI_CAT_INT:
+                outputs.append(datin.prepare_biv_crosstab(file.path))
+            elif file.type == FileModel.Type.COND_MEANS:
+                outputs.append(datin.prepare_univ_means(file.path))
+            elif file.type == FileModel.Type.COND_MEDIANS:
+                outputs.append(datin.prepare_univ_means(file.path))
+            elif file.type == FileModel.Type.BI_COND_MEANS:
+                outputs.append(datin.prepare_biv_means_crosstab(file.path))
+            elif file.type == FileModel.Type.BI_COND_MEDIANS:
+                outputs.append(datin.prepare_biv_means_crosstab(file.path))
+            elif file.type == FileModel.Type.BINARY_LOG_REG:
+                outputs.append(datin.prepare_reg(file.path, 'logistic'))
+            elif file.type == FileModel.Type.BINARY_LOG_REG_WITH_CAT_PREDICTORS:
+                outputs.append(datin.prepare_regcat(file.path, 'logistic', categorical_vars))
+            elif file.type == FileModel.Type.LINEAR_REG:
+                outputs.append(datin.prepare_reg(file.path, 'linear'))
+            elif file.type == FileModel.Type.LINEAR_REG_WITH_CAT_PREDICTORS:
+                outputs.append(datin.prepare_regcat(file.path, 'linear', categorical_vars))
+            # TODO: Uncomment the following when the methods are in the UMFRAD repo
+            # elif file.type == FileModel.Type.CORRELATION_MATRIX:
+            #     outputs.append(datin.(file.path))
+            # elif file.type == FileModel.Type.PCA:
+            #     outputs.append(datin.(file.path))
+            # elif file.type == FileModel.Type.K_MEANS_CLUSTER_ANALYSIS:
+            #     outputs.append(datin.(file.path))
+
+        if self.uni_weight_chk.isChecked():
+            output_weights = None # Equal weights
+        else:
+            output_weights = []
+            for i in range(self.outputs_layout.count()):
+                output_weights.append(self.outputs_layout.itemAt(i).widget().weight_spinbox.value())
+
+        # Parameters (not settable by user)
         job_num_cores = -2
         job_max_nbytes = '10M'
-        catcols = ['AREAP', 'SEX', 'ETHGROUP', 'LTILL', 'TENURE']
-        numcols = []
-        predictors = ['AREAP', 'AGE', 'SEX', 'ETHGROUP', 'LTILL', 'TENURE']
-        target = 'CARS'
-        ref_levels = ['AREAP_51','SEX_1','ETHGROUP_1','LTILL_2','TENURE_1']
         le = preprocessing.LabelEncoder()
         scaler = StandardScaler()
+
+        # Parameters and settings (from advanced settings tab)
+        weights = self.survey_weights_chk.isChecked()
         generations = self.generations.value()
-
-        # ====================================================
-        # ======================== EA ========================
-        # ====================================================
-
-        # Initialise EA 
-
+        population_size = self.population_size.value()
+        initial_pop_dn = self.initial_pop_dn.currentText().lower()
+        mut_rate = self.mut_rate.value() if not self.adaptive_mut_chk.isChecked() else None
+        mut_dist = self.mut_dist_cmb.currentText().lower()
+        mut_vars = self.mut_vars.currentData() if self.mut_vars.currentData() else None
+        crossover = self.use_crossover_chk.isChecked()
+        cross_rate = self.cross_rate.value() if crossover else 0
+        cross_prob = self.cross_prob.value() if crossover else None
+        error_type = 'mse' if self.error_type_cmb.currentText() == 'Mean Squared Error (MSE)' else 'mae'
+        error_power = self.error_power.value()
+        next_gen = 'best' if self.next_gen_cmb.currentText() == 'Elite' else 'children'
+        random_sd = self.random_seed.value()
+        diversity_meas = self.diversity_measure_chk.isChecked()
+        verbose = self.save_results_chk.isChecked()
         results_filename = None
-        results_filename_ch = None
-        # results_filename_diversity = None
-        # results_filename_diversity_coeffs = None
-        verbose = False
+        filename_div_scores = None
+        filename_com_scores = None
 
-        if self.save_results_chk.isChecked():
-            # Save files to directory
+        # Save results if the checkbox is ticked
+        if verbose:
             results_folder = QFileDialog.getExistingDirectory(self, "Select Folder")
             if not results_folder:
+                WarningMessage(self, "Please select a location to save the results.").exec()
                 return
-
             results_filename = os.path.join(results_folder, 'test_mse.csv')
-            results_filename_ch = os.path.join(results_folder, 'test_mse_ch.csv')
-            # results_filename_diversity = os.path.join(results_folder, 'test_mse_diversity.csv')
-            # results_filename_diversity_coeffs = os.path.join(results_folder, 'test_mse_diversity_coeffs.csv')
-            verbose = True
+            if diversity_meas:
+                filename_div_scores = os.path.join(results_folder, 'test_div.csv')
+                filename_com_scores = os.path.join(results_folder, 'test_com.csv')
 
-        random_sd = 123  # random seed
+        # Initialise EA
 
         # initialise population, store the scores in initial file
-        pop,scores = ea.setup_initial_pop(var_dns,population_size, initial_pop_dn='uniform',rand_seed=random_sd,
-                                        filename=results_filename,output1=outp1,catvars=catcols, numvars=numcols,
-                                        target=target,predictors=predictors,reflevels=ref_levels, le=le, scaler=scaler,
-                                        errortype='mse',source_distribution_dec=var_dns_dec,diversity_meas=False,
-                                        joblib_num_cores=job_num_cores,joblib_max_nbytes=job_max_nbytes, verbose=verbose)
-        # print Population initialised using {initial_pop_dn} distribution
-        # print Scores calculated
+        pop, scores, *other_scores = ea.setup_initial_pop(var_dns, population_size, initial_pop_dn=initial_pop_dn, rand_seed=random_sd,
+                                                          filename=results_filename, outputs=outputs, errortype=error_type, error_power=error_power, initial_run=True,
+                                                          le=le,scaler=scaler, source_distribution_dec=var_dns_cont, diversity_meas=diversity_meas,
+                                                          weights=weights, output_weights=output_weights, joblib_num_cores=job_num_cores, 
+                                                          joblib_max_nbytes=job_max_nbytes, verbose=verbose)
+
+        # Diversity measure variable
+        if other_scores:
+            div_scores = other_scores[0]
+        else:
+            div_scores = None
 
         # initialise variables to store the 'best' dataframe across all generations
         best_score = 100            # best score - choose very high to initialise
         best_df = pop[0]            # dataset with best score
         best_gen = 0                # generation with best score
 
-        # Prints
-        # print(pop[0].head())
-        # print(scores)
-
-        # Raise error if condition not met (GUI: in the form of an alert?)
-        assert np.max(scores) > 4
-        assert np.std(scores) < 0.3, np.std(scores)
-
         # Run EA
+
         for i in range(generations):
-            m_rate=0.01   # constant mutation rate
-            pop, scores = ea.GA_parallel(pop=pop, scores_pop=scores, pop_size=population_size, source_distribution=var_dns,
-                                        source_distribution_dec=var_dns_dec,var_types=var_types,filename=results_filename,filename_ch=results_filename_ch,
-                                        output1=outp1,catvars=catcols, numvars=numcols,target=target,predictors=predictors,reflevels=ref_levels, 
-                                        le=le, scaler=scaler, errortype='mse',joblib_num_cores=-2, joblib_max_nbytes='10M', 
-                                        cross_rate=0, cross_prob=None, mut_rate=m_rate, mut_dist='univariate',
-                                        next_gen='best',verbose=verbose)  
+            pop, scores, *other_scores = ea.GA_parallel(pop=pop, scores_pop=scores, pop_size=population_size, 
+                                                        source_distribution=var_dns, source_distribution_dec=var_dns_cont, var_types=var_types, 
+                                                        filename=results_filename, filename_div_scores=filename_div_scores, filename_com_scores=filename_com_scores,
+                                                        outputs=outputs, le=le, scaler=scaler, errortype=error_type, error_power=error_power,
+                                                        joblib_num_cores=job_num_cores, joblib_max_nbytes=job_max_nbytes, 
+                                                        cross_rate=cross_rate, cross_prob=cross_prob, mut_rate=mut_rate, mut_dist=mut_dist, mutation_vars=mut_vars,
+                                                        next_gen=next_gen, weights=weights, output_weights=output_weights, verbose=verbose, diversity_meas=diversity_meas, com_scores=div_scores)
             
-            print(f"Gen {i} at {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} min {np.min(scores)}, mean {np.mean(scores)}")
+            print(f"Gen {i} at {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} min {np.min(scores)}, mean {np.mean(scores)}")   
             
             # Store the current "best" dataframe and the generation
             if min(scores) < best_score:
                 best_score = min(scores)
                 best_df = pop[scores.index(best_score)]
                 best_gen = i
-            
-            # Dataset with minimum score found
             if min(scores) == 0:
+                print('Dataset with minimum score found')
                 break
-
+                    
         print(f'minimum score score was {best_score} at generation {best_gen}')
         self.best_score = best_score
         self.best_df = best_df
         self.best_gen = best_gen
-
-        # Compare the regression coefficients for the optimal synthetic dataset with the original coefficients
-        df = pop[0][predictors + [target]]
-        df = urfuncs.preprocess_cols(df, catcols, numcols, le, scaler, drop_orig_col=True)
-        df = df.drop(ref_levels, axis=1)
-        df_coeffs = urfuncs.run_logreg(df, 'CARS')
-        pd.concat([outp1, df_coeffs], axis=0)
-
-        print(scores)
-
-        # Check final scores are better than initial scores and smaller range
-        # Raise error if condition not met (GUI: in the form of an alert?)
-        assert np.max(scores) < 2.5
-        assert np.std(scores) < 0.05, np.std(scores)
 
     @pyqtSlot()
     def open_save_dialog(self):
@@ -246,7 +334,7 @@ class MainWidget(QMainWindow):
 
         if self._var_info_file is None:
             WarningMessage(self, "Variable names and types file is mandatory.").exec()
-            return
+            return False
 
         files.append(self._var_info_file)
         for action in self.var_info_filename_field.actions():
@@ -266,6 +354,9 @@ class MainWidget(QMainWindow):
             elif filename and var_type == 'Continuous':
                 files.append(FileModel(filename, FileModel.Type.UNI_CONT, FileModel.ValidationStatus.PENDING))
             icon_objects.append(self.var_info_table.item(row, 2))
+        
+        # Files loaded in variable information table
+        self._var_dns_files = files[1:]
 
         # Move to Analytical Outputs tab for the remaining validations
         self.tabWidget.setCurrentWidget(self.outputs_tab)
@@ -279,23 +370,30 @@ class MainWidget(QMainWindow):
             # TODO: Validation message for more than one invalid analytical outputs
             if not filename and var_type is None and outputs_num == 1:
                 WarningMessage(self, "There must be one or more analytical outputs.").exec()
-                return
+                return False
             if not filename and var_type is None:
                 WarningMessage(self, f"Please fill in analytical output {i + 1}.").exec()
-                return
+                return False
             if not filename:
                 WarningMessage(self, f"Please load analytical output {i + 1}.").exec()
-                return
+                return False
             if var_type is None:
                 WarningMessage(self, f"Please select the type of analytical output {i + 1}.").exec()
-                return
+                return False
 
             files.append(FileModel(filename, var_type, FileModel.ValidationStatus.PENDING))
             for action in widget.filename_field.actions():
                 icon_objects.append(action)
+        
+        # TODO: Validate that output weights add up to 1
+        
+        # Files loaded in analytical outputs tab
+        self._analytical_outputs_files = files[len(self._var_dns_files)+1:]
 
         # Mock validation
         QTimer.singleShot(0, lambda: self.validate_all_recursive(files, icon_objects))
+
+        return True
 
     @pyqtSlot()
     def clear_actions(self):
@@ -375,6 +473,14 @@ class MainWidget(QMainWindow):
         table.setMinimumSize(QSize(0, h))
 
     @pyqtSlot()
+    def update_mut_vars(self):
+        vars = []
+        for row in range(self.var_info_table.rowCount()):
+            vars.append(self.var_info_table.item(row, 0).text())
+        self.mut_vars.clear()
+        self.mut_vars.addItems(vars)
+
+    @pyqtSlot()
     def browse_and_set_cell_path(self, row):
         filename = QFileDialog.getOpenFileName(self, "Open File", "", "CSV Files (*.csv)")
         if not filename[0]:
@@ -391,36 +497,13 @@ class MainWidget(QMainWindow):
         if outputs_num == 1:
             self.outputs_layout.itemAt(0).widget().delete_btn.show()
 
-        # Get analytical outputs file types and the currently selected file types 
+        # Get analytical outputs file types
         file_types = [t for t in FileModel.Type][3:]
-        selected_types = []
-        for i in range(outputs_num):
-            cmb_data = self.outputs_layout.itemAt(i).widget().output_type_cmb.currentData() 
-            if isinstance(cmb_data, FileModel.Type):
-                selected_types.append(cmb_data)
 
         # Add new output widget to layout
-        output = AnalyticalOutputRowWidget(outputs_num + 1, self.uni_weight_chk.isChecked(), file_types, selected_types)
-        output.current_output_type_changed.connect(lambda index, prev_idx: self.output_cmb_index_changed(index, prev_idx, output.output_type_cmb))
+        output = AnalyticalOutputRowWidget(outputs_num + 1, self.uni_weight_chk.isChecked(), file_types)
         output.destroyed.connect(self.output_destroyed)
         self.outputs_layout.addWidget(output)
-
-    @pyqtSlot()
-    def output_cmb_index_changed(self, index, prev_idx, output_type_cmb):
-        comboboxes = [self.outputs_layout.itemAt(i).widget().output_type_cmb for i in range(self.outputs_layout.count())]
-
-        # Enable the previously selected output type in combobox
-        # if the previous type is disabled (single load types)
-        if prev_idx > 0 and not output_type_cmb.itemData(prev_idx).is_multi():
-            for cmb in comboboxes:
-                cmb.model().item(prev_idx).setEnabled(True)
-
-        # Disable the current output type in other comboboxes 
-        # if the selected type is a single load type 
-        if index > 0 and not output_type_cmb.currentData().is_multi():
-            for cmb in comboboxes:
-                if cmb != output_type_cmb:
-                    cmb.model().item(index).setEnabled(False)
 
     @pyqtSlot()
     def output_destroyed(self):
@@ -458,22 +541,39 @@ class MainWidget(QMainWindow):
     @pyqtSlot()
     def reset_settings(self):
         # Restore default settings after confirmation from user
-        msg = "Are you sure you want to restore default settings?"
+        msg = "Restore default settings and generate a new random seed?"
         response = QMessageBox.information(self, "Alert", msg, QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
         if response == QMessageBox.StandardButton.Yes:
-            self.generations.setValue(50)
+            self.generations.setValue(500)
             self.population_size.setValue(24)
-            self.mut_rate.setValue(0)
-            self.adaptive_mut_chk.setCheckState(Qt.CheckState.Unchecked)
+            self.initial_pop_dn.setCurrentText("Uniform")
+            self.mut_rate.setValue(0.005)
+            self.adaptive_mut_chk.setCheckState(Qt.CheckState.Checked)
             self.mut_dist_cmb.setCurrentText("Univariate")
+            self.mut_vars.uncheck_all()
             self.use_crossover_chk.setCheckState(Qt.CheckState.Unchecked)
+            self.cross_rate.setValue(0.8)
+            self.cross_prob.setValue(0.1)
             self.error_type_cmb.setCurrentText("Mean Squared Error (MSE)")
+            self.error_power.setValue(2)
             self.next_gen_cmb.setCurrentText("Elite")
+            self.random_seed.setValue(random.randint(0, 1000))
+            self.diversity_measure_chk.setCheckState(Qt.CheckState.Unchecked)
+            self.save_results_chk.setCheckState(Qt.CheckState.Unchecked)
 
     @pyqtSlot()
     def adaptive_mutation_check_changed(self):
-        # Disable muration rate input field when adaptive mutation is checked
+        # Disable mutation rate input field when adaptive mutation is checked
         self.mut_rate.setEnabled(not self.adaptive_mut_chk.isChecked())
+
+    @pyqtSlot()
+    def crossover_check_changed(self):
+        # Show crossover rate and probability when use crossover is checked
+        is_visible = self.use_crossover_chk.isChecked()
+        self.cross_rate.setVisible(is_visible)
+        self.cross_rate_lbl.setVisible(is_visible)
+        self.cross_prob.setVisible(is_visible)
+        self.cross_prob_lbl.setVisible(is_visible)
 
     def set_validation_status_and_icon(self, file, status, object):
         file.validation_status = status
@@ -497,3 +597,21 @@ class RightIconItemDelegate(QStyledItemDelegate):
     def paint(self, painter, option, index):
         option.decorationPosition = QStyleOptionViewItem.Position.Right
         super().paint(painter, option, index)
+
+
+class EAWorker(QObject):
+    finished = pyqtSignal()
+    progress = pyqtSignal(int)
+
+    def __init__(self, parent):
+        super().__init__()
+        self.parent = parent
+
+    def run(self):
+        try:
+            self.parent.run_ea()
+        except Exception as e:
+            print("======= Error =======")
+            print(e)
+            print("===== End Error =====")
+        self.finished.emit()
