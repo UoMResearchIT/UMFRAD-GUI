@@ -2,7 +2,6 @@
 #
 # SPDX-License-Identifier: apache-2.0
 
-
 var_name_type_schema = {
     'type': 'object',
     'properties': {
