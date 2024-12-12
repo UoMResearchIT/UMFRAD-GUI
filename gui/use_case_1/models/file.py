@@ -40,21 +40,18 @@ class FileModel(QObject):
                     return file_type
             raise ValueError(f"{uid} is not a valid UID of {cls.__qualname__}")
 
-        @classmethod
-        def to_uid(cls, file_type):
-            return file_type.uid
-
     class ValidationStatus(enum.Enum):
         PENDING = 1
         IN_PROGRESS = 2
         VALID = 3
         INVALID = 4
 
-    def __init__(self, path, type, status):
+    def __init__(self, path, type, status, var_name=None):
         super().__init__()
         self._path = path
         self._type = type
         self._validation_status = status
+        self._var_name = var_name
 
     @property
     def path(self):
@@ -79,3 +76,11 @@ class FileModel(QObject):
     @validation_status.setter
     def validation_status(self, status):
         self._validation_status = status
+
+    @property
+    def var_name(self):
+        return self._var_name
+
+    @var_name.setter
+    def var_name(self, name):
+        self._var_name = name

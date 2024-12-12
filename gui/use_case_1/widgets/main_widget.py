@@ -14,6 +14,7 @@ import qtawesome as qta
 from datetime import datetime
 from sklearn import preprocessing
 from sklearn.preprocessing import StandardScaler
+from jsonschema.exceptions import ValidationError
 
 from PyQt6 import uic
 from PyQt6.QtCore import pyqtSlot, pyqtSignal, Qt, QObject, QTimer, QThread, QSize
@@ -348,15 +349,29 @@ class MainWidget(QMainWindow):
 
             filename = self.var_info_table.item(row, 2).text()
             var_type = self.var_info_table.item(row, 1).text()
+            var_name = self.var_info_table.item(row, 0).text()
 
             if filename and var_type in ['Integer', 'Categorical']:
-                files.append(FileModel(filename, FileModel.Type.UNI_CAT_INT, FileModel.ValidationStatus.PENDING))
+                file_type = FileModel.Type.UNI_CAT_INT
             elif filename and var_type == 'Continuous':
-                files.append(FileModel(filename, FileModel.Type.UNI_CONT, FileModel.ValidationStatus.PENDING))
+                file_type = FileModel.Type.UNI_CONT
+            files.append(FileModel(filename, file_type, FileModel.ValidationStatus.PENDING, var_name))
             icon_objects.append(self.var_info_table.item(row, 2))
         
         # Files loaded in variable information table
         self._var_dns_files = files[1:]
+
+        # TODO: Move to appropriate place
+        from ..utils import schemas, validators
+        for file in self._var_dns_files:
+            try:
+                schema = getattr(schemas, file.type.uid + '_schema')
+                schema['properties'][file.var_name] = {'type': 'integer'}
+                schema['required'][schema['required'].index('variable_placeholder')] = file.var_name
+                validators.validate_csv(file.path, schema, input_type=file.type.uid)
+            except:
+                print("error")
+        # ===============================
 
         # Move to Analytical Outputs tab for the remaining validations
         self.tabWidget.setCurrentWidget(self.outputs_tab)
@@ -439,6 +454,14 @@ class MainWidget(QMainWindow):
             return
 
         actions = [a for a in self.var_info_filename_field.actions()]
+
+        # TODO: Move to appropriate place
+        from ..utils import schemas, validators
+        try:
+            validators.validate_csv(filename, schemas.var_name_type_schema)
+        except:
+            print("error")
+        # ===============================
 
         # Read the file and update table
         with open(filename, newline='') as file:
