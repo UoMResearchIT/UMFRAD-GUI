@@ -362,15 +362,9 @@ class MainWidget(QMainWindow):
         self._var_dns_files = files[1:]
 
         # TODO: Move to appropriate place
-        from ..utils import schemas, validators
+        from ..utils import validators
         for file in self._var_dns_files:
-            try:
-                schema = getattr(schemas, file.type.uid + '_schema')
-                schema['properties'][file.var_name] = {'type': 'integer'}
-                schema['required'][schema['required'].index('variable_placeholder')] = file.var_name
-                validators.validate_csv(file.path, schema, input_type=file.type.uid)
-            except:
-                print("error")
+            validators.validate_csv(file.path, input_type=file.type.uid, var_name=file.var_name)
         # ===============================
 
         # Move to Analytical Outputs tab for the remaining validations
@@ -456,9 +450,9 @@ class MainWidget(QMainWindow):
         actions = [a for a in self.var_info_filename_field.actions()]
 
         # TODO: Move to appropriate place
-        from ..utils import schemas, validators
+        from ..utils import validators
         try:
-            validators.validate_csv(filename, schemas.var_name_type_schema)
+            validators.validate_csv(filename)
         except:
             print("error")
         # ===============================

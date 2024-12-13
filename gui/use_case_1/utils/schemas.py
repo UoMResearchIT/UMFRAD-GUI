@@ -2,6 +2,9 @@
 #
 # SPDX-License-Identifier: apache-2.0
 
+from copy import deepcopy
+
+
 var_name_type_schema = {
     'type': 'object',
     'properties': {
@@ -23,5 +26,39 @@ univ_tab_schema = {
         'Missing': {'type': 'string'}
     },
     'required': ['variable_placeholder', 'Proportion', 'Missing'],
+    'additionalProperties': False
+}
+
+cont_var_schema = deepcopy(univ_tab_schema)
+
+cont_var_schema_2 = {
+    'type': 'object',
+    'properties': {
+        'Max': {'type': 'number'},
+        'Min': {'type': 'number'},
+        'Mean': {
+            'anyOf': [
+                {'type': 'number'},
+                {'type': 'string', 'enum': ['']}
+            ]
+        },
+        'Standard deviation': {
+            'anyOf': [
+                {'type': 'number'},
+                {'type': 'string', 'enum': ['']}
+            ]
+        },
+        'Skew': {
+            'anyOf': [
+                {'type': 'number'},
+                {'type': 'string', 'enum': ['']}
+            ]
+        },
+        'Distribution': {
+            'type': 'string',
+            'enum': ['Normal', 'Poison', '']
+        }
+    },
+    'required': ['Max', 'Min', 'Mean', 'Standard deviation', 'Skew', 'Distribution'],
     'additionalProperties': False
 }
