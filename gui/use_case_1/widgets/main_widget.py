@@ -25,6 +25,7 @@ from .analytical_output_row_widget import AnalyticalOutputRowWidget
 from .checkable_combo_box import CheckableComboBox
 from .even_spin_box import EvenSpinBox
 from ..models.file import FileModel
+from ..utils import validators
 
 sys.path.append(os.path.abspath('UMFRAD/code')) # Remove when submodule use relative imports
 
@@ -329,6 +330,7 @@ class MainWidget(QMainWindow):
         # TODO: Validation using path and type of FilemModels, remove mock validation
         files = []
         icon_objects = []
+        var_names = []
 
         # Move to Data tab for the following validations
         self.tabWidget.setCurrentWidget(self.data_tab)
@@ -350,6 +352,7 @@ class MainWidget(QMainWindow):
             filename = self.var_info_table.item(row, 2).text()
             var_type = self.var_info_table.item(row, 1).text()
             var_name = self.var_info_table.item(row, 0).text()
+            var_names.append(var_name)
 
             if filename and var_type in ['Integer', 'Categorical']:
                 file_type = FileModel.Type.UNI_CAT_INT
@@ -362,7 +365,6 @@ class MainWidget(QMainWindow):
         self._var_dns_files = files[1:]
 
         # TODO: Move to appropriate place
-        from ..utils import validators
         for file in self._var_dns_files:
             validators.validate_csv(file.path, input_type=file.type.uid, var_name=file.var_name)
         # ===============================
@@ -398,6 +400,10 @@ class MainWidget(QMainWindow):
         
         # Files loaded in analytical outputs tab
         self._analytical_outputs_files = files[len(self._var_dns_files)+1:]
+        # TODO: Move to appropriate place
+        for file in self._analytical_outputs_files:
+            validators.validate_csv(file.path, input_type=file.type.uid, valid_var_names=var_names)
+        # ===============================
 
         # Mock validation
         QTimer.singleShot(0, lambda: self.validate_all_recursive(files, icon_objects))
@@ -449,26 +455,13 @@ class MainWidget(QMainWindow):
 
         actions = [a for a in self.var_info_filename_field.actions()]
 
-        # TODO: Move to appropriate place
-        from ..utils import validators
         try:
             validators.validate_csv(filename)
-        except:
-            print("error")
-        # ===============================
-
-        # Read the file and update table
-        with open(filename, newline='') as file:
-            reader = csv.reader(file, delimiter=',')
-            if next(reader) == ['Variable_name', 'Type']:
+            # Read the file and update table
+            with open(filename, newline='') as file:
+                reader = csv.reader(file, delimiter=',')
+                next(reader) # Skip header
                 for i, row in enumerate(reader):
-                    # Validation: 
-                    if len(row) != 2 or row[1] not in ['Integer', 'Categorical', 'Continuous']:
-                        WarningMessage(self, "Invalid row encountered, variable information not loaded.").exec()
-                        table.setRowCount(0)
-                        self.set_validation_status_and_icon(self._var_info_file, FileModel.ValidationStatus.INVALID, actions[0])
-                        return
-                    # Insert the validated row
                     table.insertRow(i)
                     table.setItem(i, 0, QTableWidgetItem(row[0]))
                     table.setItem(i, 1, QTableWidgetItem(row[1]))
@@ -476,12 +469,11 @@ class MainWidget(QMainWindow):
                     # Note: Lambda captures the variable and not the value, so will use the final value of the loop variable.
                     #       Assigning i to row avoids this.
                     table.cellWidget(i, 3).clicked.connect(lambda checked, row=i: self.browse_and_set_cell_path(row))
-            else: 
-                WarningMessage(self, "Invalid header.").exec()
-                self.set_validation_status_and_icon(self._var_info_file, FileModel.ValidationStatus.INVALID, actions[0])
-                return
-
-        self.set_validation_status_and_icon(self._var_info_file, FileModel.ValidationStatus.VALID, actions[0])
+            self.set_validation_status_and_icon(self._var_info_file, FileModel.ValidationStatus.VALID, actions[0])
+        except Exception as e:
+            print(f"======= Errors =======\n{e}\n===== End Errors =====")
+            self.set_validation_status_and_icon(self._var_info_file, FileModel.ValidationStatus.INVALID, actions[0])
+            WarningMessage(self, "There are invalid data in the variable names and types file, variable information not loaded. Click 'Show Details...' to view the error messages.", detailed_text=e.message).exec()
 
         # Set table size
         h = table.horizontalHeader().height() + 2

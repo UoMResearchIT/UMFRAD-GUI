@@ -55,7 +55,7 @@ def convert_values(data, schema):
     
     return data
 
-def validate_csv(filename, input_type=None, var_name=None):
+def validate_csv(filename, input_type=None, var_name=None, valid_var_names=[]):
     print("Validating: " + filename)
     error_messages = []
 
@@ -89,7 +89,7 @@ def validate_csv(filename, input_type=None, var_name=None):
             if error_messages:
                 raise FileValidationError({field: error_messages})
             return
-    
+
     # Get (first) schema
     schema = deepcopy(getattr(schemas, input_type + '_schema'))
 
@@ -113,6 +113,12 @@ def validate_csv(filename, input_type=None, var_name=None):
         # File type specific validation
 
         # TODO: Preprocessing for templates 04, 07, 08, 09, 10, 11, 12, 13, 14, 15
+
+        # if input_type == 'biv_cat':
+        #     row2 = next(file).strip().split(',')
+        #     if row2[1] not in valid_var_names:
+        #         print("Row 2: invalid variable name")
+        #         return
 
         # TODO: Templates 14, 15 might require two schemas
 
@@ -155,3 +161,6 @@ def validate_csv(filename, input_type=None, var_name=None):
             except ValidationError as e:
                 print(e.message)
                 # TODO: Construct error messages
+
+    for message in error_messages:
+        print(message)

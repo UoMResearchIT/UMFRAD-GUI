@@ -65,3 +65,5 @@ cont_var_schema_2 = {
     'required': ['Max', 'Min', 'Mean', 'Standard deviation', 'Skew', 'Distribution'],
     'additionalProperties': False
 }
+
+# biv_cat_schema = 
