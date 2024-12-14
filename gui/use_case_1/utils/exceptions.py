@@ -2,30 +2,37 @@
 #
 # SPDX-License-Identifier: apache-2.0
 
-class ValidationError(Exception):
+class FileValidationError(Exception):
     def __init__(self, message):
-        super().__init__(message)
-
         if isinstance(message, dict):
             self.error_dict = message
-            # for field, messages in message.items():
-                # messages = ValidationError(messages)
-                # self.error_dict[field] = messages.error_list
+            field_msg_list = []
+            for field, msg in message.items():
+                if isinstance(msg, list):
+                    field_msg_list.append("\n- ".join([f"{field}: "] + msg))
+                else: 
+                    field_msg_list.append(f"{field}: {msg}")
+            self.message = "\n".join(field_msg_list)
+        elif isinstance(message, list):
+            self.error_list = message
+            self.message = "\n".join(message)
+        else:
+            self.message = message
+
+        super().__init__(message)
 
     @property
     def message_dict(self):
-        return dict(self)
-    
+        if hasattr(self, "error_dict"):
+            return self.error_dict
+
     @property
     def messages(self):
-        all_messages = []
-        for messages in dict(self).values():
-            all_messages += messages
-        return all_messages
+        if hasattr(self, "error_dict"):
+            return sum(self.error_dict.values(), [])
+        elif hasattr(self, "error_list"):
+            return self.error_list
+        return list(self.message)
 
     def __str__(self):
-        return repr(dict(self))
-    
-    def __repr__(self):
-        return "ValidationError(%s)" % self
-
+        return self.message
