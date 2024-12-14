@@ -8,7 +8,10 @@ from copy import deepcopy
 var_name_type_schema = {
     'type': 'object',
     'properties': {
-        'Variable_name': {'type': 'string'},
+        'Variable_name': {
+            'type': 'string',
+            'minLength': 1
+        },
         'Type': {
             'type': 'string',
             'enum': ['Integer', 'Categorical', 'Continuous']

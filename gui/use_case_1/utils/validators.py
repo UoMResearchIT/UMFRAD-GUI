@@ -10,10 +10,20 @@ from copy import deepcopy
 from jsonschema.exceptions import ValidationError
 
 from . import schemas
+from .exceptions import FileValidationError
 
 
-def validate_headers():
-    pass
+def validate_headers(headers, required_headers):
+    error_messages = []
+    if len(headers) > len(required_headers):
+        unexpected_headers = list(set(headers) - set(required_headers))
+        auxiliary_verb = 'was' if len(unexpected_headers) == 1 else 'were'
+        error_messages.append(f"Additional headers are not allowed ({unexpected_headers} {auxiliary_verb} unexpected)")
+    for required_header in required_headers:
+        if required_header not in headers:
+            error_messages.append(f"'{required_header}' is a required header")
+    if error_messages:
+        raise FileValidationError(error_messages)
 
 def validate_data(data, schema):
     pass
@@ -47,17 +57,37 @@ def convert_values(data, schema):
 
 def validate_csv(filename, input_type=None, var_name=None):
     print("Validating: " + filename)
+    error_messages = []
 
     # Template 01
     if input_type is None or input_type == 'var_name_type':
         schema = getattr(schemas, 'var_name_type_schema')
+        field = 'Variable names and types file'
         with open(filename, newline='') as file:
-            dict_reader = csv.DictReader(file, delimiter=',')
-            for row in dict_reader:
+            headers = next(file).strip().split(',')
+            try:
+                validate_headers(headers, schema['required'])
+            except FileValidationError as e:
+                raise FileValidationError({field: e.messages})
+            dict_reader = csv.DictReader(file, fieldnames=headers, delimiter=',')
+            for i, row in enumerate(dict_reader):
                 try:
                     jsonschema.validate(row, schema)
                 except ValidationError as e:
-                    print(e.message)
+                    error_message = f"Row {i+2}: {e.message}"
+                    if e.instance is None:
+                        error_message = f"Row {i+2}: {e.path.pop()} value is missing"
+                    elif e.validator == 'enum':
+                        error_message = f"Row {i+2}: {e.path.pop()} {e.message}"
+                    elif e.validator == 'additionalProperties':
+                        additional_values = e.instance.get(None, [])
+                        if additional_values:
+                            error_message = f"Row {i+2}: Additional values are not allowed (expected {2}, got {2 + len(additional_values)})"
+                    elif e.validator == 'minLength' and e.validator_value == 1:
+                        error_message = f"Row {i+2}: {e.path.pop()} should not be blank"
+                    error_messages.append(error_message)
+            if error_messages:
+                raise FileValidationError({field: error_messages})
             return
     
     # Get (first) schema
@@ -67,18 +97,19 @@ def validate_csv(filename, input_type=None, var_name=None):
     if var_name is not None:
         schema['properties'][var_name] = {'type': 'integer'}
         schema['required'][schema['required'].index('variable_placeholder')] = var_name
+        field = var_name + ' file'
 
     with open(filename, newline='') as file:
         row1 = next(file).strip().split(',')
 
         # General validation
         if len(row1) < 2:
-           print("not enough columns")
-           return
-        if row1[0] != 'Input Type' or row1[1] != input_type:
-            print("incorrect input type")
-            return # Raise validation error, incorrect input type
-        
+            raise FileValidationError({field: "Not enough columns (Require 2)"})
+        if row1[0] != 'Input Type':
+            raise FileValidationError({field: "'Input Type' is required at row 1 column 1"})
+        if row1[1] != input_type:
+            raise FileValidationError({field: f"Incorrect input type at row 1 column 2 (expected {input_type})"})
+
         # File type specific validation
 
         # TODO: Preprocessing for templates 04, 07, 08, 09, 10, 11, 12, 13, 14, 15
@@ -124,4 +155,3 @@ def validate_csv(filename, input_type=None, var_name=None):
             except ValidationError as e:
                 print(e.message)
                 # TODO: Construct error messages
-    pass
