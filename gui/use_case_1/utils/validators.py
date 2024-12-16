@@ -5,6 +5,7 @@
 import csv
 import itertools
 import jsonschema
+import warnings
 
 from copy import deepcopy
 from jsonschema.exceptions import ValidationError
@@ -12,6 +13,39 @@ from jsonschema.exceptions import ValidationError
 from . import schemas
 from .exceptions import FileValidationError
 
+
+def validate_multiple_files(files, is_analytical_outputs=False, valid_var_names=[]):
+    """
+    This function calls validate_csv() to validate multiple files of similar types.
+    i.e. the files in the files list must all be variable information files (templates 02-03) 
+         or all be analytical files (templates 02, 04-15), they cannot be mixed.
+
+    Warnings and exceptions:
+    - If the files are variable information files and valid_var_names list is provided, 
+      a warning will be raised to let developers know that the argument will not be used.
+    - If the files are analytical output files and valid_var_names list is not provided,
+      a TypeError will be raised as it is required for these types of files.
+    - If there are errors in the files, the FileValidationErrors from validate_csv() are
+      caught and rethrown with all the error messages. 
+    """
+    if is_analytical_outputs and not valid_var_names:
+        raise TypeError("'valid_var_names' is required when 'is_analytical_outputs' is True")
+
+    if not is_analytical_outputs and valid_var_names:
+        valid_var_names = []
+        warnings.warn("'valid_var_names' is provided but 'is_analytical_outputs' is False; 'valid_var_names' is not used")
+
+    error_messages = []
+    for file in files:
+        try:
+            var_name = None if is_analytical_outputs else file.var_name
+            validate_csv(file.path, input_type=file.type.uid, var_name=var_name, valid_var_names=valid_var_names)
+        except FileValidationError as e:
+            error_messages.append(e.message)
+    if error_messages:
+        raise FileValidationError(error_messages)
+
+# TODO: Move to backend
 
 def validate_headers(headers, required_headers):
     error_messages = []
@@ -74,10 +108,15 @@ def validate_csv(filename, input_type=None, var_name=None, valid_var_names=[]):
                 try:
                     jsonschema.validate(row, schema)
                 except ValidationError as e:
+                    # print(e.instance) # eg 95
+                    # if e.validator != 'additionalProperties':
+                    #     print(e.path.pop()) # AGE
+                    # print(e.validator) # type
+                    # print(e.validator_value) # integer
                     error_message = f"Row {i+2}: {e.message}"
                     if e.instance is None:
                         error_message = f"Row {i+2}: {e.path.pop()} value is missing"
-                    elif e.validator == 'enum':
+                    elif e.validator == 'enum' or e.validator == 'const':
                         error_message = f"Row {i+2}: {e.path.pop()} {e.message}"
                     elif e.validator == 'additionalProperties':
                         additional_values = e.instance.get(None, [])
@@ -104,11 +143,11 @@ def validate_csv(filename, input_type=None, var_name=None, valid_var_names=[]):
 
         # General validation
         if len(row1) < 2:
-            raise FileValidationError({field: "Not enough columns (Require 2)"})
+            raise FileValidationError({field: "Not enough values in row 1 (Require 2)"})
         if row1[0] != 'Input Type':
-            raise FileValidationError({field: "'Input Type' is required at row 1 column 1"})
+            raise FileValidationError({field: "'Input Type' was expected at row 1 column 1"})
         if row1[1] != input_type:
-            raise FileValidationError({field: f"Incorrect input type at row 1 column 2 (expected {input_type})"})
+            raise FileValidationError({field: f"Input Type '{input_type}' was expected at row 1 column 2"})
 
         # File type specific validation
 

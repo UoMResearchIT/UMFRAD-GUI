@@ -26,6 +26,7 @@ from .checkable_combo_box import CheckableComboBox
 from .even_spin_box import EvenSpinBox
 from ..models.file import FileModel
 from ..utils import validators
+from ..utils.exceptions import FileValidationError
 
 sys.path.append(os.path.abspath('UMFRAD/code')) # Remove when submodule use relative imports
 
@@ -364,11 +365,6 @@ class MainWidget(QMainWindow):
         # Files loaded in variable information table
         self._var_dns_files = files[1:]
 
-        # TODO: Move to appropriate place
-        for file in self._var_dns_files:
-            validators.validate_csv(file.path, input_type=file.type.uid, var_name=file.var_name)
-        # ===============================
-
         # Move to Analytical Outputs tab for the remaining validations
         self.tabWidget.setCurrentWidget(self.outputs_tab)
 
@@ -400,13 +396,22 @@ class MainWidget(QMainWindow):
         
         # Files loaded in analytical outputs tab
         self._analytical_outputs_files = files[len(self._var_dns_files)+1:]
-        # TODO: Move to appropriate place
-        for file in self._analytical_outputs_files:
-            validators.validate_csv(file.path, input_type=file.type.uid, valid_var_names=var_names)
-        # ===============================
 
         # Mock validation
         QTimer.singleShot(0, lambda: self.validate_all_recursive(files, icon_objects))
+
+        # TODO: Move to appropriate place
+        try:
+            validators.validate_multiple_files(self._var_dns_files)
+        except FileValidationError as e:
+            print(f"======= Errors =======\n{e}\n===== End Errors =====")
+            WarningMessage(self, "There are invalid data in the variable information file(s). Click 'Show Details...' to view the error messages.", detailed_text=e.message).exec()
+        # try:
+        #     validators.validate_multiple_files(self._analytical_outputs_files, True, var_names)
+        # except FileValidationError as e:
+        #     print(f"======= Errors =======\n{e}\n===== End Errors =====")
+        #     WarningMessage(self, "There are invalid data in the analytical output file(s). Click 'Show Details...' to view the error messages.", detailed_text=e.message).exec()
+        # ===============================
 
         return True
 
