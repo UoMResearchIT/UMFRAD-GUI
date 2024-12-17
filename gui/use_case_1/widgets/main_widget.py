@@ -81,8 +81,8 @@ class MainWidget(QMainWindow):
         self.mut_vars.setObjectName('mut_vars')
         self.mut_vars.lineEdit().setPlaceholderText('None')
         settings_grid = self.settings_tab.layout().itemAt(0).widget().widget().layout()
-        settings_grid.addWidget(self.population_size, 1, 1)
-        settings_grid.addWidget(self.mut_vars, 5, 1)
+        settings_grid.addWidget(self.population_size, 1, 1, 1, 2)
+        settings_grid.addWidget(self.mut_vars, 5, 1, 1, 2)
         self.cross_rate.hide()
         self.cross_rate_lbl.hide()
         self.cross_prob.hide()
@@ -475,7 +475,7 @@ class MainWidget(QMainWindow):
                     #       Assigning i to row avoids this.
                     table.cellWidget(i, 3).clicked.connect(lambda checked, row=i: self.browse_and_set_cell_path(row))
             self.set_validation_status_and_icon(self._var_info_file, FileModel.ValidationStatus.VALID, actions[0])
-        except Exception as e:
+        except FileValidationError as e:
             print(f"======= Errors =======\n{e}\n===== End Errors =====")
             self.set_validation_status_and_icon(self._var_info_file, FileModel.ValidationStatus.INVALID, actions[0])
             WarningMessage(self, "There are invalid data in the variable names and types file, variable information not loaded. Click 'Show Details...' to view the error messages.", detailed_text=e.message).exec()
