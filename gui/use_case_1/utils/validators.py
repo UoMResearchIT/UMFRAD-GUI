@@ -210,6 +210,9 @@ def validate_csv(filename, input_type=None, var_name=None, valid_var_names=[]):
         else:
             filtered_rows = file
 
+        # Total value of one column
+        sum = 0
+
         # Main validation section
         headers = next(filtered_rows).strip().split(',')
         try:
@@ -221,28 +224,40 @@ def validate_csv(filename, input_type=None, var_name=None, valid_var_names=[]):
             row = convert_values(row, schema)
             try:
                 validate_data(row, schema, i+3)
+                if input_type == 'univ_tab':
+                    sum += row['Proportion']
             except FileValidationError as e:
                 error_messages.append(e.message)
+        if input_type == 'univ_tab' and sum != 1:
+            error_messages.append(f"Proportions must add up to 1 (got {sum})")
         if error_messages:
             raise FileValidationError({field: error_messages})
 
         # Remaining data validation for certain input types
         if input_type == 'cont_var':
-            data = {}
+            schema = getattr(schemas, input_type + '_schema_2')
             file.seek(0)
             filtered_rows = itertools.dropwhile(lambda line: line.strip().split(',')[0] != 'Max', file)
+            data = {}
+            headers = []
             for row in filtered_rows:
                 row = row.strip().split(',')
                 data[row[0]] = row[1]
+                headers.append(row[0])
 
-            schema = getattr(schemas, input_type + '_schema_2')
-            data = convert_values(data, schema)
+            try:
+                validate_headers(headers, schema['required'])
+            except FileValidationError as e:
+                raise FileValidationError({field: e.messages})
 
             # Get multiple errors
+            data = convert_values(data, schema)
             validator = Draft7Validator(schema)
             errors = validator.iter_errors(data)
             for error in errors:
                 error_messages.append(get_error_message(error))
+            if error_messages:
+                raise FileValidationError({field: error_messages})
 
-        if error_messages:
-            raise FileValidationError({field: error_messages})
+            if data['Max'] <= data ['Min']:
+                raise FileValidationError({field: "Value of 'Max' must be greater than the value of 'Min'"})
