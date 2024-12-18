@@ -26,13 +26,17 @@ univ_tab_schema = {
     'properties': {
         # 'variable_placeholder': {'type': 'integer'},
         'Proportion': {'type': 'number'},
-        'Missing': {'type': 'string'}
+        'Missing': {
+            'type': 'string',
+            'enum': ['X', '']
+        }
     },
     'required': ['variable_placeholder', 'Proportion', 'Missing'],
     'additionalProperties': False
 }
 
 cont_var_schema = deepcopy(univ_tab_schema)
+cont_var_schema['properties']['Missing'] = {'const': 'X'}
 
 cont_var_schema_2 = {
     'type': 'object',
