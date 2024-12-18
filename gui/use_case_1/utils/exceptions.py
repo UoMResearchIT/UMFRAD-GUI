@@ -32,7 +32,7 @@ class FileValidationError(Exception):
             return sum(self.error_dict.values(), [])
         elif hasattr(self, "error_list"):
             return self.error_list
-        return list(self.message)
+        return [self.message]
 
     def __str__(self):
         return self.message
