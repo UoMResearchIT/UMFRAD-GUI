@@ -1,0 +1,9 @@
+Input Type,cont_var,
+HEIGHT,Proportion,Missing
+-99,0.1,X
+Max,string,
+Min,,
+Mean,string1,
+Standard deviation,string2,
+Skew,string3,
+Distribution,N,
