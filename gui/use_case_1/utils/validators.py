@@ -9,6 +9,7 @@ import warnings
 
 from copy import deepcopy
 from jsonschema.exceptions import ValidationError
+from jsonschema.validators import Draft7Validator
 
 from . import schemas
 from .exceptions import FileValidationError
@@ -47,20 +48,78 @@ def validate_multiple_files(files, is_analytical_outputs=False, valid_var_names=
 
 # TODO: Move to backend
 
+def get_error_message(error, label='', path=None):
+    """
+    This function takes a jsonschema.exceptions.ValidationError, constructs an error message
+    using the error and label before returning it.
+    """
+    if path is None:
+        path = error.path.pop() if len(error.path) > 0 else ''
+    # e.g. 95, AGE, type, integer; e.path.pop() is sometimes empty
+    # print(error.instance, path, error.validator, error.validator_value) 
+    error_message = f"{label}{path}{' ' if path != '' else ''}{error.message}"
+    if error.instance is None:
+        error_message = f"{label}{path} value is missing"
+    elif error.validator == 'enum' and '' in error.validator_value:
+        non_blank_values = [value for value in error.validator_value if value != '']
+        non_blank_values_text = f"one of {non_blank_values} or " if non_blank_values else ''
+        error_message = f"{label}{path} '{error.instance}' is not {non_blank_values_text}blank"
+    elif error.validator == 'enum' or error.validator == 'const':
+        error_message = f"{label}{path} {error.message}"
+    elif error.validator == 'additionalProperties':
+        additional_values = error.instance.get(None, [])
+        if additional_values:
+            error_message = f"{label}Additional values are not allowed (expected {2}, got {2 + len(additional_values)})"
+    elif error.validator == 'minLength' and error.validator_value == 1:
+        # Required string
+        error_message = f"{label}{path} should not be blank"
+    elif error.validator == 'type' and error.instance == '':
+        # Required string or integer
+        error_message = f"{label}{path} should not be blank"
+    elif error.validator == 'anyOf':
+        details = []
+        for schema in error.schema['anyOf']:
+            try:
+                jsonschema.validate(error.instance, schema)
+            except ValidationError as e:
+                details.append(get_error_message(e, path=path))
+        error_message = ', '.join(details)
+    return error_message
+
 def validate_headers(headers, required_headers):
+    """
+    This function validates the headers list against the required headers list.
+    FileValidationError is raised if there are errors.
+    """
     error_messages = []
-    if len(headers) > len(required_headers):
+    count = len(headers)
+    required_count = len(required_headers)
+    # Add an error message when number of headers is different to number of required headers
+    if count > required_count:
         unexpected_headers = list(set(headers) - set(required_headers))
         auxiliary_verb = 'was' if len(unexpected_headers) == 1 else 'were'
         error_messages.append(f"Additional headers are not allowed ({unexpected_headers} {auxiliary_verb} unexpected)")
-    for required_header in required_headers:
-        if required_header not in headers:
-            error_messages.append(f"'{required_header}' is a required header")
+    elif count < required_count:
+        raise FileValidationError(f"Expected {required_count} headers ({required_headers}), got {count} ({headers})")
+    # Validate value and position of headers 
+    # (only when number of headers is greater than or equal to number of required headers)
+    for i, required_header in enumerate(required_headers):
+        if required_header != headers[i]:
+            error_messages.append(f"'{required_header}' is a required header in column {i+1}")
     if error_messages:
         raise FileValidationError(error_messages)
 
-def validate_data(data, schema):
-    pass
+def validate_data(data, schema, row_num=None):
+    """
+    This function validates a row of data against the schema.
+    FileValidationError is raised if there are errors.
+    """
+    label = f"Row {row_num}: " if row_num is not None else ''
+    try:
+        jsonschema.validate(data, schema)
+    except ValidationError as e:
+        error_message = get_error_message(e, label)
+        raise FileValidationError(error_message)
 
 def convert_values(data, schema):
     headers = schema['properties'].keys()
@@ -86,7 +145,7 @@ def convert_values(data, schema):
             # Failed to convert to the correct data type, ignore exception 
             # here and let jsonschema.validate() raise a ValidationError
             print(e)
-    
+
     return data
 
 def validate_csv(filename, input_type=None, var_name=None, valid_var_names=[]):
@@ -106,25 +165,9 @@ def validate_csv(filename, input_type=None, var_name=None, valid_var_names=[]):
             dict_reader = csv.DictReader(file, fieldnames=headers, delimiter=',')
             for i, row in enumerate(dict_reader):
                 try:
-                    jsonschema.validate(row, schema)
-                except ValidationError as e:
-                    # print(e.instance) # eg 95
-                    # if e.validator != 'additionalProperties':
-                    #     print(e.path.pop()) # AGE
-                    # print(e.validator) # type
-                    # print(e.validator_value) # integer
-                    error_message = f"Row {i+2}: {e.message}"
-                    if e.instance is None:
-                        error_message = f"Row {i+2}: {e.path.pop()} value is missing"
-                    elif e.validator == 'enum' or e.validator == 'const':
-                        error_message = f"Row {i+2}: {e.path.pop()} {e.message}"
-                    elif e.validator == 'additionalProperties':
-                        additional_values = e.instance.get(None, [])
-                        if additional_values:
-                            error_message = f"Row {i+2}: Additional values are not allowed (expected {2}, got {2 + len(additional_values)})"
-                    elif e.validator == 'minLength' and e.validator_value == 1:
-                        error_message = f"Row {i+2}: {e.path.pop()} should not be blank"
-                    error_messages.append(error_message)
+                    validate_data(row, schema, i+2)
+                except FileValidationError as e:
+                    error_messages.append(e.message)
             if error_messages:
                 raise FileValidationError({field: error_messages})
             return
@@ -161,27 +204,27 @@ def validate_csv(filename, input_type=None, var_name=None, valid_var_names=[]):
 
         # TODO: Templates 14, 15 might require two schemas
 
-        # Templates 03, 
+        # Preprocessing
         if input_type == 'cont_var':
             filtered_rows = itertools.takewhile(lambda line: line.strip().split(',')[0] != 'Max', file)
         else:
             filtered_rows = file
 
-        # Templates 02, 05, 06
-        dict_reader = csv.DictReader(filtered_rows, delimiter=',')
-
-        for row in dict_reader:
+        # Main validation section
+        headers = next(filtered_rows).strip().split(',')
+        try:
+            validate_headers(headers, schema['required'])
+        except FileValidationError as e:
+            raise FileValidationError({field: e.messages})
+        dict_reader = csv.DictReader(filtered_rows, fieldnames=headers, delimiter=',')
+        for i, row in enumerate(dict_reader):
             row = convert_values(row, schema)
-
             try:
-                jsonschema.validate(row, schema)
-            except ValidationError as e:
-                print(e.message)
-                # TODO: Construct error messages
-                # print(e.instance) # eg 95
-                # print(e.path.pop()) # AGE
-                # print(e.validator) # type
-                # print(e.validator_value) # integer
+                validate_data(row, schema, i+3)
+            except FileValidationError as e:
+                error_messages.append(e.message)
+        if error_messages:
+            raise FileValidationError({field: error_messages})
 
         # Remaining data validation for certain input types
         if input_type == 'cont_var':
@@ -195,11 +238,11 @@ def validate_csv(filename, input_type=None, var_name=None, valid_var_names=[]):
             schema = getattr(schemas, input_type + '_schema_2')
             data = convert_values(data, schema)
 
-            try:
-                jsonschema.validate(data, schema)
-            except ValidationError as e:
-                print(e.message)
-                # TODO: Construct error messages
+            # Get multiple errors
+            validator = Draft7Validator(schema)
+            errors = validator.iter_errors(data)
+            for error in errors:
+                error_messages.append(get_error_message(error))
 
-    for message in error_messages:
-        print(message)
+        if error_messages:
+            raise FileValidationError({field: error_messages})
