@@ -12,6 +12,7 @@ import pandas as pd
 import qtawesome as qta
 
 from datetime import datetime
+from decimal import Decimal, getcontext
 from sklearn import preprocessing
 from sklearn.preprocessing import StandardScaler
 from jsonschema.exceptions import ValidationError
@@ -300,6 +301,7 @@ class MainWidget(QMainWindow):
             WarningMessage(self, "Please generate the output before saving.").exec()
 
     def validate_all_recursive(self, files, icon_objects):
+        # TODO: Implement icon change and remove this function
         data_tab_types = [FileModel.Type.VAR_INFO, FileModel.Type.UNI_CAT_INT, FileModel.Type.UNI_CONT]
 
         if files:
@@ -328,7 +330,6 @@ class MainWidget(QMainWindow):
 
     @pyqtSlot()
     def validate_all(self):
-        # TODO: Validation using path and type of FilemModels, remove mock validation
         files = []
         icon_objects = []
         var_names = []
@@ -345,9 +346,14 @@ class MainWidget(QMainWindow):
             icon_objects.append(action)
         self.set_validation_status_and_icon(files[0], FileModel.ValidationStatus.PENDING, icon_objects[0])
 
+        error_msg_dict = {
+            'Variable information': [],
+            'Analytical outputs': []
+        }
+
         for row in range(self.var_info_table.rowCount()):
             if self.var_info_table.item(row, 2) is None:
-                # TODO: Check if there should be a warning here for missing data 
+                error_msg_dict['Variable information'].append(f"{self.var_info_table.item(row, 1).text()} file for variable '{self.var_info_table.item(row, 0).text()}' is required")
                 continue
 
             filename = self.var_info_table.item(row, 2).text()
@@ -369,49 +375,79 @@ class MainWidget(QMainWindow):
         self.tabWidget.setCurrentWidget(self.outputs_tab)
 
         outputs_num = self.outputs_layout.count()
+        output_weights = 0
+        getcontext().prec = 5
         for i in range(outputs_num):
             widget = self.outputs_layout.itemAt(i).widget()
             filename = widget.filename_field.text()
             var_type = widget.output_type_cmb.currentData()
 
-            # TODO: Validation message for more than one invalid analytical outputs
-            if not filename and var_type is None and outputs_num == 1:
-                WarningMessage(self, "There must be one or more analytical outputs.").exec()
-                return False
-            if not filename and var_type is None:
-                WarningMessage(self, f"Please fill in analytical output {i + 1}.").exec()
-                return False
-            if not filename:
-                WarningMessage(self, f"Please load analytical output {i + 1}.").exec()
-                return False
-            if var_type is None:
-                WarningMessage(self, f"Please select the type of analytical output {i + 1}.").exec()
-                return False
+            if filename and var_type is not None:
+                files.append(FileModel(filename, var_type, FileModel.ValidationStatus.PENDING))
+                for action in widget.filename_field.actions():
+                    icon_objects.append(action)
+            else:
+                output_type_text = "type " if var_type is None else ''
+                output_filename_text = "file " if not filename else ''
+                conjunction = "and " if output_filename_text and output_type_text else ''
+                error_msg_dict['Analytical outputs'].append(f"Analytical output {i+1}: Output {output_type_text}{conjunction}{output_filename_text}required")
 
-            files.append(FileModel(filename, var_type, FileModel.ValidationStatus.PENDING))
-            for action in widget.filename_field.actions():
-                icon_objects.append(action)
-        
-        # TODO: Validate that output weights add up to 1
-        
+            if not self.uni_weight_chk.isChecked():
+                output_weights += Decimal(widget.weight_spinbox.value())
+
         # Files loaded in analytical outputs tab
         self._analytical_outputs_files = files[len(self._var_dns_files)+1:]
 
-        # Mock validation
-        QTimer.singleShot(0, lambda: self.validate_all_recursive(files, icon_objects))
+        if len(self._analytical_outputs_files) == 0:
+            error_msg_dict['Analytical outputs'].append("There must be one or more analytical outputs")
+        if not self.uni_weight_chk.isChecked() and output_weights != 1:
+            error_msg_dict['Analytical outputs'].append("The output weights must add up to 1")
 
-        # TODO: Move to appropriate place
+        # Construct error message
+        error_messages = []
+        error_location_text = []
+
+        for field, msg_list in error_msg_dict.items():
+            if len(msg_list) > 1:
+                error_messages.append("\n- ".join([f"{field}: "] + msg_list))
+            elif len(msg_list) == 1:
+                error_messages.append(f"{field}: {msg_list[0]}")
+        if error_messages:
+            error_location_text.append('the tabs')
+        
+        try:
+            validators.validate_csv(self._var_info_file.path)
+            # self.set_validation_status_and_icon(self._var_info_file, FileModel.ValidationStatus.VALID, actions[0])
+        except FileValidationError as e:
+            print(f"======= Errors =======\n{e}\n===== End Errors =====")
+            # self.set_validation_status_and_icon(self._var_info_file, FileModel.ValidationStatus.INVALID, actions[0])
+            error_location_text.append('the variable names and types file')
+            error_messages.append(e.message)
+
         try:
             validators.validate_multiple_files(self._var_dns_files)
         except FileValidationError as e:
             print(f"======= Errors =======\n{e}\n===== End Errors =====")
-            WarningMessage(self, "There are invalid data in the variable information file(s). Click 'Show Details...' to view the error messages.", detailed_text=e.message).exec()
+            error_location_text.append('the variable information file(s)')
+            error_messages.append(e.message)
+
         # try:
         #     validators.validate_multiple_files(self._analytical_outputs_files, True, var_names)
         # except FileValidationError as e:
         #     print(f"======= Errors =======\n{e}\n===== End Errors =====")
-        #     WarningMessage(self, "There are invalid data in the analytical output file(s). Click 'Show Details...' to view the error messages.", detailed_text=e.message).exec()
-        # ===============================
+        #     # WarningMessage(self, "There are invalid data in the analytical output file(s). Click 'Show Details...' to view the error messages.", detailed_text=e.message).exec()
+        #     error_location_text.append('the analytical output file(s)')
+        #     error_messages.append(e.message)
+
+        if error_messages:
+            if len(error_location_text) == 1:
+                location_text = error_location_text[0]
+            else:
+                location_text = [', '.join(error_location_text[:-1]), error_location_text[-1]]
+                location_text = ' and '.join(location_text)
+            detailed_text = '\n'.join(error_messages)
+            WarningMessage(self, f"There are invalid data in {location_text}. Click 'Show Details...' to view the error messages.", detailed_text=detailed_text).exec()
+            return False
 
         return True
 

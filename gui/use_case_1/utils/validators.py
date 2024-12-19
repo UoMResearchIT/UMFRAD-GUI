@@ -8,6 +8,7 @@ import jsonschema
 import warnings
 
 from copy import deepcopy
+from decimal import Decimal, getcontext
 from jsonschema.exceptions import ValidationError
 from jsonschema.validators import Draft7Validator
 
@@ -151,6 +152,7 @@ def convert_values(data, schema):
 def validate_csv(filename, input_type=None, var_name=None, valid_var_names=[]):
     print("Validating: " + filename)
     error_messages = []
+    getcontext().prec = 5
 
     # Template 01
     if input_type is None or input_type == 'var_name_type':
@@ -227,7 +229,7 @@ def validate_csv(filename, input_type=None, var_name=None, valid_var_names=[]):
                 validate_data(row, schema, i+3)
                 # Column validation if the row validation didn't throw an error
                 if input_type == 'univ_tab' or input_type == 'cont_var':
-                    sum += row['Proportion']
+                    sum += Decimal(row['Proportion'])
                     unique_values.append(row[var_name])
             except FileValidationError as e:
                 error_messages.append(e.message)
