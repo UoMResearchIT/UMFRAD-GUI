@@ -326,14 +326,15 @@ class MainWidget(QMainWindow):
         }
 
         for row in range(self.var_info_table.rowCount()):
-            if self.var_info_table.item(row, 2) is None:
-                error_msg_dict['Variable information'].append(f"{self.var_info_table.item(row, 1).text()} file for variable '{self.var_info_table.item(row, 0).text()}' is required")
-                continue
-
-            filename = self.var_info_table.item(row, 2).text()
             var_type = self.var_info_table.item(row, 1).text()
             var_name = self.var_info_table.item(row, 0).text()
             var_names.append(var_name)
+
+            if self.var_info_table.item(row, 2) is None:
+                error_msg_dict['Variable information'].append(f"{var_type} file for variable '{var_name}' is required")
+                continue
+
+            filename = self.var_info_table.item(row, 2).text()
 
             if filename and var_type in ['Integer', 'Categorical']:
                 file_type = FileModel.Type.UNI_CAT_INT
@@ -403,13 +404,21 @@ class MainWidget(QMainWindow):
             error_location_text.append('the variable information file(s)')
             error_messages.append(e.message)
 
-        # try:
-        #     validators.validate_multiple_files(self._analytical_outputs_files, True, var_names)
-        # except FileValidationError as e:
-        #     print(f"======= Errors =======\n{e}\n===== End Errors =====")
-        #     # WarningMessage(self, "There are invalid data in the analytical output file(s). Click 'Show Details...' to view the error messages.", detailed_text=e.message).exec()
-        #     error_location_text.append('the analytical output file(s)')
-        #     error_messages.append(e.message)
+        # TODO: Remove this loop when validation for templates 04-15 is implemented
+        uni_cat_int_files = []
+        for file in self._analytical_outputs_files:
+            if file.type == FileModel.Type.UNI_CAT_INT:
+                uni_cat_int_files.append(file)
+
+        if uni_cat_int_files and var_names:
+            try:
+                # validators.validate_multiple_files(self._analytical_outputs_files, True, var_names)
+                validators.validate_multiple_files(uni_cat_int_files, True, var_names)
+            except FileValidationError as e:
+                print(f"======= Errors =======\n{e}\n===== End Errors =====")
+                # WarningMessage(self, "There are invalid data in the analytical output file(s). Click 'Show Details...' to view the error messages.", detailed_text=e.message).exec()
+                error_location_text.append('the analytical output file(s)')
+                error_messages.append(e.message)
 
         if error_messages:
             if len(error_location_text) == 1:
