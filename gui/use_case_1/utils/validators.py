@@ -14,6 +14,7 @@ from jsonschema.validators import Draft7Validator
 
 from . import schemas
 from .exceptions import FileValidationError
+from ..models.file import FileModel
 
 
 def validate_multiple_files(files, is_analytical_outputs=False, valid_var_names=[]):
@@ -42,7 +43,9 @@ def validate_multiple_files(files, is_analytical_outputs=False, valid_var_names=
         try:
             var_name = None if is_analytical_outputs else file.var_name
             validate_csv(file.path, input_type=file.type.uid, var_name=var_name, valid_var_names=valid_var_names)
+            file.validation_status = FileModel.ValidationStatus.VALID
         except FileValidationError as e:
+            file.validation_status = FileModel.ValidationStatus.INVALID
             error_messages.append(e.message)
     if error_messages:
         raise FileValidationError(error_messages)

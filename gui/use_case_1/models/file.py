@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: apache-2.0
 
 import enum
+import qtawesome as qta
 
 from PyQt6.QtCore import QObject
 
@@ -46,12 +47,13 @@ class FileModel(QObject):
         VALID = 3
         INVALID = 4
 
-    def __init__(self, path, type, status, var_name=None):
+    def __init__(self, path, type, status=None, var_name=None, icon_object=None):
         super().__init__()
         self._path = path
         self._type = type
-        self._validation_status = status
+        self._validation_status = self.ValidationStatus.PENDING if status is None else status
         self._var_name = var_name
+        self._icon_object = icon_object
 
     @property
     def path(self):
@@ -75,6 +77,8 @@ class FileModel(QObject):
 
     @validation_status.setter
     def validation_status(self, status):
+        if self._icon_object is not None:
+            self._icon_object.setIcon(self.get_icon(status))
         self._validation_status = status
 
     @property
@@ -84,3 +88,18 @@ class FileModel(QObject):
     @var_name.setter
     def var_name(self, name):
         self._var_name = name
+
+    @property
+    def icon_object(self):
+        return self._icon_object
+
+    @staticmethod
+    def get_icon(status):
+        if status == FileModel.ValidationStatus.IN_PROGRESS:
+            return qta.icon('fa5s.dot-circle')
+        elif status == FileModel.ValidationStatus.VALID:
+            return qta.icon('fa5s.check-circle')
+        elif status  == FileModel.ValidationStatus.INVALID:
+            return qta.icon('fa5s.times-circle')
+        else:
+            return qta.icon('fa5s.circle')

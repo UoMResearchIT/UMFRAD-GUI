@@ -19,6 +19,7 @@ from jsonschema.exceptions import ValidationError
 
 from PyQt6 import uic
 from PyQt6.QtCore import pyqtSlot, pyqtSignal, Qt, QObject, QTimer, QThread, QSize
+from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit, QTableWidgetItem, QStyledItemDelegate, QStyleOptionViewItem, QToolButton, QHeaderView, QMessageBox
 
 from .dialogs import WarningMessage
@@ -300,38 +301,9 @@ class MainWidget(QMainWindow):
         else:
             WarningMessage(self, "Please generate the output before saving.").exec()
 
-    def validate_all_recursive(self, files, icon_objects):
-        # TODO: Implement icon change and remove this function
-        data_tab_types = [FileModel.Type.VAR_INFO, FileModel.Type.UNI_CAT_INT, FileModel.Type.UNI_CONT]
-
-        if files:
-            file = files[0]
-            icon_object = icon_objects[0]
-
-            # Show relevant tab
-            if file.type in data_tab_types and self.tabWidget.currentWidget() != self.data_tab:
-                self.tabWidget.setCurrentWidget(self.data_tab)
-            if file.type not in data_tab_types and self.tabWidget.currentWidget() != self.outputs_tab:
-                self.tabWidget.setCurrentWidget(self.outputs_tab)
-
-            # Update validation status and icon, 
-            # or remove file and icon_object from list if no further updates
-            if file.validation_status == FileModel.ValidationStatus.PENDING:
-                self.set_validation_status_and_icon(file, FileModel.ValidationStatus(2), icon_object)
-            elif file.validation_status == FileModel.ValidationStatus.IN_PROGRESS:
-                self.set_validation_status_and_icon(file, FileModel.ValidationStatus(len(files) % 2 + 3), icon_object)
-            else:
-                files.pop(0)
-                icon_objects.pop(0)
-
-            QTimer.singleShot(1000, lambda: self.validate_all_recursive(files, icon_objects))
-        else:
-            QTimer.singleShot(1000, lambda: WarningMessage(self, "There are errors in the uploaded CSVs", informative_text="<informative text>", detailed_text="<detailed text>").exec())
-
     @pyqtSlot()
     def validate_all(self):
         files = []
-        icon_objects = []
         var_names = []
 
         # Move to Data tab for the following validations
@@ -342,9 +314,7 @@ class MainWidget(QMainWindow):
             return False
 
         files.append(self._var_info_file)
-        for action in self.var_info_filename_field.actions():
-            icon_objects.append(action)
-        self.set_validation_status_and_icon(files[0], FileModel.ValidationStatus.PENDING, icon_objects[0])
+        self._var_info_file.validation_status = FileModel.ValidationStatus.PENDING
 
         error_msg_dict = {
             'Variable information': [],
@@ -365,8 +335,7 @@ class MainWidget(QMainWindow):
                 file_type = FileModel.Type.UNI_CAT_INT
             elif filename and var_type == 'Continuous':
                 file_type = FileModel.Type.UNI_CONT
-            files.append(FileModel(filename, file_type, FileModel.ValidationStatus.PENDING, var_name))
-            icon_objects.append(self.var_info_table.item(row, 2))
+            files.append(FileModel(filename, file_type, var_name=var_name, icon_object=self.var_info_table.item(row, 2)))
         
         # Files loaded in variable information table
         self._var_dns_files = files[1:]
@@ -383,9 +352,8 @@ class MainWidget(QMainWindow):
             var_type = widget.output_type_cmb.currentData()
 
             if filename and var_type is not None:
-                files.append(FileModel(filename, var_type, FileModel.ValidationStatus.PENDING))
-                for action in widget.filename_field.actions():
-                    icon_objects.append(action)
+                action = widget.filename_field.actions()[0]
+                files.append(FileModel(filename, var_type, icon_object=action))
             else:
                 output_type_text = "type " if var_type is None else ''
                 output_filename_text = "file " if not filename else ''
@@ -417,10 +385,10 @@ class MainWidget(QMainWindow):
         
         try:
             validators.validate_csv(self._var_info_file.path)
-            # self.set_validation_status_and_icon(self._var_info_file, FileModel.ValidationStatus.VALID, actions[0])
+            self._var_info_file.validation_status = FileModel.ValidationStatus.VALID
         except FileValidationError as e:
             print(f"======= Errors =======\n{e}\n===== End Errors =====")
-            # self.set_validation_status_and_icon(self._var_info_file, FileModel.ValidationStatus.INVALID, actions[0])
+            self._var_info_file.validation_status = FileModel.ValidationStatus.INVALID
             error_location_text.append('the variable names and types file')
             error_messages.append(e.message)
 
@@ -475,11 +443,11 @@ class MainWidget(QMainWindow):
         status = FileModel.ValidationStatus.IN_PROGRESS
         if self.var_info_filename_field.actions():
             self._var_info_file.path = filename
-            self.set_validation_status_and_icon(self._var_info_file, status, self.var_info_filename_field.actions()[0])
+            self._var_info_file.validation_status = status
         else:
-            self._var_info_file = FileModel(filename, FileModel.Type.VAR_INFO, status)
-            self.var_info_filename_field.addAction(self.get_icon(status), QLineEdit.ActionPosition.TrailingPosition)
-        # action.triggered.connect()
+            self._var_info_file = FileModel(filename, FileModel.Type.VAR_INFO, status=status, icon_object=QAction())
+            self.var_info_filename_field.addAction(self._var_info_file.icon_object, QLineEdit.ActionPosition.TrailingPosition)
+        # action.triggered.connect() # Could be used to implement pop up info
 
     @pyqtSlot()
     def update_var_info_table(self):
@@ -493,8 +461,6 @@ class MainWidget(QMainWindow):
         # End update as user removed the filename
         if not filename:
             return
-
-        actions = [a for a in self.var_info_filename_field.actions()]
 
         try:
             validators.validate_csv(filename)
@@ -510,10 +476,10 @@ class MainWidget(QMainWindow):
                     # Note: Lambda captures the variable and not the value, so will use the final value of the loop variable.
                     #       Assigning i to row avoids this.
                     table.cellWidget(i, 3).clicked.connect(lambda checked, row=i: self.browse_and_set_cell_path(row))
-            self.set_validation_status_and_icon(self._var_info_file, FileModel.ValidationStatus.VALID, actions[0])
+            self._var_info_file.validation_status = FileModel.ValidationStatus.VALID
         except FileValidationError as e:
             print(f"======= Errors =======\n{e}\n===== End Errors =====")
-            self.set_validation_status_and_icon(self._var_info_file, FileModel.ValidationStatus.INVALID, actions[0])
+            self._var_info_file.validation_status = FileModel.ValidationStatus.INVALID
             WarningMessage(self, "There are invalid data in the variable names and types file, variable information not loaded. Click 'Show Details...' to view the error messages.", detailed_text=e.message).exec()
 
         # Set table size
@@ -536,7 +502,7 @@ class MainWidget(QMainWindow):
         if not filename[0]:
             return
 
-        icon = self.get_icon(FileModel.ValidationStatus.PENDING)
+        icon = FileModel.get_icon(FileModel.ValidationStatus.PENDING)
         self.var_info_table.setItem(row, 2, QTableWidgetItem(icon, filename[0]))
 
     @pyqtSlot()
@@ -624,20 +590,6 @@ class MainWidget(QMainWindow):
         self.cross_rate_lbl.setVisible(is_visible)
         self.cross_prob.setVisible(is_visible)
         self.cross_prob_lbl.setVisible(is_visible)
-
-    def set_validation_status_and_icon(self, file, status, object):
-        file.validation_status = status
-        object.setIcon(self.get_icon(status))
-
-    def get_icon(self, status):
-        if status == FileModel.ValidationStatus.IN_PROGRESS:
-            return qta.icon('fa5s.dot-circle')
-        elif status == FileModel.ValidationStatus.VALID:
-            return qta.icon('fa5s.check-circle')
-        elif status  == FileModel.ValidationStatus.INVALID:
-            return qta.icon('fa5s.times-circle')
-        else:
-            return qta.icon('fa5s.circle')
 
     def closeEvent(self, event):
         os._exit(00)
