@@ -173,7 +173,9 @@ class MainWidget(QMainWindow):
         # Analytical outputs
         outputs = []
         for file in self._analytical_outputs_files:
-            if file.type == FileModel.Type.BI_CAT_INT:
+            if file.type == FileModel.Type.UNI_CAT_INT:
+                outputs.append(datin.prepare_univ_prop(file.path))
+            elif file.type == FileModel.Type.BI_CAT_INT:
                 outputs.append(datin.prepare_biv_crosstab(file.path))
             elif file.type == FileModel.Type.COND_MEANS:
                 outputs.append(datin.prepare_univ_means(file.path))
@@ -516,7 +518,7 @@ class MainWidget(QMainWindow):
             self.outputs_layout.itemAt(0).widget().delete_btn.show()
 
         # Get analytical outputs file types
-        file_types = [t for t in FileModel.Type][3:]
+        file_types = [t for t in FileModel.Type if t != FileModel.Type.UNI_CONT][1:]
 
         # Add new output widget to layout
         output = AnalyticalOutputRowWidget(outputs_num + 1, self.uni_weight_chk.isChecked(), file_types)
