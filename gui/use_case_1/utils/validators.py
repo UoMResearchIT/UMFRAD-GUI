@@ -210,8 +210,9 @@ def validate_csv(filename, input_type=None, var_name=None, valid_var_names=[]):
         else:
             filtered_rows = file
 
-        # Total value of one column
+        # Variables used for column validation
         sum = 0
+        unique_values = []
 
         # Main validation section
         headers = next(filtered_rows).strip().split(',')
@@ -224,12 +225,21 @@ def validate_csv(filename, input_type=None, var_name=None, valid_var_names=[]):
             row = convert_values(row, schema)
             try:
                 validate_data(row, schema, i+3)
-                if input_type == 'univ_tab':
+                # Column validation if the row validation didn't throw an error
+                if input_type == 'univ_tab' or input_type == 'cont_var':
                     sum += row['Proportion']
+                    unique_values.append(row[var_name])
             except FileValidationError as e:
                 error_messages.append(e.message)
+
+        # Column validation
+        if (input_type == 'univ_tab' or input_type == 'cont_var') and len(unique_values) != len(set(unique_values)):
+            error_messages.append(f"The values in column '{var_name}' must be unique")
         if input_type == 'univ_tab' and sum != 1:
-            error_messages.append(f"Proportions must add up to 1 (got {sum})")
+            error_messages.append(f"The values in column 'Proportions' must add up to 1 (got {sum})")
+        elif input_type == 'cont_var' and sum >= 1:
+            error_messages.append(f"The values in column 'Proportions' must add up to less than 1 (got {sum})")
+
         if error_messages:
             raise FileValidationError({field: error_messages})
 
