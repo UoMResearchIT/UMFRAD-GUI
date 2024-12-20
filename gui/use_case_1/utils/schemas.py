@@ -2,8 +2,6 @@
 #
 # SPDX-License-Identifier: apache-2.0
 
-from copy import deepcopy
-
 
 var_name_type_schema = {
     'type': 'object',
@@ -24,7 +22,6 @@ var_name_type_schema = {
 univ_tab_schema = {
     'type': 'object',
     'properties': {
-        # 'variable_placeholder': {'type': 'integer'},
         'Proportion': {'type': 'number'},
         'Missing': {
             'type': 'string',
@@ -35,8 +32,15 @@ univ_tab_schema = {
     'additionalProperties': False
 }
 
-cont_var_schema = deepcopy(univ_tab_schema)
-cont_var_schema['properties']['Missing'] = {'const': 'X'}
+cont_var_schema = {
+    'type': 'object',
+    'properties': {
+        'Proportion': {'type': 'number'},
+        'Missing': {'const': 'X'}
+    },
+    'required': ['variable_placeholder', 'Proportion', 'Missing'],
+    'additionalProperties': False
+}
 
 cont_var_schema_2 = {
     'type': 'object',
