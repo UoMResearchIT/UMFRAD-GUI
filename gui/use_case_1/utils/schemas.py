@@ -2,6 +2,19 @@
 #
 # SPDX-License-Identifier: apache-2.0
 
+"""
+This module contains schemas that are used with the `jsonschema` library for validating CSV files in the application.
+
+Usage:
+- Import this module
+- Import `deepcopy` from `copy` library
+- schema = deepcopy(schemas.<schema_name>) or schema = deepcopy(getattr(schemas, '<schema_name>') 
+
+Guidelines:
+- The schemas in this module should not be modified directly in the code to prevent unintended behaviours
+- The schemas (dictionaries) should be deep copied before any modification can be made
+"""
+
 var_name_type_schema = {
     'type': 'object',
     'properties': {
@@ -18,6 +31,10 @@ var_name_type_schema = {
     'additionalProperties': False
 }
 
+# This schema is modified before use in the `validators.validate_csv()` function
+# The 'variable_placeholder' in univ_tab_schema['required'] is replaced with a 
+# variable name provided in the 'variable names and types' file and the same variable 
+# name is added into 'properties' as a key with the value {'type': 'integer'}}
 univ_tab_schema = {
     'type': 'object',
     'properties': {
@@ -31,6 +48,10 @@ univ_tab_schema = {
     'additionalProperties': False
 }
 
+# This schema is modified before use in the `validators.validate_csv()` function
+# The 'variable_placeholder' in cont_var_schema['required'] is replaced with a 
+# variable name provided in the 'variable names and types' file and the same variable 
+# name is added into 'properties' as a key with the value {'type': 'integer'}
 cont_var_schema = {
     'type': 'object',
     'properties': {
