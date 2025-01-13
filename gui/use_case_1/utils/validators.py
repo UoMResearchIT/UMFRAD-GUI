@@ -1,0 +1,278 @@
+# SPDX-FileCopyrightText: 2024 University of Manchester
+#
+# SPDX-License-Identifier: apache-2.0
+
+import csv
+import itertools
+import jsonschema
+import warnings
+
+from copy import deepcopy
+from decimal import Decimal, getcontext
+from jsonschema.exceptions import ValidationError
+from jsonschema.validators import Draft7Validator
+
+from . import schemas
+from .exceptions import FileValidationError
+from ..models.file import FileModel
+
+
+def validate_multiple_files(files, is_analytical_outputs=False, valid_var_names=[]):
+    """
+    This function calls validate_csv() to validate multiple files of similar types.
+    i.e. the files in the files list must all be variable information files (templates 02-03) 
+         or all be analytical files (templates 02, 04-15), they cannot be mixed.
+
+    Warnings and exceptions:
+    - If the files are variable information files and valid_var_names list is provided, 
+      a warning will be raised to let developers know that the argument will not be used.
+    - If the files are analytical output files and valid_var_names list is not provided,
+      a TypeError will be raised as it is required for these types of files.
+    - If there are errors in the files, the FileValidationErrors from validate_csv() are
+      caught and rethrown with all the error messages. 
+    """
+    if is_analytical_outputs and not valid_var_names:
+        raise TypeError("'valid_var_names' is required when 'is_analytical_outputs' is True")
+
+    if not is_analytical_outputs and valid_var_names:
+        valid_var_names = []
+        warnings.warn("'valid_var_names' is provided but 'is_analytical_outputs' is False; 'valid_var_names' is not used")
+
+    error_messages = []
+    for file in files:
+        try:
+            var_name = None if is_analytical_outputs else file.var_name
+            validate_csv(file.path, input_type=file.type.uid, var_name=var_name, valid_var_names=valid_var_names)
+            file.validation_status = FileModel.ValidationStatus.VALID
+        except FileValidationError as e:
+            file.validation_status = FileModel.ValidationStatus.INVALID
+            error_messages.append(e.message)
+    if error_messages:
+        raise FileValidationError(error_messages)
+
+# TODO: Move to backend
+
+def get_error_message(error, label='', path=None):
+    """
+    This function takes a jsonschema.exceptions.ValidationError, constructs an error message
+    using the error and label before returning it.
+    """
+    if path is None:
+        path = error.path.pop() if len(error.path) > 0 else ''
+    # e.g. 95, AGE, type, integer; e.path.pop() is sometimes empty
+    # print(error.instance, path, error.validator, error.validator_value) 
+    error_message = f"{label}{path}{' ' if path != '' else ''}{error.message}"
+    if error.instance is None:
+        error_message = f"{label}{path} value is missing"
+    elif error.validator == 'enum' and '' in error.validator_value:
+        non_blank_values = [value for value in error.validator_value if value != '']
+        non_blank_values_text = f"one of {non_blank_values} or " if non_blank_values else ''
+        error_message = f"{label}{path} '{error.instance}' is not {non_blank_values_text}blank"
+    elif error.validator == 'enum' or error.validator == 'const':
+        error_message = f"{label}{path} {error.message}"
+    elif error.validator == 'additionalProperties':
+        additional_values = error.instance.get(None, [])
+        if additional_values:
+            error_message = f"{label}Additional values are not allowed (expected {2}, got {2 + len(additional_values)})"
+    elif error.validator == 'minLength' and error.validator_value == 1:
+        # Required string
+        error_message = f"{label}{path} should not be blank"
+    elif error.validator == 'type' and error.instance == '':
+        # Required string or integer
+        error_message = f"{label}{path} should not be blank"
+    elif error.validator == 'anyOf':
+        details = []
+        for schema in error.schema['anyOf']:
+            try:
+                jsonschema.validate(error.instance, schema)
+            except ValidationError as e:
+                details.append(get_error_message(e, path=path))
+        error_message = ', '.join(details)
+    return error_message
+
+def validate_headers(headers, required_headers):
+    """
+    This function validates the headers list against the required headers list.
+    FileValidationError is raised if there are errors.
+    """
+    error_messages = []
+    count = len(headers)
+    required_count = len(required_headers)
+    # Add an error message when number of headers is different to number of required headers
+    if count > required_count:
+        unexpected_headers = list(set(headers) - set(required_headers))
+        auxiliary_verb = 'was' if len(unexpected_headers) == 1 else 'were'
+        error_messages.append(f"Additional headers are not allowed ({unexpected_headers} {auxiliary_verb} unexpected)")
+    elif count < required_count:
+        raise FileValidationError(f"Expected {required_count} headers ({required_headers}), got {count} ({headers})")
+    # Validate value and position of headers 
+    # (only when number of headers is greater than or equal to number of required headers)
+    for i, required_header in enumerate(required_headers):
+        if required_header != headers[i]:
+            error_messages.append(f"'{required_header}' is a required header in column {i+1}")
+    if error_messages:
+        raise FileValidationError(error_messages)
+
+def validate_data(data, schema, row_num=None):
+    """
+    This function validates a row of data against the schema.
+    FileValidationError is raised if there are errors.
+    """
+    label = f"Row {row_num}: " if row_num is not None else ''
+    try:
+        jsonschema.validate(data, schema)
+    except ValidationError as e:
+        error_message = get_error_message(e, label)
+        raise FileValidationError(error_message)
+
+def convert_values(data, schema):
+    headers = schema['properties'].keys()
+    for header in headers:
+        # Leave empty string as it is
+        if data[header] == '':
+            continue
+
+        # Get data type(s) of current column
+        type = schema['properties'][header].get('type', None)
+        if type is None:
+            types = [d['type'] for d in schema['properties'][header].get('anyOf', [])]
+        else: 
+            types = [type]
+
+        # Try type convertion
+        try:
+            if 'number' in types:
+                data[header] = float(data[header])
+            elif 'integer' in types:
+                data[header] = int(data[header])
+        except Exception as e:
+            # Failed to convert to the correct data type, ignore exception 
+            # here and let jsonschema.validate() raise a ValidationError
+            print(e)
+
+    return data
+
+def validate_csv(filename, input_type=None, var_name=None, valid_var_names=[]):
+    print("Validating: " + filename)
+    error_messages = []
+    getcontext().prec = 5
+
+    # Template 01
+    if input_type is None or input_type == 'var_name_type':
+        schema = getattr(schemas, 'var_name_type_schema')
+        field = 'Variable names and types file'
+        with open(filename, newline='') as file:
+            headers = next(file).strip().split(',')
+            try:
+                validate_headers(headers, schema['required'])
+            except FileValidationError as e:
+                raise FileValidationError({field: e.messages})
+            dict_reader = csv.DictReader(file, fieldnames=headers, delimiter=',')
+            for i, row in enumerate(dict_reader):
+                try:
+                    validate_data(row, schema, i+2)
+                except FileValidationError as e:
+                    error_messages.append(e.message)
+            if error_messages:
+                raise FileValidationError({field: error_messages})
+            return
+
+    # Get (first) schema
+    schema = deepcopy(getattr(schemas, input_type + '_schema'))
+
+    # Add variable name to schema for templates 02 and 03
+    if var_name is not None:
+        schema['properties'][var_name] = {'type': 'integer'}
+        schema['required'][schema['required'].index('variable_placeholder')] = var_name
+        field = var_name + ' file'
+
+    with open(filename, newline='') as file:
+        row1 = next(file).strip().split(',')
+
+        # General validation
+        if len(row1) < 2:
+            raise FileValidationError({field: "Not enough values in row 1 (Require 2)"})
+        if row1[0] != 'Input Type':
+            raise FileValidationError({field: "'Input Type' was expected at row 1 column 1"})
+        if row1[1] != input_type:
+            raise FileValidationError({field: f"Input Type '{input_type}' was expected at row 1 column 2"})
+
+        # File type specific validation
+
+        # TODO: Preprocessing for templates 04, 07, 08, 09, 10, 11, 12, 13, 14, 15
+
+        # if input_type == 'biv_cat':
+        #     row2 = next(file).strip().split(',')
+        #     if row2[1] not in valid_var_names:
+        #         print("Row 2: invalid variable name")
+        #         return
+
+        # TODO: Templates 14, 15 might require two schemas
+
+        # Preprocessing
+        if input_type == 'cont_var':
+            filtered_rows = itertools.takewhile(lambda line: line.strip().split(',')[0] != 'Max', file)
+        else:
+            filtered_rows = file
+
+        # Variables used for column validation
+        sum = 0
+        unique_values = []
+
+        # Main validation section
+        headers = next(filtered_rows).strip().split(',')
+        try:
+            validate_headers(headers, schema['required'])
+        except FileValidationError as e:
+            raise FileValidationError({field: e.messages})
+        dict_reader = csv.DictReader(filtered_rows, fieldnames=headers, delimiter=',')
+        for i, row in enumerate(dict_reader):
+            row = convert_values(row, schema)
+            try:
+                validate_data(row, schema, i+3)
+                # Column validation if the row validation didn't throw an error
+                if input_type == 'univ_tab' or input_type == 'cont_var':
+                    sum += Decimal(row['Proportion'])
+                    unique_values.append(row[var_name])
+            except FileValidationError as e:
+                error_messages.append(e.message)
+
+        # Column validation
+        if (input_type == 'univ_tab' or input_type == 'cont_var') and len(unique_values) != len(set(unique_values)):
+            error_messages.append(f"The values in column '{var_name}' must be unique")
+        if input_type == 'univ_tab' and sum != 1:
+            error_messages.append(f"The values in column 'Proportions' must add up to 1 (got {sum})")
+        elif input_type == 'cont_var' and sum >= 1:
+            error_messages.append(f"The values in column 'Proportions' must add up to less than 1 (got {sum})")
+
+        if error_messages:
+            raise FileValidationError({field: error_messages})
+
+        # Remaining data validation for certain input types
+        if input_type == 'cont_var':
+            schema = getattr(schemas, input_type + '_schema_2')
+            file.seek(0)
+            filtered_rows = itertools.dropwhile(lambda line: line.strip().split(',')[0] != 'Max', file)
+            data = {}
+            headers = []
+            for row in filtered_rows:
+                row = row.strip().split(',')
+                data[row[0]] = row[1]
+                headers.append(row[0])
+
+            try:
+                validate_headers(headers, schema['required'])
+            except FileValidationError as e:
+                raise FileValidationError({field: e.messages})
+
+            # Get multiple errors
+            data = convert_values(data, schema)
+            validator = Draft7Validator(schema)
+            errors = validator.iter_errors(data)
+            for error in errors:
+                error_messages.append(get_error_message(error))
+            if error_messages:
+                raise FileValidationError({field: error_messages})
+
+            if data['Max'] <= data ['Min']:
+                raise FileValidationError({field: "Value of 'Max' must be greater than the value of 'Min'"})

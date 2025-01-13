@@ -1,10 +1,10 @@
 Variable_name,Type
-AGE,Integer
+AGE,Int
 AREAP,Categorical
-CARS,Categorical
-HEIGHT,Continuous
-ETHGROUP,Categorical
-LTILL,Categorical
-PAY,Continuous
-SEX,Categorical
+CARS,Cat
+HEIGHT,Cont
+ETHGROUP,Categorical,X
+LTILL,Categorical,X,Y,Z
+,Continuous
+SEX,
 TENURE

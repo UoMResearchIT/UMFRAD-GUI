@@ -1,4 +1,4 @@
-name,type
+Variable_name,type,Header3
 AGE,Integer
 AREAP,Categorical
 CARS,Categorical

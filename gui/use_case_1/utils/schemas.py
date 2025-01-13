@@ -1,0 +1,97 @@
+# SPDX-FileCopyrightText: 2024 University of Manchester
+#
+# SPDX-License-Identifier: apache-2.0
+
+"""
+This module contains schemas that are used with the `jsonschema` library for validating CSV files in the application.
+
+Usage:
+- Import this module
+- Import `deepcopy` from `copy` library
+- schema = deepcopy(schemas.<schema_name>) or schema = deepcopy(getattr(schemas, '<schema_name>') 
+
+Guidelines:
+- The schemas in this module should not be modified directly in the code to prevent unintended behaviours
+- The schemas (dictionaries) should be deep copied before any modification can be made
+"""
+
+var_name_type_schema = {
+    'type': 'object',
+    'properties': {
+        'Variable_name': {
+            'type': 'string',
+            'minLength': 1
+        },
+        'Type': {
+            'type': 'string',
+            'enum': ['Integer', 'Categorical', 'Continuous']
+        }
+    },
+    'required': ['Variable_name', 'Type'],
+    'additionalProperties': False
+}
+
+# This schema is modified before use in the `validators.validate_csv()` function
+# The 'variable_placeholder' in univ_tab_schema['required'] is replaced with a 
+# variable name provided in the 'variable names and types' file and the same variable 
+# name is added into 'properties' as a key with the value {'type': 'integer'}}
+univ_tab_schema = {
+    'type': 'object',
+    'properties': {
+        'Proportion': {'type': 'number'},
+        'Missing': {
+            'type': 'string',
+            'enum': ['X', '']
+        }
+    },
+    'required': ['variable_placeholder', 'Proportion', 'Missing'],
+    'additionalProperties': False
+}
+
+# This schema is modified before use in the `validators.validate_csv()` function
+# The 'variable_placeholder' in cont_var_schema['required'] is replaced with a 
+# variable name provided in the 'variable names and types' file and the same variable 
+# name is added into 'properties' as a key with the value {'type': 'integer'}
+cont_var_schema = {
+    'type': 'object',
+    'properties': {
+        'Proportion': {'type': 'number'},
+        'Missing': {'const': 'X'}
+    },
+    'required': ['variable_placeholder', 'Proportion', 'Missing'],
+    'additionalProperties': False
+}
+
+cont_var_schema_2 = {
+    'type': 'object',
+    'properties': {
+        'Max': {'type': 'number'},
+        'Min': {'type': 'number'},
+        'Mean': {
+            'anyOf': [
+                {'type': 'number'},
+                {'type': 'string', 'enum': ['']}
+            ]
+        },
+        'Standard deviation': {
+            'anyOf': [
+                {'type': 'number'},
+                {'type': 'string', 'enum': ['']}
+            ]
+        },
+        'Skew': {
+            'anyOf': [
+                {'type': 'number'},
+                {'type': 'string', 'enum': ['']}
+            ]
+        },
+        'Distribution': {
+            'type': 'string',
+            'enum': ['Normal', 'Poison', '']
+        }
+    },
+    'required': ['Max', 'Min', 'Mean', 'Standard deviation', 'Skew', 'Distribution'],
+    'additionalProperties': False
+}
+
+# biv_cat_schema = 
