@@ -173,7 +173,9 @@ class MainWidget(QMainWindow):
         # Analytical outputs
         outputs = []
         for file in self._analytical_outputs_files:
-            if file.type == FileModel.Type.BI_CAT_INT:
+            if file.type == FileModel.Type.UNI_CAT_INT:
+                outputs.append(datin.prepare_univ_prop(file.path))
+            elif file.type == FileModel.Type.BI_CAT_INT:
                 outputs.append(datin.prepare_biv_crosstab(file.path))
             elif file.type == FileModel.Type.COND_MEANS:
                 outputs.append(datin.prepare_univ_means(file.path))
@@ -217,7 +219,8 @@ class MainWidget(QMainWindow):
         generations = self.generations.value()
         population_size = self.population_size.value()
         initial_pop_dn = self.initial_pop_dn.currentText().lower()
-        mut_rate = self.mut_rate.value() if not self.adaptive_mut_chk.isChecked() else None
+        adaptive_mut = self.adaptive_mut_chk.isChecked()
+        mut_rate = self.mut_rate.value() if not adaptive_mut else 0.01
         mut_dist = self.mut_dist_cmb.currentText().lower()
         mut_vars = self.mut_vars.currentData() if self.mut_vars.currentData() else None
         crossover = self.use_crossover_chk.isChecked()
@@ -267,6 +270,11 @@ class MainWidget(QMainWindow):
         # Run EA
 
         for i in range(generations):
+            if adaptive_mut and ((i%50==0) & (i!=0)):
+                current_fitness = np.mean(scores)
+                mut_rate = 0.01 * current_fitness
+                print(f'mutation rate is {mut_rate} at generation {i}')
+
             pop, scores, *other_scores = ea.GA_parallel(pop=pop, scores_pop=scores, pop_size=population_size, 
                                                         source_distribution=var_dns, source_distribution_dec=var_dns_cont, var_types=var_types, 
                                                         filename=results_filename, filename_div_scores=filename_div_scores, filename_com_scores=filename_com_scores,
@@ -324,14 +332,15 @@ class MainWidget(QMainWindow):
         }
 
         for row in range(self.var_info_table.rowCount()):
-            if self.var_info_table.item(row, 2) is None:
-                error_msg_dict['Variable information'].append(f"{self.var_info_table.item(row, 1).text()} file for variable '{self.var_info_table.item(row, 0).text()}' is required")
-                continue
-
-            filename = self.var_info_table.item(row, 2).text()
             var_type = self.var_info_table.item(row, 1).text()
             var_name = self.var_info_table.item(row, 0).text()
             var_names.append(var_name)
+
+            if self.var_info_table.item(row, 2) is None:
+                error_msg_dict['Variable information'].append(f"{var_type} file for variable '{var_name}' is required")
+                continue
+
+            filename = self.var_info_table.item(row, 2).text()
 
             if filename and var_type in ['Integer', 'Categorical']:
                 file_type = FileModel.Type.UNI_CAT_INT
@@ -401,13 +410,21 @@ class MainWidget(QMainWindow):
             error_location_text.append('the variable information file(s)')
             error_messages.append(e.message)
 
-        # try:
-        #     validators.validate_multiple_files(self._analytical_outputs_files, True, var_names)
-        # except FileValidationError as e:
-        #     print(f"======= Errors =======\n{e}\n===== End Errors =====")
-        #     # WarningMessage(self, "There are invalid data in the analytical output file(s). Click 'Show Details...' to view the error messages.", detailed_text=e.message).exec()
-        #     error_location_text.append('the analytical output file(s)')
-        #     error_messages.append(e.message)
+        # TODO: Remove this loop when validation for templates 04-15 is implemented
+        uni_cat_int_files = []
+        for file in self._analytical_outputs_files:
+            if file.type == FileModel.Type.UNI_CAT_INT:
+                uni_cat_int_files.append(file)
+
+        if uni_cat_int_files and var_names:
+            try:
+                # validators.validate_multiple_files(self._analytical_outputs_files, True, var_names)
+                validators.validate_multiple_files(uni_cat_int_files, True, var_names)
+            except FileValidationError as e:
+                print(f"======= Errors =======\n{e}\n===== End Errors =====")
+                # WarningMessage(self, "There are invalid data in the analytical output file(s). Click 'Show Details...' to view the error messages.", detailed_text=e.message).exec()
+                error_location_text.append('the analytical output file(s)')
+                error_messages.append(e.message)
 
         if error_messages:
             if len(error_location_text) == 1:
@@ -516,7 +533,7 @@ class MainWidget(QMainWindow):
             self.outputs_layout.itemAt(0).widget().delete_btn.show()
 
         # Get analytical outputs file types
-        file_types = [t for t in FileModel.Type][3:]
+        file_types = [t for t in FileModel.Type if t != FileModel.Type.UNI_CONT][1:]
 
         # Add new output widget to layout
         output = AnalyticalOutputRowWidget(outputs_num + 1, self.uni_weight_chk.isChecked(), file_types)
