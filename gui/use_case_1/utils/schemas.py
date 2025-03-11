@@ -87,7 +87,7 @@ cont_var_schema_2 = {
         },
         'Distribution': {
             'type': 'string',
-            'enum': ['Normal', 'Poison', '']
+            'enum': ['Normal', 'Poisson', '']
         }
     },
     'required': ['Max', 'Min', 'Mean', 'Standard deviation', 'Skew', 'Distribution'],
