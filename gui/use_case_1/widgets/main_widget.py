@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2024 University of Manchester
+# SPDX-FileCopyrightText: 2024 - 2025 University of Manchester
 #
 # SPDX-License-Identifier: apache-2.0
 
@@ -196,8 +196,8 @@ class MainWidget(QMainWindow):
             # TODO: Uncomment the following when the methods are in the UMFRAD repo
             # elif file.type == FileModel.Type.CORRELATION_MATRIX:
             #     outputs.append(datin.(file.path))
-            # elif file.type == FileModel.Type.PCA:
-            #     outputs.append(datin.(file.path))
+            elif file.type == FileModel.Type.PCA:
+                outputs.append(datin.prepare_pca(file.path))
             # elif file.type == FileModel.Type.K_MEANS_CLUSTER_ANALYSIS:
             #     outputs.append(datin.(file.path))
 
