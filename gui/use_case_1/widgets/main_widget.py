@@ -195,7 +195,7 @@ class MainWidget(QMainWindow):
                 outputs.append(datin.prepare_regcat(file.path, 'linear', categorical_vars))
             # TODO: Uncomment the following when the methods are in the UMFRAD repo
             elif file.type == FileModel.Type.CORRELATION_MATRIX:
-                 outputs.append(datin.prepare_correlation(file.path))
+                outputs.append(datin.prepare_correlation(file.path))
             elif file.type == FileModel.Type.PCA:
                 outputs.append(datin.prepare_pca(file.path))
             # elif file.type == FileModel.Type.K_MEANS_CLUSTER_ANALYSIS:
