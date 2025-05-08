@@ -198,8 +198,8 @@ class MainWidget(QMainWindow):
                 outputs.append(datin.prepare_correlation(file.path))
             elif file.type == FileModel.Type.PCA:
                 outputs.append(datin.prepare_pca(file.path))
-            # elif file.type == FileModel.Type.K_MEANS_CLUSTER_ANALYSIS:
-            #     outputs.append(datin.(file.path))
+            elif file.type == FileModel.Type.K_MEANS_CLUSTER_ANALYSIS:
+                 outputs.append(datin.prepare_kmeans(file.path))
 
         if self.uni_weight_chk.isChecked():
             output_weights = None # Equal weights
