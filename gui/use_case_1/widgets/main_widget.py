@@ -226,7 +226,7 @@ class MainWidget(QMainWindow):
         crossover = self.use_crossover_chk.isChecked()
         cross_rate = self.cross_rate.value() if crossover else 0
         cross_prob = self.cross_prob.value() if crossover else None
-        error_type = 'mse' if self.error_type_cmb.currentText() == 'Mean Squared Error (MSE)' else 'mae'
+        #error_type = 'mse' if self.error_type_cmb.currentText() == 'Mean Squared Error (MSE)' else 'mae'
         error_power = self.error_power.value()
         next_gen = 'best' if self.next_gen_cmb.currentText() == 'Elite' else 'children'
         random_sd = self.random_seed.value()
@@ -251,7 +251,7 @@ class MainWidget(QMainWindow):
 
         # initialise population, store the scores in initial file
         pop, scores, *other_scores = ea.setup_initial_pop(var_dns, population_size, initial_pop_dn=initial_pop_dn, rand_seed=random_sd,
-                                                          filename=results_filename, outputs=outputs, errortype=error_type, error_power=error_power, initial_run=True,
+                                                          filename=results_filename, outputs=outputs, error_power=error_power, initial_run=True,
                                                           le=le,scaler=scaler, source_distribution_dec=var_dns_cont, diversity_meas=diversity_meas,
                                                           weights=weights, output_weights=output_weights, joblib_num_cores=job_num_cores, 
                                                           joblib_max_nbytes=job_max_nbytes, verbose=verbose)
@@ -278,7 +278,7 @@ class MainWidget(QMainWindow):
             pop, scores, *other_scores = ea.GA_parallel(pop=pop, scores_pop=scores, pop_size=population_size, 
                                                         source_distribution=var_dns, source_distribution_dec=var_dns_cont, var_types=var_types, 
                                                         filename=results_filename, filename_div_scores=filename_div_scores, filename_com_scores=filename_com_scores,
-                                                        outputs=outputs, le=le, scaler=scaler, errortype=error_type, error_power=error_power,
+                                                        outputs=outputs, le=le, scaler=scaler, error_power=error_power,
                                                         joblib_num_cores=job_num_cores, joblib_max_nbytes=job_max_nbytes, 
                                                         cross_rate=cross_rate, cross_prob=cross_prob, mut_rate=mut_rate, mut_dist=mut_dist, mutation_vars=mut_vars,
                                                         next_gen=next_gen, weights=weights, output_weights=output_weights, verbose=verbose, diversity_meas=diversity_meas, com_scores=div_scores)
@@ -589,7 +589,7 @@ class MainWidget(QMainWindow):
             self.use_crossover_chk.setCheckState(Qt.CheckState.Unchecked)
             self.cross_rate.setValue(0.8)
             self.cross_prob.setValue(0.1)
-            self.error_type_cmb.setCurrentText("Mean Squared Error (MSE)")
+            #self.error_type_cmb.setCurrentText("Mean Squared Error (MSE)")
             self.error_power.setValue(2)
             self.next_gen_cmb.setCurrentText("Elite")
             self.random_seed.setValue(random.randint(0, 1000))
