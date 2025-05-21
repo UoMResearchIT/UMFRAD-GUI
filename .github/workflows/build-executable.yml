@@ -23,6 +23,9 @@ jobs:
       # - name: Update submodules
       #   run: git submodule update
 
+      - name: Check UMFRAD submodule
+        run: ls UMFRAD
+
       - name: Set up Python
         uses: actions/setup-python@v4
         with:
@@ -34,10 +37,10 @@ jobs:
       #     python3 -m pip install -U nuitka
       #     python3 -m pip install -r requirements.core.txt
       
-      - name: List UMFRAD
+      - name: Mock build
         run: |
           mkdir main.dist
-          ls UMFRAD
+          New-Item main.dist\test.py
 
       # - name: Build with Nuitka
       #   run: |
