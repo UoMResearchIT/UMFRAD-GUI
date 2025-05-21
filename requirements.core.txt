@@ -4,12 +4,13 @@
 
 ipykernel
 numpy==1.26
-pandas==2.0
+pandas==2.2
 joblib
 scikit-learn
 statsmodels
 nbstripout
 nbmake
 wquantiles
+factor_analyzer
 pyqt6-tools
 qtawesome
