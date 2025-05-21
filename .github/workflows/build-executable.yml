@@ -10,9 +10,9 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@v4
-        # with:
-        #   token: ${{ secrets.PAT }}
-        #   submodules: recursive
+        with:
+          token: ${{ secrets.PAT }}
+          submodules: recursive
 
       # - uses: webfactory/ssh-agent@v0.9.1
       #   with:
@@ -31,27 +31,27 @@ jobs:
         with:
           python-version: '3.11'
 
-      # - name: Install dependencies
-      #   run: |
-      #     python3 -m pip install --upgrade pip
-      #     python3 -m pip install -U nuitka
-      #     python3 -m pip install -r requirements.core.txt
+      - name: Install dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install -U nuitka
+          python3 -m pip install -r requirements.core.txt
       
       - name: Mock build
         run: |
           mkdir main.dist
           New-Item main.dist\test.py
 
-      # - name: Build with Nuitka
-      #   run: |
-      #     python -m nuitka main.py \
-      #            --msvc=latest \
-      #            --standalone \
-      #            --include-data-files=./gui/use_case_1/widgets/*.ui=gui/use_case_1/widgets/main_widget.ui \
-      #            --include-data-dir=./data=data \
-      #            --noinclude-pytest-mode=nofollow \
-      #            --plugin-enable=pyqt6 \
-      #            --include-qt-plugins=all
+      - name: Build with Nuitka
+        run: |
+          python -m nuitka main.py \
+                 --msvc=latest \
+                 --standalone \
+                 --include-data-files=./gui/use_case_1/widgets/*.ui=gui/use_case_1/widgets/main_widget.ui \
+                 --include-data-dir=./data=data \
+                 --noinclude-pytest-mode=nofollow \
+                 --plugin-enable=pyqt6 \
+                 --include-qt-plugins=all
 
       - name: Create installer with Inno Setup
         run: |
