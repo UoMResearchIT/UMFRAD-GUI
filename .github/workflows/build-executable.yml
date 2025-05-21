@@ -13,49 +13,45 @@ jobs:
         with:
           token: ${{ secrets.PAT }}
           submodules: recursive
-        
-      - name: Check find and replace
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install -U nuitka
+          python3 -m pip install -r requirements.core.txt
+
+      - name: Build with Nuitka
         run: |
           (Get-Content $env:BASE_PATH\EA_functions.py).Replace("$env:FIND", "$env:REPLACE") | Set-Content $env:BASE_PATH\EA_functions.py
           (Get-Content $env:BASE_PATH\EA_data_input.py).Replace("$env:FIND", "$env:REPLACE") | Set-Content $env:BASE_PATH\EA_data_input.py
-          cat $env:BASE_PATH\EA_functions.py
+          echo "Yes" | python -m nuitka main.py `
+                 --msvc=latest `
+                 --standalone `
+                 --include-data-files=./gui/use_case_1/widgets/*.ui=gui/use_case_1/widgets/main_widget.ui `
+                 --include-data-dir=./data=data `
+                 --noinclude-pytest-mode=nofollow `
+                 --plugin-enable=pyqt6 `
+                 --include-qt-plugins=all
         env:
           BASE_PATH: "UMFRAD\\code"
           FIND: "import EA_utility_risk_functions"
           REPLACE: "from . import EA_utility_risk_functions"
 
-      # - name: Set up Python
-      #   uses: actions/setup-python@v4
-      #   with:
-      #     python-version: '3.11'
+      - name: Create installer with Inno Setup
+        run: |
+          (Get-Content innosetupscript.iss).Replace('<app_id>', "$env:APP_ID") | Set-Content innosetupscript.iss
+          (Get-Content innosetupscript.iss).Replace('<repo>', "$env:GITHUB_WORKSPACE") | Set-Content innosetupscript.iss
+          iscc innosetupscript.iss
+        env:
+          APP_ID: ${{ secrets.APP_ID }}
 
-      # - name: Install dependencies
-      #   run: |
-      #     python3 -m pip install --upgrade pip
-      #     python3 -m pip install -U nuitka
-      #     python3 -m pip install -r requirements.core.txt
-
-      # - name: Build with Nuitka
-      #   run: |
-      #     python -m nuitka main.py `
-      #            --msvc=latest `
-      #            --standalone `
-      #            --include-data-files=./gui/use_case_1/widgets/*.ui=gui/use_case_1/widgets/main_widget.ui `
-      #            --include-data-dir=./data=data `
-      #            --noinclude-pytest-mode=nofollow `
-      #            --plugin-enable=pyqt6 `
-      #            --include-qt-plugins=all
-
-      # - name: Create installer with Inno Setup
-      #   run: |
-      #     (Get-Content innosetupscript.iss).Replace('<app_id>', "$env:APP_ID") | Set-Content innosetupscript.iss
-      #     (Get-Content innosetupscript.iss).Replace('<repo>', "$env:GITHUB_WORKSPACE") | Set-Content innosetupscript.iss
-      #     iscc innosetupscript.iss
-      #   env:
-      #     APP_ID: ${{ secrets.APP_ID }}
-
-      # - name: Upload artifact
-      #   uses: actions/upload-artifact@v4
-      #   with:
-      #     name: EDASIDAGUISetup
-      #     path: Output/EDASIDAGUISetup.exe
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EDASIDAGUISetup
+          path: Output/EDASIDAGUISetup.exe
