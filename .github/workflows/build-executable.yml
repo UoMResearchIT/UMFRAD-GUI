@@ -61,11 +61,8 @@ jobs:
         env:
           APP_ID: ${{ secrets.APP_ID }}
 
-      - name: List 
-        run: ls
-
-      # - name: Upload artifact
-      #   uses: actions/upload-artifact@v4
-      #   with:
-      #     name: EDASIDAGUISetup.exe
-      #     path: EDASIDAGUISetup.exe
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EDASIDAGUISetup
+          path: Output/EDASIDAGUISetup.exe
