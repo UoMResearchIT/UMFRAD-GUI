@@ -10,6 +10,18 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@v4
+        # with:
+        #   token: ${{ secrets.PAT }}
+        #   submodules: recursive
+
+      # - uses: webfactory/ssh-agent@v0.9.1
+      #   with:
+      #     ssh-private-key: |
+      #       ${{ secrets.REPO_KEY }}
+      #       ${{ secrets.SUBMODULE_KEY }}
+
+      # - name: Update submodules
+      #   run: git submodule update
 
       - name: Set up Python
         uses: actions/setup-python@v4
