@@ -20,7 +20,7 @@ jobs:
           (Get-Content $env:BASE_PATH\EA_data_input.py).Replace("$env:FIND", "$env:REPLACE") | Set-Content $env:BASE_PATH\EA_data_input.py
           cat $env:BASE_PATH\EA_functions.py
         env:
-          BASE_PATH: "UMFRAD\code"
+          BASE_PATH: "UMFRAD\\code"
           FIND: "import EA_utility_risk_functions"
           REPLACE: "from . import EA_utility_risk_functions"
 
