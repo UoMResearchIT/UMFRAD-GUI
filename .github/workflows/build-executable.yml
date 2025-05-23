@@ -55,6 +55,7 @@ jobs:
         with:
           name: EDASIDAGUI
           path: main.dist
+          include-hidden-files: true
 
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
