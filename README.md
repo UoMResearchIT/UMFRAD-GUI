@@ -16,7 +16,7 @@ A Command Line Interface (CLI)
 
 On windows, download and install Git from https://git-scm.com/downloads/win.
 
-## GUI Setup
+## GUI Development Setup
 
 ### 1. Clone the repo
 
@@ -125,6 +125,30 @@ To pull changes from a branch (e.g. `development`) in the submodule's remote rep
 OR
 
 `git submodule foreach git pull origin <branch>`
+
+## Application Packaging Instructions
+
+### 1. Create a Personal Access Token (PAT)
+
+On GitHub, navigate to Settings → Developer settings → Personal access tokens → Tokens (classic). Click the "Generate new token" dropdown and select "Generate new token (classic)". 
+
+Enter a descriptive name in the "Note" field (e.g. UMFRAD), set a short expiration date and select "repo" scope. Click the "Generate token" button and copy the new token to your clipboard.
+
+GitHub Docs: [Creating a personal access token (classic)](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-personal-access-token-classic)
+
+### 2. Add PAT to action secrets
+
+From the GitHub [repository](https://github.com/UoMResearchIT/UMFRAD-GUI), navigate to Settings → Security → Secrets and variables → Actions. Note that you have to be a repository admin to do this.
+
+Click the "New repository secret" button to add a new secret. Enter `PAT` in the "Name" field and paste your PAT in the "Secret" field.
+
+### 3. Run the `build-executable` action
+
+From the GitHub repository, navigate to Actions → build-executable. Click the "Run workflow" dropdown, select a branch to use the workflow from, and click the "Run workflow" button to start the workflow run.
+
+### 4. Cleanup
+
+Remove your PAT from action secrets and delete the PAT.
 
 # Enhancing Data Accessibility and Security through Innovative Data Synthesis (EDASIDA)
 
