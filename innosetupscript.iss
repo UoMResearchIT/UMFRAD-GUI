@@ -2,7 +2,7 @@
 #define MyAppVersion "0.1"
 #define MyAppPublisher "<publisher>"
 #define MyAppURL "<website>"
-#define MyAppExeName "EDASIDAGUI.exe"
+#define MyAppExeName "main.exe"
 
 [Setup]
 Uninstallable=yes
@@ -40,7 +40,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "<repo>\main.dist\*"; DestDir: "{app}\EDASIDA"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "<repo>\main.dist\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; NOTE: Don't use "Flags: ignoreversion" on any shared system files
 
 [Icons]
@@ -51,5 +51,5 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
 
 [InstallDelete]
-Type: filesandordirs; Name: "{app}\EDASIDA"
+Type: filesandordirs; Name: "{app}"
 
