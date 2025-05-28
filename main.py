@@ -7,7 +7,7 @@ import sys
 # # Sub directories
 # sys.path.append('widgets')
 
-from PyQt6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication
 from gui.use_case_1.widgets.main_widget import MainWidget
 # from gui.use_case_2.widgets.main_widget import MainWidget
 

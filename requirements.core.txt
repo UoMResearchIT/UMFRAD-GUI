@@ -12,5 +12,5 @@ nbstripout
 nbmake
 wquantiles
 factor_analyzer
-pyqt6-tools
+pyside6
 qtawesome

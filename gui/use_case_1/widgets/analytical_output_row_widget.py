@@ -4,8 +4,8 @@
 
 import qtawesome as qta
 
-from PyQt6.QtCore import pyqtSlot
-from PyQt6.QtWidgets import QWidget, QLabel, QComboBox, QDoubleSpinBox, QLineEdit, QPushButton, QToolButton, QSizePolicy, QHBoxLayout, QFileDialog
+from PySide6.QtCore import Slot
+from PySide6.QtWidgets import QWidget, QLabel, QComboBox, QDoubleSpinBox, QLineEdit, QPushButton, QToolButton, QSizePolicy, QHBoxLayout, QFileDialog
 
 
 class AnalyticalOutputRowWidget(QWidget):
@@ -70,13 +70,13 @@ class AnalyticalOutputRowWidget(QWidget):
         self.setLayout(hbox)
         self.layout().setContentsMargins(0,0,0,0)
 
-    @pyqtSlot()
+    @Slot()
     def clear_actions(self):
         # Remove validation status action icon
         if self.filename_field.actions():
             self.filename_field.removeAction(self.filename_field.actions()[0])
 
-    @pyqtSlot()
+    @Slot()
     def load_file(self):
         filename = QFileDialog.getOpenFileName(self, "Open File", "", "CSV Files (*.csv)")
         if not filename[0]:
@@ -90,6 +90,6 @@ class AnalyticalOutputRowWidget(QWidget):
         else:
             self.filename_field.addAction(icon, QLineEdit.ActionPosition.TrailingPosition)
 
-    @pyqtSlot()
+    @Slot()
     def delete_row(self):
         self.deleteLater()
