@@ -1,5 +1,10 @@
 name: Package Application and Create Installer
-on: workflow_dispatch
+on: 
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: windows-2022
@@ -46,6 +51,7 @@ jobs:
           iscc innosetupscript.iss
         env:
           APP_ID: ${{ secrets.APP_ID }}
+        if: ${{ github.event_name == 'workflow_dispatch' }}
 
       - name: Upload dist artifact
         uses: actions/upload-artifact@v4
@@ -53,9 +59,17 @@ jobs:
           name: EDASIDAGUI
           path: main.dist
           include-hidden-files: true
+        if: ${{ github.event_name == 'workflow_dispatch' }}
 
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
           name: EDASIDAGUISetup
           path: Output/EDASIDAGUISetup.exe
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+      
+      - name: Upload dist and installer to the release
+        run: |
+          Compress-Archive -Path $env:GITHUB_WORKSPACE\main.dist -DestinationPath $env:GITHUB_WORKSPACE\EDASIDAGUI.zip
+          gh release upload "$env:GITHUB_REF_NAME" EDASIDAGUI.zip
+        if: ${{ github.event_name == 'release' && github.event.action == 'published' }}
