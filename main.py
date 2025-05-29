@@ -7,13 +7,14 @@ import sys
 # # Sub directories
 # sys.path.append('widgets')
 
-from PyQt6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication
 from gui.use_case_1.widgets.main_widget import MainWidget
 # from gui.use_case_2.widgets.main_widget import MainWidget
 
 def main():
     # Instantiate the Qt application
     app = QApplication(sys.argv)
+    app.setStyle('Fusion')
     main_widget = MainWidget()
     main_widget.show()
     sys.exit(app.exec())

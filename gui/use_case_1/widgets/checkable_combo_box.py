@@ -4,9 +4,9 @@
 
 # BaseCheckableComboBox from https://gis.stackexchange.com/questions/350148/qcombobox-multiple-selection-pyqt5
 
-from PyQt6.QtCore import Qt, QEvent, pyqtSlot
-from PyQt6.QtGui import QPalette, QStandardItem, QFontMetrics
-from PyQt6.QtWidgets import QComboBox, QStyledItemDelegate, QApplication
+from PySide6.QtCore import Qt, QEvent, Slot
+from PySide6.QtGui import QPalette, QStandardItem, QFontMetrics
+from PySide6.QtWidgets import QComboBox, QStyledItemDelegate, QApplication
 
 
 class BaseCheckableComboBox(QComboBox):
@@ -132,7 +132,7 @@ class CheckableComboBox(BaseCheckableComboBox):
         super().__init__(*args, **kwargs)
         self.model().rowsInserted.connect(lambda mi, first, l: self.first_row_inserted(first))
 
-    @pyqtSlot()
+    @Slot()
     def first_row_inserted(self, first):
         # If the first row has been inserted, clear lineedit to prevent combobox's default behaviour
         # Only checked items should be displayed in the field  

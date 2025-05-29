@@ -7,7 +7,7 @@ import sys
 import unittest
 import warnings
 
-# from PyQt6.QtWidgets import QApplication
+# from PySide6.QtWidgets import QApplication
 # from ..widgets.main_widget import MainWidget
 from ..models.file import FileModel
 from ..utils import validators

@@ -64,10 +64,9 @@ The packages will be installed in a virtual environment.
 `python -m pip install -r requirements.core.txt` \
 `python -m pip install -r requirements.dev.txt`
 
-Some additional packages may be required for Linux distributions to run the gui. To install the packages, run the following commands: 
+Some additional packages may be required for Linux distributions to run the gui. To install the packages, run the following command: 
 
-`sudo apt install libxkbcommon-x11-0 ffmpeg libsm6 libxext6` \
-`sudo apt install pyqt6-dev-tools`
+`sudo apt install libxkbcommon-x11-0 ffmpeg libsm6 libxext6 libxcb-cursor0`
 
 ##### Windows
 

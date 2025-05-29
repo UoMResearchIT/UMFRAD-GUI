@@ -17,11 +17,11 @@ from sklearn import preprocessing
 from sklearn.preprocessing import StandardScaler
 from jsonschema.exceptions import ValidationError
 
-from PyQt6 import uic
-from PyQt6.QtCore import pyqtSlot, pyqtSignal, Qt, QObject, QTimer, QThread, QSize
-from PyQt6.QtGui import QAction
-from PyQt6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit, QTableWidgetItem, QStyledItemDelegate, QStyleOptionViewItem, QToolButton, QHeaderView, QMessageBox
+from PySide6.QtCore import Slot, Signal, Qt, QObject, QTimer, QThread, QSize
+from PySide6.QtGui import QAction
+from PySide6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit, QTableWidgetItem, QStyledItemDelegate, QStyleOptionViewItem, QToolButton, QHeaderView, QMessageBox
 
+from .main_widget_ui import Ui_MainWindow
 from .dialogs import WarningMessage
 from .analytical_output_row_widget import AnalyticalOutputRowWidget
 from .checkable_combo_box import CheckableComboBox
@@ -36,10 +36,11 @@ import UMFRAD.code.EA_data_input as datin
 import UMFRAD.code.EA_functions as ea
 import UMFRAD.code.EA_utility_risk_functions as urfuncs
 
-class MainWidget(QMainWindow):
+
+class MainWidget(QMainWindow, Ui_MainWindow):
     def __init__(self):
         super().__init__()
-        uic.loadUi('gui/use_case_1/widgets/main_widget.ui', self)
+        self.setupUi(self)
 
         # Main buttons clicked
         # self.run_btn.clicked.connect(self.run_ea)
@@ -102,11 +103,19 @@ class MainWidget(QMainWindow):
     def current_dialog(self):
         return self._current_dialog
 
-    @pyqtSlot()
+    @Slot()
     def run_btn_clicked(self):
+        # Get directory path if the checkbox is ticked
+        results_folder = ''
+        if self.save_results_chk.isChecked():
+            results_folder = QFileDialog.getExistingDirectory(self, "Select Folder")
+            if not results_folder:
+                WarningMessage(self, "Please select a location to save the results.").exec()
+                return
+
         # Initialise thread and worker
         self.thread = QThread()
-        self.worker = EAWorker(self)
+        self.worker = EAWorker(self, results_folder)
         self.worker.moveToThread(self.thread)
 
         # Connect signals
@@ -123,8 +132,8 @@ class MainWidget(QMainWindow):
         self.run_btn.setEnabled(False)
         self.thread.finished.connect(lambda: self.run_btn.setEnabled(True))
 
-    @pyqtSlot()
-    def run_ea(self):
+    @Slot()
+    def run_ea(self, results_folder=''):
         """
         EA wrapper module.
         """
@@ -237,11 +246,7 @@ class MainWidget(QMainWindow):
         filename_com_scores = None
 
         # Save results if the checkbox is ticked
-        if verbose:
-            results_folder = QFileDialog.getExistingDirectory(self, "Select Folder")
-            if not results_folder:
-                WarningMessage(self, "Please select a location to save the results.").exec()
-                return
+        if verbose and results_folder:
             results_filename = os.path.join(results_folder, 'test_mse.csv')
             if diversity_meas:
                 filename_div_scores = os.path.join(results_folder, 'test_div.csv')
@@ -299,7 +304,7 @@ class MainWidget(QMainWindow):
         self.best_df = best_df
         self.best_gen = best_gen
 
-    @pyqtSlot()
+    @Slot()
     def open_save_dialog(self):
         if self.best_df is not None:
             # Save file dialog
@@ -311,7 +316,7 @@ class MainWidget(QMainWindow):
         else:
             WarningMessage(self, "Please generate the output before saving.").exec()
 
-    @pyqtSlot()
+    @Slot()
     def validate_all(self):
         files = []
         var_names = []
@@ -438,20 +443,20 @@ class MainWidget(QMainWindow):
 
         return True
 
-    @pyqtSlot()
+    @Slot()
     def clear_actions(self):
         # Remove validation status action icon
         if self.var_info_filename_field.actions():
             self.var_info_filename_field.removeAction(self.var_info_filename_field.actions()[0])
 
-    @pyqtSlot()
+    @Slot()
     def load_var_info_file(self):
         filename = QFileDialog.getOpenFileName(self, "Open File", "", "CSV Files (*.csv)")
         if not filename[0]:
             return
         self.var_info_filename_field.setText(filename[0])
 
-    @pyqtSlot()
+    @Slot()
     def Initialise_var_info_file_model(self):
         filename = self.var_info_filename_field.text()
         if not filename:
@@ -468,7 +473,7 @@ class MainWidget(QMainWindow):
             self.var_info_filename_field.addAction(self._var_info_file.icon_object, QLineEdit.ActionPosition.TrailingPosition)
         # action.triggered.connect() # Could be used to implement pop up info
 
-    @pyqtSlot()
+    @Slot()
     def update_var_info_table(self):
         filename = self.var_info_filename_field.text()
         table = self.var_info_table
@@ -507,7 +512,7 @@ class MainWidget(QMainWindow):
             h += table.rowHeight(i)
         table.setMinimumSize(QSize(0, h))
 
-    @pyqtSlot()
+    @Slot()
     def update_mut_vars(self):
         vars = []
         for row in range(self.var_info_table.rowCount()):
@@ -515,7 +520,7 @@ class MainWidget(QMainWindow):
         self.mut_vars.clear()
         self.mut_vars.addItems(vars)
 
-    @pyqtSlot()
+    @Slot()
     def browse_and_set_cell_path(self, row):
         filename = QFileDialog.getOpenFileName(self, "Open File", "", "CSV Files (*.csv)")
         if not filename[0]:
@@ -524,7 +529,7 @@ class MainWidget(QMainWindow):
         icon = FileModel.get_icon(FileModel.ValidationStatus.PENDING)
         self.var_info_table.setItem(row, 2, QTableWidgetItem(icon, filename[0]))
 
-    @pyqtSlot()
+    @Slot()
     def add_output(self):
         outputs_num = self.outputs_layout.count()
 
@@ -540,7 +545,7 @@ class MainWidget(QMainWindow):
         output.destroyed.connect(self.output_destroyed)
         self.outputs_layout.addWidget(output)
 
-    @pyqtSlot()
+    @Slot()
     def output_destroyed(self):
         outputs_num = self.outputs_layout.count()
         widgets = [self.outputs_layout.itemAt(i).widget() for i in range(outputs_num)]
@@ -562,7 +567,7 @@ class MainWidget(QMainWindow):
                 widget.output_label.setText('Output ' + str(index))
                 index += 1
 
-    @pyqtSlot()
+    @Slot()
     def output_weight_check_changed(self):
         outputs_num = self.outputs_layout.count()
         checked = self.uni_weight_chk.isChecked()
@@ -573,7 +578,7 @@ class MainWidget(QMainWindow):
             widget.weight_label.setVisible(not checked)
             widget.weight_spinbox.setVisible(not checked)
 
-    @pyqtSlot()
+    @Slot()
     def reset_settings(self):
         # Restore default settings after confirmation from user
         msg = "Restore default settings and generate a new random seed?"
@@ -596,12 +601,12 @@ class MainWidget(QMainWindow):
             self.diversity_measure_chk.setCheckState(Qt.CheckState.Unchecked)
             self.save_results_chk.setCheckState(Qt.CheckState.Unchecked)
 
-    @pyqtSlot()
+    @Slot()
     def adaptive_mutation_check_changed(self):
         # Disable mutation rate input field when adaptive mutation is checked
         self.mut_rate.setEnabled(not self.adaptive_mut_chk.isChecked())
 
-    @pyqtSlot()
+    @Slot()
     def crossover_check_changed(self):
         # Show crossover rate and probability when use crossover is checked
         is_visible = self.use_crossover_chk.isChecked()
@@ -621,16 +626,17 @@ class RightIconItemDelegate(QStyledItemDelegate):
 
 
 class EAWorker(QObject):
-    finished = pyqtSignal()
-    progress = pyqtSignal(int)
+    finished = Signal()
+    progress = Signal(int)
 
-    def __init__(self, parent):
+    def __init__(self, parent, results_folder):
         super().__init__()
         self.parent = parent
+        self.results_folder = results_folder
 
     def run(self):
         try:
-            self.parent.run_ea()
+            self.parent.run_ea(self.results_folder)
         except Exception as e:
             print("======= Error =======")
             print(e)
