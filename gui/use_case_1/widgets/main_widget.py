@@ -104,9 +104,17 @@ class MainWidget(QMainWindow):
 
     @pyqtSlot()
     def run_btn_clicked(self):
+        # Get directory path if the checkbox is ticked
+        results_folder = ''
+        if self.save_results_chk.isChecked():
+            results_folder = QFileDialog.getExistingDirectory(self, "Select Folder")
+            if not results_folder:
+                WarningMessage(self, "Please select a location to save the results.").exec()
+                return
+
         # Initialise thread and worker
         self.thread = QThread()
-        self.worker = EAWorker(self)
+        self.worker = EAWorker(self, results_folder)
         self.worker.moveToThread(self.thread)
 
         # Connect signals
@@ -124,7 +132,7 @@ class MainWidget(QMainWindow):
         self.thread.finished.connect(lambda: self.run_btn.setEnabled(True))
 
     @pyqtSlot()
-    def run_ea(self):
+    def run_ea(self, results_folder=''):
         """
         EA wrapper module.
         """
@@ -237,11 +245,7 @@ class MainWidget(QMainWindow):
         filename_com_scores = None
 
         # Save results if the checkbox is ticked
-        if verbose:
-            results_folder = QFileDialog.getExistingDirectory(self, "Select Folder")
-            if not results_folder:
-                WarningMessage(self, "Please select a location to save the results.").exec()
-                return
+        if verbose and results_folder:
             results_filename = os.path.join(results_folder, 'test_mse.csv')
             if diversity_meas:
                 filename_div_scores = os.path.join(results_folder, 'test_div.csv')
@@ -624,13 +628,14 @@ class EAWorker(QObject):
     finished = pyqtSignal()
     progress = pyqtSignal(int)
 
-    def __init__(self, parent):
+    def __init__(self, parent, results_folder):
         super().__init__()
         self.parent = parent
+        self.results_folder = results_folder
 
     def run(self):
         try:
-            self.parent.run_ea()
+            self.parent.run_ea(self.results_folder)
         except Exception as e:
             print("======= Error =======")
             print(e)
