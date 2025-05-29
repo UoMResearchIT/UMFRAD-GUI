@@ -75,4 +75,6 @@ jobs:
         run: |
           Compress-Archive -Path $env:GITHUB_WORKSPACE\main.dist -DestinationPath $env:GITHUB_WORKSPACE\EDASIDAGUI.zip
           gh release upload "$env:GITHUB_REF_NAME" EDASIDAGUI.zip
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         if: ${{ github.event_name == 'release' && github.event.action == 'published' }}
