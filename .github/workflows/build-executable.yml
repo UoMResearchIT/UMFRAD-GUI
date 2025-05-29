@@ -21,11 +21,11 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install dependencies
-        run: |
-          python3 -m pip install --upgrade pip
-          python3 -m pip install -U nuitka
-          python3 -m pip install -r requirements.core.txt
+      # - name: Install dependencies
+      #   run: |
+      #     python3 -m pip install --upgrade pip
+      #     python3 -m pip install -U nuitka
+      #     python3 -m pip install -r requirements.core.txt
 
       # - name: Build with Nuitka
       #   run: |
@@ -45,7 +45,9 @@ jobs:
       #     REPLACE: "from . import EA_utility_risk_functions"
 
       - name: Test release upload without build
-        run: mkdir main.dist
+        run: |
+          mkdir main.dist
+          New-Item main.dist\test.py
 
       - name: Create installer with Inno Setup
         run: |
@@ -74,6 +76,7 @@ jobs:
       - name: Upload dist and installer to the release
         run: |
           Compress-Archive -Path $env:GITHUB_WORKSPACE\main.dist -DestinationPath $env:GITHUB_WORKSPACE\EDASIDAGUI.zip
+          ls
           gh release upload "$env:GITHUB_REF_NAME" EDASIDAGUI.zip
         env:
           GITHUB_TOKEN: ${{ github.token }}
