@@ -14,6 +14,7 @@ from gui.use_case_1.widgets.main_widget import MainWidget
 def main():
     # Instantiate the Qt application
     app = QApplication(sys.argv)
+    app.setStyle('Fusion')
     main_widget = MainWidget()
     main_widget.show()
     sys.exit(app.exec())
