@@ -27,22 +27,25 @@ jobs:
           python3 -m pip install -U nuitka
           python3 -m pip install -r requirements.core.txt
 
-      - name: Build with Nuitka
-        run: |
-          (Get-Content $env:BASE_PATH\EA_functions.py).Replace("$env:FIND", "$env:REPLACE") | Set-Content $env:BASE_PATH\EA_functions.py
-          (Get-Content $env:BASE_PATH\EA_data_input.py).Replace("$env:FIND", "$env:REPLACE") | Set-Content $env:BASE_PATH\EA_data_input.py
-          echo "Yes" | python -m nuitka main.py `
-                 --msvc=latest `
-                 --standalone `
-                 --include-data-files=./gui/use_case_1/widgets/*.ui=gui/use_case_1/widgets/main_widget.ui `
-                 --include-data-dir=./data=data `
-                 --noinclude-pytest-mode=nofollow `
-                 --plugin-enable=pyqt6 `
-                 --include-qt-plugins=all
-        env:
-          BASE_PATH: "UMFRAD\\code"
-          FIND: "import EA_utility_risk_functions"
-          REPLACE: "from . import EA_utility_risk_functions"
+      # - name: Build with Nuitka
+      #   run: |
+      #     (Get-Content $env:BASE_PATH\EA_functions.py).Replace("$env:FIND", "$env:REPLACE") | Set-Content $env:BASE_PATH\EA_functions.py
+      #     (Get-Content $env:BASE_PATH\EA_data_input.py).Replace("$env:FIND", "$env:REPLACE") | Set-Content $env:BASE_PATH\EA_data_input.py
+      #     echo "Yes" | python -m nuitka main.py `
+      #            --msvc=latest `
+      #            --standalone `
+      #            --include-data-files=./gui/use_case_1/widgets/*.ui=gui/use_case_1/widgets/main_widget.ui `
+      #            --include-data-dir=./data=data `
+      #            --noinclude-pytest-mode=nofollow `
+      #            --plugin-enable=pyqt6 `
+      #            --include-qt-plugins=all
+      #   env:
+      #     BASE_PATH: "UMFRAD\\code"
+      #     FIND: "import EA_utility_risk_functions"
+      #     REPLACE: "from . import EA_utility_risk_functions"
+
+      - name: Test release upload without build
+        run: mkdir main.dist
 
       - name: Create installer with Inno Setup
         run: |
