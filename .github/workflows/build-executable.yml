@@ -34,10 +34,8 @@ jobs:
           echo "Yes" | python -m nuitka main.py `
                  --msvc=latest `
                  --standalone `
-                 --include-data-files=./gui/use_case_1/widgets/*.ui=gui/use_case_1/widgets/main_widget.ui `
-                 --include-data-dir=./data=data `
                  --noinclude-pytest-mode=nofollow `
-                 --plugin-enable=pyqt6 `
+                 --plugin-enable=pyside6 `
                  --include-qt-plugins=all
         env:
           BASE_PATH: "UMFRAD\\code"
