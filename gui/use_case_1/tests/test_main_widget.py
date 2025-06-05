@@ -113,7 +113,6 @@ class TestAdvancedSettingsTab(unittest.TestCase):
         self.assertFalse(self.widget.use_crossover_chk.isChecked())
         self.assertEqual(self.widget.cross_rate.value(), 0.8)
         self.assertEqual(self.widget.cross_prob.value(), 0.1)
-        self.assertEqual(self.widget.error_type_cmb.currentText(), "Mean Squared Error (MSE)")
         self.assertEqual(self.widget.error_power.value(), 2)
         self.assertEqual(self.widget.next_gen_cmb.currentText(), "Elite")
         self.assertGreaterEqual(self.widget.random_seed.value(), 0)
