@@ -2,12 +2,12 @@
 #
 # SPDX-License-Identifier: apache-2.0
 
-from PyQt6.QtCore import pyqtSlot, pyqtSignal, QSignalBlocker
-from PyQt6.QtWidgets import QSpinBox
+from PySide6.QtCore import Slot, Signal, QSignalBlocker
+from PySide6.QtWidgets import QSpinBox
 
 
 class EvenSpinBox(QSpinBox):
-    even_value_changed = pyqtSignal(int)
+    even_value_changed = Signal(int)
 
     def __init__(self, parent=None, min=0, max=99, value=0):
         super().__init__(parent)
@@ -29,7 +29,7 @@ class EvenSpinBox(QSpinBox):
         # Initialise variable
         self._previous_value = value
 
-    @pyqtSlot()
+    @Slot()
     def current_value_changed(self, value):
         # If the new value is not even, revert to previous value
         if value % 2 != 0:

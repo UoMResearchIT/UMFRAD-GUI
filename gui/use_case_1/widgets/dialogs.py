@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: apache-2.0
 
-from PyQt6.QtWidgets import QDialog, QMessageBox
+from PySide6.QtWidgets import QDialog, QMessageBox
 
 
 class WarningMessage(QMessageBox):

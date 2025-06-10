@@ -9,9 +9,9 @@ import unittest
 
 from unittest.mock import patch
 
-from PyQt6.QtCore import Qt, QTimer
-from PyQt6.QtTest import QTest
-from PyQt6.QtWidgets import QApplication, QFileDialog
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QFileDialog
 
 from ..widgets.dialogs import WarningMessage
 from ..widgets.main_widget import MainWidget
