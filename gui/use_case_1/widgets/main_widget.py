@@ -326,6 +326,8 @@ class MainWidget(QMainWindow, Ui_MainWindow):
 
     @Slot()
     def validate_all(self):
+        self.statusBar().showMessage("Status: Validating files...")
+
         files = []
         var_names = []
 
@@ -334,6 +336,7 @@ class MainWidget(QMainWindow, Ui_MainWindow):
 
         if self._var_info_file is None:
             WarningMessage(self, "Variable names and types file is mandatory.").exec()
+            self.statusBar().showMessage("Status: Validation failed")
             return False
 
         files.append(self._var_info_file)
@@ -447,8 +450,10 @@ class MainWidget(QMainWindow, Ui_MainWindow):
                 location_text = ' and '.join(location_text)
             detailed_text = '\n'.join(error_messages)
             WarningMessage(self, f"There are invalid data in {location_text}. Click 'Show Details...' to view the error messages.", detailed_text=detailed_text).exec()
+            self.statusBar().showMessage("Status: Validation failed")
             return False
 
+        self.statusBar().showMessage("Status: Validation complete")
         return True
 
     @Slot()
