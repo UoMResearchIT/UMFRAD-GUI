@@ -109,6 +109,8 @@ class MainWidget(QMainWindow, Ui_MainWindow):
 
     @Slot()
     def show_validation_required(self):
+        self.run_btn.setEnabled(False)
+        self.save_btn.setEnabled(False)
         self.statusBar().showMessage("Status: Validation required")
 
     @Slot()
@@ -312,6 +314,8 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         self.best_df = best_df
         self.best_gen = best_gen
 
+        self.save_btn.setEnabled(True)
+
     @Slot()
     def open_save_dialog(self):
         if self.best_df is not None:
@@ -453,6 +457,7 @@ class MainWidget(QMainWindow, Ui_MainWindow):
             self.statusBar().showMessage("Status: Validation failed")
             return False
 
+        self.run_btn.setEnabled(True)
         self.statusBar().showMessage("Status: Validation complete")
         return True
 
