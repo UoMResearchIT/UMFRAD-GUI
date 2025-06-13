@@ -41,6 +41,7 @@ class Ui_MainWindow(object):
         self.gridLayout.setContentsMargins(10, 10, 10, 10)
         self.run_btn = QPushButton(self.centralwidget)
         self.run_btn.setObjectName(u"run_btn")
+        self.run_btn.setEnabled(False)
         sizePolicy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         sizePolicy.setHorizontalStretch(0)
         sizePolicy.setVerticalStretch(0)
@@ -461,6 +462,7 @@ class Ui_MainWindow(object):
 
         self.save_btn = QPushButton(self.centralwidget)
         self.save_btn.setObjectName(u"save_btn")
+        self.save_btn.setEnabled(False)
         sizePolicy.setHeightForWidth(self.save_btn.sizePolicy().hasHeightForWidth())
         self.save_btn.setSizePolicy(sizePolicy)
         self.save_btn.setMinimumSize(QSize(91, 31))

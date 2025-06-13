@@ -48,6 +48,9 @@ SPDX-License-Identifier: apache-2.0
     </property>
     <item row="1" column="6">
      <widget class="QPushButton" name="run_btn">
+      <property name="enabled">
+       <bool>false</bool>
+      </property>
       <property name="sizePolicy">
        <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
         <horstretch>0</horstretch>
@@ -809,6 +812,9 @@ SPDX-License-Identifier: apache-2.0
     </item>
     <item row="1" column="7">
      <widget class="QPushButton" name="save_btn">
+      <property name="enabled">
+       <bool>false</bool>
+      </property>
       <property name="sizePolicy">
        <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
         <horstretch>0</horstretch>
