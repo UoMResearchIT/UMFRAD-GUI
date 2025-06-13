@@ -7,7 +7,7 @@
 ################################################################################
 ## Form generated from reading UI file 'main_widget.ui'
 ##
-## Created by: Qt User Interface Compiler version 6.9.0
+## Created by: Qt User Interface Compiler version 6.8.3
 ##
 ## WARNING! All changes made in this file will be lost when recompiling UI file!
 ################################################################################
@@ -23,8 +23,8 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
     QDoubleSpinBox, QGridLayout, QGroupBox, QHeaderView,
     QLabel, QLineEdit, QMainWindow, QPushButton,
     QScrollArea, QSizePolicy, QSpacerItem, QSpinBox,
-    QTabWidget, QTableWidget, QTableWidgetItem, QVBoxLayout,
-    QWidget)
+    QStatusBar, QTabWidget, QTableWidget, QTableWidgetItem,
+    QVBoxLayout, QWidget)
 
 class Ui_MainWindow(object):
     def setupUi(self, MainWindow):
@@ -32,7 +32,7 @@ class Ui_MainWindow(object):
             MainWindow.setObjectName(u"MainWindow")
         MainWindow.resize(751, 491)
         MainWindow.setMinimumSize(QSize(751, 0))
-        MainWindow.setContextMenuPolicy(Qt.NoContextMenu)
+        MainWindow.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
         self.centralwidget = QWidget(MainWindow)
         self.centralwidget.setObjectName(u"centralwidget")
         self.gridLayout = QGridLayout(self.centralwidget)
@@ -75,7 +75,7 @@ class Ui_MainWindow(object):
         self.scrollArea.setWidgetResizable(True)
         self.scrollAreaWidgetContents_2 = QWidget()
         self.scrollAreaWidgetContents_2.setObjectName(u"scrollAreaWidgetContents_2")
-        self.scrollAreaWidgetContents_2.setGeometry(QRect(0, 0, 705, 381))
+        self.scrollAreaWidgetContents_2.setGeometry(QRect(0, 0, 705, 359))
         self.gridLayout_5 = QGridLayout(self.scrollAreaWidgetContents_2)
         self.gridLayout_5.setObjectName(u"gridLayout_5")
         self.var_info_group = QGroupBox(self.scrollAreaWidgetContents_2)
@@ -94,10 +94,10 @@ class Ui_MainWindow(object):
         __qtablewidgetitem3 = QTableWidgetItem()
         self.var_info_table.setHorizontalHeaderItem(3, __qtablewidgetitem3)
         self.var_info_table.setObjectName(u"var_info_table")
-        self.var_info_table.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.var_info_table.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.var_info_table.setEditTriggers(QAbstractItemView.NoEditTriggers)
-        self.var_info_table.setTextElideMode(Qt.ElideLeft)
+        self.var_info_table.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.var_info_table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.var_info_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.var_info_table.setTextElideMode(Qt.TextElideMode.ElideLeft)
         self.var_info_table.setWordWrap(False)
         self.var_info_table.verticalHeader().setVisible(False)
 
@@ -176,7 +176,7 @@ class Ui_MainWindow(object):
         self.gridLayout_12.setObjectName(u"gridLayout_12")
         self.uni_weight_chk = QCheckBox(self.groupBox)
         self.uni_weight_chk.setObjectName(u"uni_weight_chk")
-        self.uni_weight_chk.setLayoutDirection(Qt.RightToLeft)
+        self.uni_weight_chk.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         self.uni_weight_chk.setChecked(True)
 
         self.gridLayout_12.addWidget(self.uni_weight_chk, 0, 0, 1, 1)
@@ -421,7 +421,7 @@ class Ui_MainWindow(object):
 
         self.adaptive_mut_chk = QCheckBox(self.scrollAreaWidgetContents_3)
         self.adaptive_mut_chk.setObjectName(u"adaptive_mut_chk")
-        self.adaptive_mut_chk.setLayoutDirection(Qt.RightToLeft)
+        self.adaptive_mut_chk.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         self.adaptive_mut_chk.setChecked(True)
 
         self.gridLayout_8.addWidget(self.adaptive_mut_chk, 3, 3, 1, 2)
@@ -473,6 +473,9 @@ class Ui_MainWindow(object):
 
         self.gridLayout.setRowStretch(0, 431)
         MainWindow.setCentralWidget(self.centralwidget)
+        self.status_bar = QStatusBar(MainWindow)
+        self.status_bar.setObjectName(u"status_bar")
+        MainWindow.setStatusBar(self.status_bar)
 
         self.retranslateUi(MainWindow)
 
