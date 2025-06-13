@@ -112,7 +112,6 @@ class MainWidget(QMainWindow, Ui_MainWindow):
     @Slot()
     def show_validation_required(self):
         self.run_btn.setEnabled(False)
-        self.save_btn.setEnabled(False)
         self.status_bar_validation_lbl.setText("Status: <font color='orangered'>Validation required</font>")
 
     @Slot()
@@ -140,8 +139,11 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         # Start thread
         self.thread.start()
 
-        # Disable run button when the EA is running
+        # Disable main buttons when the EA is running
+        self.validate_all_btn.setEnabled(False)
         self.run_btn.setEnabled(False)
+        self.save_btn.setEnabled(False)
+        self.thread.finished.connect(lambda: self.validate_all_btn.setEnabled(True))
         self.thread.finished.connect(lambda: self.run_btn.setEnabled(True))
 
     @Slot()
