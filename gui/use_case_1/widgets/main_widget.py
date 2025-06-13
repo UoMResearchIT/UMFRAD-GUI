@@ -42,6 +42,9 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         super().__init__()
         self.setupUi(self)
 
+        # Status bar
+        self.show_validation_required()
+
         # Main buttons clicked
         # self.run_btn.clicked.connect(self.run_ea)
         self.run_btn.clicked.connect(self.run_btn_clicked)
@@ -59,6 +62,7 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         self.load_var_info_btn.clicked.connect(self.load_var_info_file)
 
         # Variable names and types file changed
+        self.var_info_filename_field.textChanged.connect(self.show_validation_required)
         self.var_info_filename_field.textChanged.connect(self.Initialise_var_info_file_model)
         self.var_info_filename_field.textChanged.connect(self.update_var_info_table)
         self.var_info_filename_field.textChanged.connect(self.update_mut_vars)
@@ -102,6 +106,10 @@ class MainWidget(QMainWindow, Ui_MainWindow):
     @property
     def current_dialog(self):
         return self._current_dialog
+
+    @Slot()
+    def show_validation_required(self):
+        self.statusBar().showMessage("Status: Validation required")
 
     @Slot()
     def run_btn_clicked(self):
@@ -528,6 +536,7 @@ class MainWidget(QMainWindow, Ui_MainWindow):
 
         icon = FileModel.get_icon(FileModel.ValidationStatus.PENDING)
         self.var_info_table.setItem(row, 2, QTableWidgetItem(icon, filename[0]))
+        self.show_validation_required()
 
     @Slot()
     def add_output(self):
@@ -542,6 +551,7 @@ class MainWidget(QMainWindow, Ui_MainWindow):
 
         # Add new output widget to layout
         output = AnalyticalOutputRowWidget(outputs_num + 1, self.uni_weight_chk.isChecked(), file_types)
+        output.filename_field.textChanged.connect(self.show_validation_required)
         output.destroyed.connect(self.output_destroyed)
         self.outputs_layout.addWidget(output)
 
