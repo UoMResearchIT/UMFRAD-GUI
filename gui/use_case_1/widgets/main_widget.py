@@ -562,6 +562,7 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         # Add new output widget to layout
         output = AnalyticalOutputRowWidget(outputs_num + 1, self.uni_weight_chk.isChecked(), file_types)
         output.filename_field.textChanged.connect(self.show_validation_required)
+        output.output_type_cmb.currentTextChanged.connect(self.show_validation_required)
         output.destroyed.connect(self.output_destroyed)
         self.outputs_layout.addWidget(output)
 
