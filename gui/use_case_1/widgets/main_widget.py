@@ -155,13 +155,6 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         if self.num_row.value() is None:
             WarningMessage(self, "Number of rows is required.").exec()
             return
-        
-        # TODO: Ensure validation is complete before running the EA 
-        #       (The following lines are commented out in case there are errors in the validation code when the gui is under user testing)
-        # Validation
-        # if not self.validate_all():
-        #     WarningMessage(self, "Please make sure the data are valid before running EA.").exec()
-        #     return
 
         # Initialise variable lists and variable information list of lists
         categorical_vars = []
