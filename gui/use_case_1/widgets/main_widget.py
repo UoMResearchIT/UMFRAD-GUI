@@ -19,7 +19,7 @@ from jsonschema.exceptions import ValidationError
 
 from PySide6.QtCore import Slot, Signal, Qt, QObject, QTimer, QThread, QSize
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit, QTableWidgetItem, QStyledItemDelegate, QStyleOptionViewItem, QToolButton, QHeaderView, QMessageBox
+from PySide6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit, QTableWidgetItem, QStyledItemDelegate, QStyleOptionViewItem, QToolButton, QHeaderView, QMessageBox, QLabel
 
 from .main_widget_ui import Ui_MainWindow
 from .dialogs import WarningMessage
@@ -43,6 +43,8 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         self.setupUi(self)
 
         # Status bar
+        self.status_bar_validation_lbl = QLabel()
+        self.statusBar().addPermanentWidget(self.status_bar_validation_lbl, 1)
         self.show_validation_required()
 
         # Main buttons clicked
@@ -111,7 +113,7 @@ class MainWidget(QMainWindow, Ui_MainWindow):
     def show_validation_required(self):
         self.run_btn.setEnabled(False)
         self.save_btn.setEnabled(False)
-        self.statusBar().showMessage("Status: Validation required")
+        self.status_bar_validation_lbl.setText("Status: <font color='orangered'>Validation required</font>")
 
     @Slot()
     def run_btn_clicked(self):
@@ -330,7 +332,7 @@ class MainWidget(QMainWindow, Ui_MainWindow):
 
     @Slot()
     def validate_all(self):
-        self.statusBar().showMessage("Status: Validating files...")
+        self.status_bar_validation_lbl.setText("Status: <font color='green'>Validating files...</font>")
 
         files = []
         var_names = []
@@ -340,7 +342,7 @@ class MainWidget(QMainWindow, Ui_MainWindow):
 
         if self._var_info_file is None:
             WarningMessage(self, "Variable names and types file is mandatory.").exec()
-            self.statusBar().showMessage("Status: Validation failed")
+            self.status_bar_validation_lbl.setText("Status: <font color='red'>Validation failed</font>")
             return False
 
         files.append(self._var_info_file)
@@ -454,11 +456,11 @@ class MainWidget(QMainWindow, Ui_MainWindow):
                 location_text = ' and '.join(location_text)
             detailed_text = '\n'.join(error_messages)
             WarningMessage(self, f"There are invalid data in {location_text}. Click 'Show Details...' to view the error messages.", detailed_text=detailed_text).exec()
-            self.statusBar().showMessage("Status: Validation failed")
+            self.status_bar_validation_lbl.setText("Status: <font color='red'>Validation failed</font>")
             return False
 
         self.run_btn.setEnabled(True)
-        self.statusBar().showMessage("Status: Validation complete")
+        self.status_bar_validation_lbl.setText("Status: <font color='green'>Validation complete</font>")
         return True
 
     @Slot()

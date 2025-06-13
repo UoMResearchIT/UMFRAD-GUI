@@ -477,6 +477,9 @@ class Ui_MainWindow(object):
         MainWindow.setCentralWidget(self.centralwidget)
         self.status_bar = QStatusBar(MainWindow)
         self.status_bar.setObjectName(u"status_bar")
+        font = QFont()
+        font.setPointSize(10)
+        self.status_bar.setFont(font)
         MainWindow.setStatusBar(self.status_bar)
 
         self.retranslateUi(MainWindow)
