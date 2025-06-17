@@ -243,7 +243,8 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         population_size = self.population_size.value()
         initial_pop_dn = self.initial_pop_dn.currentText().lower()
         adaptive_mut = self.adaptive_mut_chk.isChecked()
-        mut_rate = self.mut_rate.value() if not adaptive_mut else 0.01
+        mut_multiplier = self.mut_multiplier.value()
+        mut_rate = self.mut_rate.value()
         mut_dist = self.mut_dist_cmb.currentText().lower()
         mut_vars = self.mut_vars.allItems() if self.mut_all_chk.isChecked() else self.mut_vars.currentData()
         crossover = self.use_crossover_chk.isChecked()
@@ -290,7 +291,7 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         for i in range(generations):
             if adaptive_mut and ((i%50==0) & (i!=0)):
                 current_fitness = np.mean(scores)
-                mut_rate = 0.01 * current_fitness
+                mut_rate = mut_multiplier * current_fitness
                 print(f'mutation rate is {mut_rate} at generation {i}')
 
             pop, scores, *other_scores = ea.GA_parallel(pop=pop, scores_pop=scores, pop_size=population_size, 
