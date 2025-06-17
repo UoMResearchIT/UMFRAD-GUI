@@ -243,7 +243,7 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         adaptive_mut = self.adaptive_mut_chk.isChecked()
         mut_rate = self.mut_rate.value() if not adaptive_mut else 0.01
         mut_dist = self.mut_dist_cmb.currentText().lower()
-        mut_vars = self.mut_vars.currentData() if self.mut_vars.currentData() else None
+        mut_vars = self.mut_vars.allItems() if self.mut_all_chk.isChecked() else self.mut_vars.currentData()
         crossover = self.use_crossover_chk.isChecked()
         cross_rate = self.cross_rate.value() if crossover else 0
         cross_prob = self.cross_prob.value() if crossover else None
