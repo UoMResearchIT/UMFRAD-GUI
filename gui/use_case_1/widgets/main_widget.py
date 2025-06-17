@@ -93,6 +93,8 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         settings_grid = self.settings_tab.layout().itemAt(0).widget().widget().layout()
         settings_grid.addWidget(self.population_size, 1, 1, 1, 2)
         settings_grid.addWidget(self.mut_vars, 8, 1, 1, 2)
+        self.mut_rate.hide()
+        self.mut_rate_lbl.hide()
         self.mut_vars.hide()
         self.mut_vars_lbl.hide()
         self.cross_rate.hide()
