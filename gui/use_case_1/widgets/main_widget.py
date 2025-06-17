@@ -82,6 +82,7 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         self.reset_settings_btn.clicked.connect(self.reset_settings)
         self.adaptive_mut_chk.stateChanged.connect(self.adaptive_mutation_check_changed)
         self.use_crossover_chk.stateChanged.connect(self.crossover_check_changed)
+        self.mut_all_chk.stateChanged.connect(self.mutate_all_check_changed)
 
         # Settings widgets 
         self.population_size = EvenSpinBox(min=2, max=100, value=24)
@@ -92,6 +93,8 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         settings_grid = self.settings_tab.layout().itemAt(0).widget().widget().layout()
         settings_grid.addWidget(self.population_size, 1, 1, 1, 2)
         settings_grid.addWidget(self.mut_vars, 6, 1, 1, 2)
+        self.mut_vars.hide()
+        self.mut_vars_lbl.hide()
         self.cross_rate.hide()
         self.cross_rate_lbl.hide()
         self.cross_prob.hide()
@@ -633,6 +636,12 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         self.cross_rate_lbl.setVisible(is_visible)
         self.cross_prob.setVisible(is_visible)
         self.cross_prob_lbl.setVisible(is_visible)
+
+    def mutate_all_check_changed(self):
+        # Show variables to mutate when use mutate all variables is not checked
+        is_visible = not self.mut_all_chk.isChecked()
+        self.mut_vars.setVisible(is_visible)
+        self.mut_vars_lbl.setVisible(is_visible)
 
     def closeEvent(self, event):
         os._exit(00)
