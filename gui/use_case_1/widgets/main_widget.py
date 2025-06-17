@@ -627,8 +627,13 @@ class MainWidget(QMainWindow, Ui_MainWindow):
 
     @Slot()
     def adaptive_mutation_check_changed(self):
-        # Disable mutation rate input field when adaptive mutation is checked
-        self.mut_rate.setEnabled(not self.adaptive_mut_chk.isChecked())
+        # Checked:    Show mutation multiplier
+        # Unchecked:  Show mutation rate
+        is_adaptive = self.adaptive_mut_chk.isChecked()
+        self.mut_multiplier.setVisible(is_adaptive)
+        self.mut_multiplier_lbl.setVisible(is_adaptive)
+        self.mut_rate.setVisible(not is_adaptive)
+        self.mut_rate_lbl.setVisible(not is_adaptive)
 
     @Slot()
     def crossover_check_changed(self):
