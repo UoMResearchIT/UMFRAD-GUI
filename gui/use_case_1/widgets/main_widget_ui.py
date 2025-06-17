@@ -39,29 +39,54 @@ class Ui_MainWindow(object):
         self.gridLayout.setSpacing(9)
         self.gridLayout.setObjectName(u"gridLayout")
         self.gridLayout.setContentsMargins(10, 10, 10, 10)
-        self.run_btn = QPushButton(self.centralwidget)
-        self.run_btn.setObjectName(u"run_btn")
-        self.run_btn.setEnabled(False)
+        self.validate_all_btn = QPushButton(self.centralwidget)
+        self.validate_all_btn.setObjectName(u"validate_all_btn")
         sizePolicy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         sizePolicy.setHorizontalStretch(0)
         sizePolicy.setVerticalStretch(0)
+        sizePolicy.setHeightForWidth(self.validate_all_btn.sizePolicy().hasHeightForWidth())
+        self.validate_all_btn.setSizePolicy(sizePolicy)
+        self.validate_all_btn.setMinimumSize(QSize(91, 31))
+
+        self.gridLayout.addWidget(self.validate_all_btn, 1, 0, 1, 1)
+
+        self.horizontalSpacer_5 = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+
+        self.gridLayout.addItem(self.horizontalSpacer_5, 1, 5, 1, 1)
+
+        self.run_btn = QPushButton(self.centralwidget)
+        self.run_btn.setObjectName(u"run_btn")
+        self.run_btn.setEnabled(False)
         sizePolicy.setHeightForWidth(self.run_btn.sizePolicy().hasHeightForWidth())
         self.run_btn.setSizePolicy(sizePolicy)
         self.run_btn.setMinimumSize(QSize(91, 31))
 
         self.gridLayout.addWidget(self.run_btn, 1, 6, 1, 1)
 
-        self.horizontalSpacer_4 = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+        self.horizontalSpacer_3 = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
 
-        self.gridLayout.addItem(self.horizontalSpacer_4, 1, 4, 1, 1)
+        self.gridLayout.addItem(self.horizontalSpacer_3, 1, 3, 1, 1)
+
+        self.horizontalSpacer = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+
+        self.gridLayout.addItem(self.horizontalSpacer, 1, 1, 1, 1)
 
         self.horizontalSpacer_2 = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
 
         self.gridLayout.addItem(self.horizontalSpacer_2, 1, 2, 1, 1)
 
-        self.horizontalSpacer_3 = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+        self.save_btn = QPushButton(self.centralwidget)
+        self.save_btn.setObjectName(u"save_btn")
+        self.save_btn.setEnabled(False)
+        sizePolicy.setHeightForWidth(self.save_btn.sizePolicy().hasHeightForWidth())
+        self.save_btn.setSizePolicy(sizePolicy)
+        self.save_btn.setMinimumSize(QSize(91, 31))
 
-        self.gridLayout.addItem(self.horizontalSpacer_3, 1, 3, 1, 1)
+        self.gridLayout.addWidget(self.save_btn, 1, 7, 1, 1)
+
+        self.horizontalSpacer_4 = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+
+        self.gridLayout.addItem(self.horizontalSpacer_4, 1, 4, 1, 1)
 
         self.tabWidget = QTabWidget(self.centralwidget)
         self.tabWidget.setObjectName(u"tabWidget")
@@ -168,7 +193,7 @@ class Ui_MainWindow(object):
         self.scrollArea_2.setWidgetResizable(True)
         self.scrollAreaWidgetContents = QWidget()
         self.scrollAreaWidgetContents.setObjectName(u"scrollAreaWidgetContents")
-        self.scrollAreaWidgetContents.setGeometry(QRect(0, 0, 348, 162))
+        self.scrollAreaWidgetContents.setGeometry(QRect(0, 0, 707, 361))
         self.gridLayout_9 = QGridLayout(self.scrollAreaWidgetContents)
         self.gridLayout_9.setObjectName(u"gridLayout_9")
         self.groupBox = QGroupBox(self.scrollAreaWidgetContents)
@@ -228,15 +253,80 @@ class Ui_MainWindow(object):
         self.scrollArea_3.setWidgetResizable(True)
         self.scrollAreaWidgetContents_3 = QWidget()
         self.scrollAreaWidgetContents_3.setObjectName(u"scrollAreaWidgetContents_3")
-        self.scrollAreaWidgetContents_3.setGeometry(QRect(0, 0, 693, 428))
+        self.scrollAreaWidgetContents_3.setGeometry(QRect(0, 0, 693, 483))
         self.gridLayout_8 = QGridLayout(self.scrollAreaWidgetContents_3)
         self.gridLayout_8.setObjectName(u"gridLayout_8")
-        self.mut_dist_cmb = QComboBox(self.scrollAreaWidgetContents_3)
-        self.mut_dist_cmb.addItem("")
-        self.mut_dist_cmb.addItem("")
-        self.mut_dist_cmb.setObjectName(u"mut_dist_cmb")
+        self.label_7 = QLabel(self.scrollAreaWidgetContents_3)
+        self.label_7.setObjectName(u"label_7")
 
-        self.gridLayout_8.addWidget(self.mut_dist_cmb, 4, 1, 1, 2)
+        self.gridLayout_8.addWidget(self.label_7, 14, 0, 1, 1)
+
+        self.horizontalSpacer_7 = QSpacerItem(40, 20, QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
+
+        self.gridLayout_8.addItem(self.horizontalSpacer_7, 22, 3, 1, 2)
+
+        self.mut_multiplier_lbl = QLabel(self.scrollAreaWidgetContents_3)
+        self.mut_multiplier_lbl.setObjectName(u"mut_multiplier_lbl")
+
+        self.gridLayout_8.addWidget(self.mut_multiplier_lbl, 4, 0, 1, 1)
+
+        self.cross_rate_lbl = QLabel(self.scrollAreaWidgetContents_3)
+        self.cross_rate_lbl.setObjectName(u"cross_rate_lbl")
+
+        self.gridLayout_8.addWidget(self.cross_rate_lbl, 10, 0, 1, 1)
+
+        self.horizontalSpacer_12 = QSpacerItem(40, 1, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+
+        self.gridLayout_8.addItem(self.horizontalSpacer_12, 19, 2, 1, 1)
+
+        self.label_5 = QLabel(self.scrollAreaWidgetContents_3)
+        self.label_5.setObjectName(u"label_5")
+
+        self.gridLayout_8.addWidget(self.label_5, 0, 0, 1, 1)
+
+        self.label_18 = QLabel(self.scrollAreaWidgetContents_3)
+        self.label_18.setObjectName(u"label_18")
+
+        self.gridLayout_8.addWidget(self.label_18, 9, 0, 1, 1)
+
+        self.initial_pop_dn = QComboBox(self.scrollAreaWidgetContents_3)
+        self.initial_pop_dn.addItem("")
+        self.initial_pop_dn.addItem("")
+        self.initial_pop_dn.setObjectName(u"initial_pop_dn")
+
+        self.gridLayout_8.addWidget(self.initial_pop_dn, 2, 1, 1, 2)
+
+        self.mut_vars_lbl = QLabel(self.scrollAreaWidgetContents_3)
+        self.mut_vars_lbl.setObjectName(u"mut_vars_lbl")
+
+        self.gridLayout_8.addWidget(self.mut_vars_lbl, 8, 0, 1, 1)
+
+        self.label_12 = QLabel(self.scrollAreaWidgetContents_3)
+        self.label_12.setObjectName(u"label_12")
+
+        self.gridLayout_8.addWidget(self.label_12, 19, 0, 1, 1)
+
+        self.label_10 = QLabel(self.scrollAreaWidgetContents_3)
+        self.label_10.setObjectName(u"label_10")
+
+        self.gridLayout_8.addWidget(self.label_10, 17, 0, 1, 1)
+
+        self.label_6 = QLabel(self.scrollAreaWidgetContents_3)
+        self.label_6.setObjectName(u"label_6")
+
+        self.gridLayout_8.addWidget(self.label_6, 3, 0, 1, 1)
+
+        self.horizontalSpacer_11 = QSpacerItem(40, 1, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+
+        self.gridLayout_8.addItem(self.horizontalSpacer_11, 17, 2, 1, 1)
+
+        self.error_power = QSpinBox(self.scrollAreaWidgetContents_3)
+        self.error_power.setObjectName(u"error_power")
+        self.error_power.setMinimum(1)
+        self.error_power.setMaximum(10)
+        self.error_power.setValue(2)
+
+        self.gridLayout_8.addWidget(self.error_power, 12, 1, 1, 2)
 
         self.generations = QSpinBox(self.scrollAreaWidgetContents_3)
         self.generations.setObjectName(u"generations")
@@ -247,19 +337,46 @@ class Ui_MainWindow(object):
 
         self.gridLayout_8.addWidget(self.generations, 0, 1, 1, 2)
 
-        self.label_20 = QLabel(self.scrollAreaWidgetContents_3)
-        self.label_20.setObjectName(u"label_20")
+        self.use_crossover_chk = QCheckBox(self.scrollAreaWidgetContents_3)
+        self.use_crossover_chk.setObjectName(u"use_crossover_chk")
+        sizePolicy1 = QSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        sizePolicy1.setHorizontalStretch(0)
+        sizePolicy1.setVerticalStretch(0)
+        sizePolicy1.setHeightForWidth(self.use_crossover_chk.sizePolicy().hasHeightForWidth())
+        self.use_crossover_chk.setSizePolicy(sizePolicy1)
 
-        self.gridLayout_8.addWidget(self.label_20, 11, 0, 1, 1)
+        self.gridLayout_8.addWidget(self.use_crossover_chk, 9, 1, 1, 1)
 
-        self.label_17 = QLabel(self.scrollAreaWidgetContents_3)
-        self.label_17.setObjectName(u"label_17")
+        self.label_2 = QLabel(self.scrollAreaWidgetContents_3)
+        self.label_2.setObjectName(u"label_2")
 
-        self.gridLayout_8.addWidget(self.label_17, 4, 0, 1, 1)
+        self.gridLayout_8.addWidget(self.label_2, 7, 0, 1, 1)
 
-        self.horizontalSpacer_12 = QSpacerItem(40, 1, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+        self.horizontalSpacer_10 = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
 
-        self.gridLayout_8.addItem(self.horizontalSpacer_12, 17, 2, 1, 1)
+        self.gridLayout_8.addItem(self.horizontalSpacer_10, 19, 5, 1, 1)
+
+        self.label_4 = QLabel(self.scrollAreaWidgetContents_3)
+        self.label_4.setObjectName(u"label_4")
+
+        self.gridLayout_8.addWidget(self.label_4, 1, 0, 1, 1)
+
+        self.cross_rate = QDoubleSpinBox(self.scrollAreaWidgetContents_3)
+        self.cross_rate.setObjectName(u"cross_rate")
+        self.cross_rate.setMaximum(1.000000000000000)
+        self.cross_rate.setSingleStep(0.100000000000000)
+        self.cross_rate.setValue(0.800000000000000)
+
+        self.gridLayout_8.addWidget(self.cross_rate, 10, 1, 1, 2)
+
+        self.diversity_measure_chk = QCheckBox(self.scrollAreaWidgetContents_3)
+        self.diversity_measure_chk.setObjectName(u"diversity_measure_chk")
+
+        self.gridLayout_8.addWidget(self.diversity_measure_chk, 17, 1, 1, 1)
+
+        self.verticalSpacer_14 = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
+
+        self.gridLayout_8.addItem(self.verticalSpacer_14, 20, 0, 1, 1)
 
         self.label_8 = QLabel(self.scrollAreaWidgetContents_3)
         self.label_8.setObjectName(u"label_8")
@@ -272,172 +389,98 @@ class Ui_MainWindow(object):
         self.cross_prob.setSingleStep(0.100000000000000)
         self.cross_prob.setValue(0.100000000000000)
 
-        self.gridLayout_8.addWidget(self.cross_prob, 9, 1, 1, 2)
+        self.gridLayout_8.addWidget(self.cross_prob, 11, 1, 1, 2)
 
-        self.label_11 = QLabel(self.scrollAreaWidgetContents_3)
-        self.label_11.setObjectName(u"label_11")
+        self.mut_rate = QDoubleSpinBox(self.scrollAreaWidgetContents_3)
+        self.mut_rate.setObjectName(u"mut_rate")
+        self.mut_rate.setDecimals(6)
+        self.mut_rate.setMaximum(1.000000000000000)
+        self.mut_rate.setSingleStep(0.100000000000000)
+        self.mut_rate.setValue(0.005000000000000)
 
-        self.gridLayout_8.addWidget(self.label_11, 10, 0, 1, 1)
+        self.gridLayout_8.addWidget(self.mut_rate, 5, 1, 1, 2)
 
-        self.mut_vars_lbl = QLabel(self.scrollAreaWidgetContents_3)
-        self.mut_vars_lbl.setObjectName(u"mut_vars_lbl")
+        self.mut_dist_cmb = QComboBox(self.scrollAreaWidgetContents_3)
+        self.mut_dist_cmb.addItem("")
+        self.mut_dist_cmb.addItem("")
+        self.mut_dist_cmb.setObjectName(u"mut_dist_cmb")
 
-        self.gridLayout_8.addWidget(self.mut_vars_lbl, 6, 0, 1, 1)
-
-        self.error_power = QSpinBox(self.scrollAreaWidgetContents_3)
-        self.error_power.setObjectName(u"error_power")
-        self.error_power.setMinimum(1)
-        self.error_power.setMaximum(10)
-        self.error_power.setValue(2)
-
-        self.gridLayout_8.addWidget(self.error_power, 10, 1, 1, 2)
-
-        self.label_12 = QLabel(self.scrollAreaWidgetContents_3)
-        self.label_12.setObjectName(u"label_12")
-
-        self.gridLayout_8.addWidget(self.label_12, 17, 0, 1, 1)
+        self.gridLayout_8.addWidget(self.mut_dist_cmb, 6, 1, 1, 2)
 
         self.reset_settings_btn = QPushButton(self.scrollAreaWidgetContents_3)
         self.reset_settings_btn.setObjectName(u"reset_settings_btn")
 
-        self.gridLayout_8.addWidget(self.reset_settings_btn, 20, 5, 1, 1)
-
-        self.use_crossover_chk = QCheckBox(self.scrollAreaWidgetContents_3)
-        self.use_crossover_chk.setObjectName(u"use_crossover_chk")
-        sizePolicy1 = QSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
-        sizePolicy1.setHorizontalStretch(0)
-        sizePolicy1.setVerticalStretch(0)
-        sizePolicy1.setHeightForWidth(self.use_crossover_chk.sizePolicy().hasHeightForWidth())
-        self.use_crossover_chk.setSizePolicy(sizePolicy1)
-
-        self.gridLayout_8.addWidget(self.use_crossover_chk, 7, 1, 1, 1)
-
-        self.adaptive_mut_chk = QCheckBox(self.scrollAreaWidgetContents_3)
-        self.adaptive_mut_chk.setObjectName(u"adaptive_mut_chk")
-        self.adaptive_mut_chk.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
-        self.adaptive_mut_chk.setChecked(True)
-
-        self.gridLayout_8.addWidget(self.adaptive_mut_chk, 3, 3, 1, 2)
-
-        self.initial_pop_dn = QComboBox(self.scrollAreaWidgetContents_3)
-        self.initial_pop_dn.addItem("")
-        self.initial_pop_dn.addItem("")
-        self.initial_pop_dn.setObjectName(u"initial_pop_dn")
-
-        self.gridLayout_8.addWidget(self.initial_pop_dn, 2, 1, 1, 2)
+        self.gridLayout_8.addWidget(self.reset_settings_btn, 22, 5, 1, 1)
 
         self.next_gen_cmb = QComboBox(self.scrollAreaWidgetContents_3)
         self.next_gen_cmb.addItem("")
         self.next_gen_cmb.addItem("")
         self.next_gen_cmb.setObjectName(u"next_gen_cmb")
 
-        self.gridLayout_8.addWidget(self.next_gen_cmb, 11, 1, 1, 2)
+        self.gridLayout_8.addWidget(self.next_gen_cmb, 13, 1, 1, 2)
 
-        self.cross_rate_lbl = QLabel(self.scrollAreaWidgetContents_3)
-        self.cross_rate_lbl.setObjectName(u"cross_rate_lbl")
+        self.mut_rate_lbl = QLabel(self.scrollAreaWidgetContents_3)
+        self.mut_rate_lbl.setObjectName(u"mut_rate_lbl")
 
-        self.gridLayout_8.addWidget(self.cross_rate_lbl, 8, 0, 1, 1)
+        self.gridLayout_8.addWidget(self.mut_rate_lbl, 5, 0, 1, 1)
 
-        self.label_7 = QLabel(self.scrollAreaWidgetContents_3)
-        self.label_7.setObjectName(u"label_7")
+        self.mut_all_chk = QCheckBox(self.scrollAreaWidgetContents_3)
+        self.mut_all_chk.setObjectName(u"mut_all_chk")
+        self.mut_all_chk.setChecked(True)
 
-        self.gridLayout_8.addWidget(self.label_7, 12, 0, 1, 1)
+        self.gridLayout_8.addWidget(self.mut_all_chk, 7, 1, 1, 1)
 
-        self.label_10 = QLabel(self.scrollAreaWidgetContents_3)
-        self.label_10.setObjectName(u"label_10")
+        self.label_17 = QLabel(self.scrollAreaWidgetContents_3)
+        self.label_17.setObjectName(u"label_17")
 
-        self.gridLayout_8.addWidget(self.label_10, 15, 0, 1, 1)
-
-        self.diversity_measure_chk = QCheckBox(self.scrollAreaWidgetContents_3)
-        self.diversity_measure_chk.setObjectName(u"diversity_measure_chk")
-
-        self.gridLayout_8.addWidget(self.diversity_measure_chk, 15, 1, 1, 1)
-
-        self.cross_prob_lbl = QLabel(self.scrollAreaWidgetContents_3)
-        self.cross_prob_lbl.setObjectName(u"cross_prob_lbl")
-
-        self.gridLayout_8.addWidget(self.cross_prob_lbl, 9, 0, 1, 1)
-
-        self.horizontalSpacer_7 = QSpacerItem(40, 20, QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
-
-        self.gridLayout_8.addItem(self.horizontalSpacer_7, 20, 3, 1, 2)
-
-        self.label_5 = QLabel(self.scrollAreaWidgetContents_3)
-        self.label_5.setObjectName(u"label_5")
-
-        self.gridLayout_8.addWidget(self.label_5, 0, 0, 1, 1)
-
-        self.horizontalSpacer_11 = QSpacerItem(40, 1, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
-
-        self.gridLayout_8.addItem(self.horizontalSpacer_11, 15, 2, 1, 1)
-
-        self.label_4 = QLabel(self.scrollAreaWidgetContents_3)
-        self.label_4.setObjectName(u"label_4")
-
-        self.gridLayout_8.addWidget(self.label_4, 1, 0, 1, 1)
-
-        self.verticalSpacer_14 = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
-
-        self.gridLayout_8.addItem(self.verticalSpacer_14, 18, 0, 1, 1)
-
-        self.horizontalSpacer_6 = QSpacerItem(40, 1, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
-
-        self.gridLayout_8.addItem(self.horizontalSpacer_6, 7, 2, 1, 1)
-
-        self.mut_rate = QDoubleSpinBox(self.scrollAreaWidgetContents_3)
-        self.mut_rate.setObjectName(u"mut_rate")
-        self.mut_rate.setEnabled(False)
-        self.mut_rate.setDecimals(6)
-        self.mut_rate.setMaximum(1.000000000000000)
-        self.mut_rate.setSingleStep(0.100000000000000)
-        self.mut_rate.setValue(0.005000000000000)
-
-        self.gridLayout_8.addWidget(self.mut_rate, 3, 1, 1, 2)
+        self.gridLayout_8.addWidget(self.label_17, 6, 0, 1, 1)
 
         self.save_results_chk = QCheckBox(self.scrollAreaWidgetContents_3)
         self.save_results_chk.setObjectName(u"save_results_chk")
 
-        self.gridLayout_8.addWidget(self.save_results_chk, 17, 1, 1, 1)
+        self.gridLayout_8.addWidget(self.save_results_chk, 19, 1, 1, 1)
+
+        self.cross_prob_lbl = QLabel(self.scrollAreaWidgetContents_3)
+        self.cross_prob_lbl.setObjectName(u"cross_prob_lbl")
+
+        self.gridLayout_8.addWidget(self.cross_prob_lbl, 11, 0, 1, 1)
+
+        self.adaptive_mut_chk = QCheckBox(self.scrollAreaWidgetContents_3)
+        self.adaptive_mut_chk.setObjectName(u"adaptive_mut_chk")
+        self.adaptive_mut_chk.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        self.adaptive_mut_chk.setChecked(True)
+
+        self.gridLayout_8.addWidget(self.adaptive_mut_chk, 3, 1, 1, 1)
+
+        self.label_20 = QLabel(self.scrollAreaWidgetContents_3)
+        self.label_20.setObjectName(u"label_20")
+
+        self.gridLayout_8.addWidget(self.label_20, 13, 0, 1, 1)
+
+        self.label_11 = QLabel(self.scrollAreaWidgetContents_3)
+        self.label_11.setObjectName(u"label_11")
+
+        self.gridLayout_8.addWidget(self.label_11, 12, 0, 1, 1)
+
+        self.horizontalSpacer_6 = QSpacerItem(40, 1, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+
+        self.gridLayout_8.addItem(self.horizontalSpacer_6, 9, 2, 1, 1)
 
         self.random_seed = QSpinBox(self.scrollAreaWidgetContents_3)
         self.random_seed.setObjectName(u"random_seed")
         self.random_seed.setMaximum(1000)
         self.random_seed.setValue(123)
 
-        self.gridLayout_8.addWidget(self.random_seed, 12, 1, 1, 2)
+        self.gridLayout_8.addWidget(self.random_seed, 14, 1, 1, 2)
 
-        self.label_16 = QLabel(self.scrollAreaWidgetContents_3)
-        self.label_16.setObjectName(u"label_16")
+        self.mut_multiplier = QDoubleSpinBox(self.scrollAreaWidgetContents_3)
+        self.mut_multiplier.setObjectName(u"mut_multiplier")
+        self.mut_multiplier.setDecimals(3)
+        self.mut_multiplier.setMaximum(1.000000000000000)
+        self.mut_multiplier.setSingleStep(0.100000000000000)
+        self.mut_multiplier.setValue(0.010000000000000)
 
-        self.gridLayout_8.addWidget(self.label_16, 3, 0, 1, 1)
-
-        self.cross_rate = QDoubleSpinBox(self.scrollAreaWidgetContents_3)
-        self.cross_rate.setObjectName(u"cross_rate")
-        self.cross_rate.setMaximum(1.000000000000000)
-        self.cross_rate.setSingleStep(0.100000000000000)
-        self.cross_rate.setValue(0.800000000000000)
-
-        self.gridLayout_8.addWidget(self.cross_rate, 8, 1, 1, 2)
-
-        self.label_18 = QLabel(self.scrollAreaWidgetContents_3)
-        self.label_18.setObjectName(u"label_18")
-
-        self.gridLayout_8.addWidget(self.label_18, 7, 0, 1, 1)
-
-        self.horizontalSpacer_10 = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
-
-        self.gridLayout_8.addItem(self.horizontalSpacer_10, 3, 5, 1, 1)
-
-        self.label_2 = QLabel(self.scrollAreaWidgetContents_3)
-        self.label_2.setObjectName(u"label_2")
-
-        self.gridLayout_8.addWidget(self.label_2, 5, 0, 1, 1)
-
-        self.mut_all_chk = QCheckBox(self.scrollAreaWidgetContents_3)
-        self.mut_all_chk.setObjectName(u"mut_all_chk")
-        self.mut_all_chk.setChecked(True)
-
-        self.gridLayout_8.addWidget(self.mut_all_chk, 5, 1, 1, 1)
+        self.gridLayout_8.addWidget(self.mut_multiplier, 4, 1, 1, 2)
 
         self.scrollArea_3.setWidget(self.scrollAreaWidgetContents_3)
 
@@ -446,31 +489,6 @@ class Ui_MainWindow(object):
         self.tabWidget.addTab(self.settings_tab, "")
 
         self.gridLayout.addWidget(self.tabWidget, 0, 0, 1, 8)
-
-        self.validate_all_btn = QPushButton(self.centralwidget)
-        self.validate_all_btn.setObjectName(u"validate_all_btn")
-        sizePolicy.setHeightForWidth(self.validate_all_btn.sizePolicy().hasHeightForWidth())
-        self.validate_all_btn.setSizePolicy(sizePolicy)
-        self.validate_all_btn.setMinimumSize(QSize(91, 31))
-
-        self.gridLayout.addWidget(self.validate_all_btn, 1, 0, 1, 1)
-
-        self.horizontalSpacer = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
-
-        self.gridLayout.addItem(self.horizontalSpacer, 1, 1, 1, 1)
-
-        self.save_btn = QPushButton(self.centralwidget)
-        self.save_btn.setObjectName(u"save_btn")
-        self.save_btn.setEnabled(False)
-        sizePolicy.setHeightForWidth(self.save_btn.sizePolicy().hasHeightForWidth())
-        self.save_btn.setSizePolicy(sizePolicy)
-        self.save_btn.setMinimumSize(QSize(91, 31))
-
-        self.gridLayout.addWidget(self.save_btn, 1, 7, 1, 1)
-
-        self.horizontalSpacer_5 = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
-
-        self.gridLayout.addItem(self.horizontalSpacer_5, 1, 5, 1, 1)
 
         self.gridLayout.setRowStretch(0, 431)
         MainWindow.setCentralWidget(self.centralwidget)
@@ -491,7 +509,9 @@ class Ui_MainWindow(object):
 
     def retranslateUi(self, MainWindow):
         MainWindow.setWindowTitle(QCoreApplication.translate("MainWindow", u"MainWindow", None))
+        self.validate_all_btn.setText(QCoreApplication.translate("MainWindow", u"Validate All", None))
         self.run_btn.setText(QCoreApplication.translate("MainWindow", u"Run", None))
+        self.save_btn.setText(QCoreApplication.translate("MainWindow", u"Save Output", None))
         self.var_info_group.setTitle(QCoreApplication.translate("MainWindow", u"Variable information", None))
         ___qtablewidgetitem = self.var_info_table.horizontalHeaderItem(0)
         ___qtablewidgetitem.setText(QCoreApplication.translate("MainWindow", u"Variable name", None));
@@ -513,38 +533,38 @@ class Ui_MainWindow(object):
         self.outputs_group.setTitle(QCoreApplication.translate("MainWindow", u"Add one or more analytical outputs:", None))
         self.add_output_btn.setText(QCoreApplication.translate("MainWindow", u"+ Add new output", None))
         self.tabWidget.setTabText(self.tabWidget.indexOf(self.outputs_tab), QCoreApplication.translate("MainWindow", u"Analytical Outputs", None))
-        self.mut_dist_cmb.setItemText(0, QCoreApplication.translate("MainWindow", u"Univariate", None))
-        self.mut_dist_cmb.setItemText(1, QCoreApplication.translate("MainWindow", u"Uniform", None))
-
-        self.label_20.setText(QCoreApplication.translate("MainWindow", u"Next generation", None))
-        self.label_17.setText(QCoreApplication.translate("MainWindow", u"Mutation distribution", None))
-        self.label_8.setText(QCoreApplication.translate("MainWindow", u"Initial population distribution", None))
-        self.label_11.setText(QCoreApplication.translate("MainWindow", u"Error power", None))
-        self.mut_vars_lbl.setText(QCoreApplication.translate("MainWindow", u"Variables to mutate", None))
-        self.label_12.setText(QCoreApplication.translate("MainWindow", u"Save scores to file", None))
-        self.reset_settings_btn.setText(QCoreApplication.translate("MainWindow", u"Reset to defaults", None))
-        self.use_crossover_chk.setText("")
-        self.adaptive_mut_chk.setText(QCoreApplication.translate("MainWindow", u"Adaptive mutation", None))
+        self.label_7.setText(QCoreApplication.translate("MainWindow", u"Random seed", None))
+        self.mut_multiplier_lbl.setText(QCoreApplication.translate("MainWindow", u"Mutation multiplier", None))
+        self.cross_rate_lbl.setText(QCoreApplication.translate("MainWindow", u"Crossover rate", None))
+        self.label_5.setText(QCoreApplication.translate("MainWindow", u"Number of generations", None))
+        self.label_18.setText(QCoreApplication.translate("MainWindow", u"Use crossover", None))
         self.initial_pop_dn.setItemText(0, QCoreApplication.translate("MainWindow", u"Uniform", None))
         self.initial_pop_dn.setItemText(1, QCoreApplication.translate("MainWindow", u"Univariate", None))
 
+        self.mut_vars_lbl.setText(QCoreApplication.translate("MainWindow", u"Variables to mutate", None))
+        self.label_12.setText(QCoreApplication.translate("MainWindow", u"Save scores to file", None))
+        self.label_10.setText(QCoreApplication.translate("MainWindow", u"Diversity measure", None))
+        self.label_6.setText(QCoreApplication.translate("MainWindow", u"Adaptive mutation", None))
+        self.use_crossover_chk.setText("")
+        self.label_2.setText(QCoreApplication.translate("MainWindow", u"Mutate all variables", None))
+        self.label_4.setText(QCoreApplication.translate("MainWindow", u"Population size", None))
+        self.diversity_measure_chk.setText("")
+        self.label_8.setText(QCoreApplication.translate("MainWindow", u"Initial population distribution", None))
+        self.mut_dist_cmb.setItemText(0, QCoreApplication.translate("MainWindow", u"Univariate", None))
+        self.mut_dist_cmb.setItemText(1, QCoreApplication.translate("MainWindow", u"Uniform", None))
+
+        self.reset_settings_btn.setText(QCoreApplication.translate("MainWindow", u"Reset to defaults", None))
         self.next_gen_cmb.setItemText(0, QCoreApplication.translate("MainWindow", u"Elite", None))
         self.next_gen_cmb.setItemText(1, QCoreApplication.translate("MainWindow", u"Children", None))
 
-        self.cross_rate_lbl.setText(QCoreApplication.translate("MainWindow", u"Crossover rate", None))
-        self.label_7.setText(QCoreApplication.translate("MainWindow", u"Random seed", None))
-        self.label_10.setText(QCoreApplication.translate("MainWindow", u"Diversity measure", None))
-        self.diversity_measure_chk.setText("")
-        self.cross_prob_lbl.setText(QCoreApplication.translate("MainWindow", u"Crossover probability", None))
-        self.label_5.setText(QCoreApplication.translate("MainWindow", u"Number of generations", None))
-        self.label_4.setText(QCoreApplication.translate("MainWindow", u"Population size", None))
-        self.save_results_chk.setText("")
-        self.label_16.setText(QCoreApplication.translate("MainWindow", u"Mutation rate", None))
-        self.label_18.setText(QCoreApplication.translate("MainWindow", u"Use crossover", None))
-        self.label_2.setText(QCoreApplication.translate("MainWindow", u"Mutate all variables", None))
+        self.mut_rate_lbl.setText(QCoreApplication.translate("MainWindow", u"Mutation rate", None))
         self.mut_all_chk.setText("")
+        self.label_17.setText(QCoreApplication.translate("MainWindow", u"Mutation distribution", None))
+        self.save_results_chk.setText("")
+        self.cross_prob_lbl.setText(QCoreApplication.translate("MainWindow", u"Crossover probability", None))
+        self.adaptive_mut_chk.setText("")
+        self.label_20.setText(QCoreApplication.translate("MainWindow", u"Next generation", None))
+        self.label_11.setText(QCoreApplication.translate("MainWindow", u"Error power", None))
         self.tabWidget.setTabText(self.tabWidget.indexOf(self.settings_tab), QCoreApplication.translate("MainWindow", u"Advanced Settings", None))
-        self.validate_all_btn.setText(QCoreApplication.translate("MainWindow", u"Validate All", None))
-        self.save_btn.setText(QCoreApplication.translate("MainWindow", u"Save Output", None))
     # retranslateUi
 
