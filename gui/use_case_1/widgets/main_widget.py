@@ -91,7 +91,7 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         self.mut_vars.lineEdit().setPlaceholderText('None')
         settings_grid = self.settings_tab.layout().itemAt(0).widget().widget().layout()
         settings_grid.addWidget(self.population_size, 1, 1, 1, 2)
-        settings_grid.addWidget(self.mut_vars, 5, 1, 1, 2)
+        settings_grid.addWidget(self.mut_vars, 6, 1, 1, 2)
         self.cross_rate.hide()
         self.cross_rate_lbl.hide()
         self.cross_prob.hide()
