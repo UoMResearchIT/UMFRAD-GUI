@@ -19,7 +19,7 @@ from jsonschema.exceptions import ValidationError
 
 from PySide6.QtCore import Slot, Signal, Qt, QObject, QTimer, QThread, QSize
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit, QTableWidgetItem, QStyledItemDelegate, QStyleOptionViewItem, QToolButton, QHeaderView, QMessageBox
+from PySide6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit, QTableWidgetItem, QStyledItemDelegate, QStyleOptionViewItem, QToolButton, QHeaderView, QMessageBox, QLabel
 
 from .main_widget_ui import Ui_MainWindow
 from .dialogs import WarningMessage
@@ -42,6 +42,11 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         super().__init__()
         self.setupUi(self)
 
+        # Status bar
+        self.status_bar_validation_lbl = QLabel()
+        self.statusBar().addPermanentWidget(self.status_bar_validation_lbl, 1)
+        self.show_validation_required()
+
         # Main buttons clicked
         # self.run_btn.clicked.connect(self.run_ea)
         self.run_btn.clicked.connect(self.run_btn_clicked)
@@ -59,6 +64,7 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         self.load_var_info_btn.clicked.connect(self.load_var_info_file)
 
         # Variable names and types file changed
+        self.var_info_filename_field.textChanged.connect(self.show_validation_required)
         self.var_info_filename_field.textChanged.connect(self.Initialise_var_info_file_model)
         self.var_info_filename_field.textChanged.connect(self.update_var_info_table)
         self.var_info_filename_field.textChanged.connect(self.update_mut_vars)
@@ -104,6 +110,11 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         return self._current_dialog
 
     @Slot()
+    def show_validation_required(self):
+        self.run_btn.setEnabled(False)
+        self.status_bar_validation_lbl.setText("Status: <font color='orangered'><b>Validation required</b></font>")
+
+    @Slot()
     def run_btn_clicked(self):
         # Get directory path if the checkbox is ticked
         results_folder = ''
@@ -128,8 +139,11 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         # Start thread
         self.thread.start()
 
-        # Disable run button when the EA is running
+        # Disable main buttons when the EA is running
+        self.validate_all_btn.setEnabled(False)
         self.run_btn.setEnabled(False)
+        self.save_btn.setEnabled(False)
+        self.thread.finished.connect(lambda: self.validate_all_btn.setEnabled(True))
         self.thread.finished.connect(lambda: self.run_btn.setEnabled(True))
 
     @Slot()
@@ -141,13 +155,6 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         if self.num_row.value() is None:
             WarningMessage(self, "Number of rows is required.").exec()
             return
-        
-        # TODO: Ensure validation is complete before running the EA 
-        #       (The following lines are commented out in case there are errors in the validation code when the gui is under user testing)
-        # Validation
-        # if not self.validate_all():
-        #     WarningMessage(self, "Please make sure the data are valid before running EA.").exec()
-        #     return
 
         # Initialise variable lists and variable information list of lists
         categorical_vars = []
@@ -303,6 +310,8 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         self.best_df = best_df
         self.best_gen = best_gen
 
+        self.save_btn.setEnabled(True)
+
     @Slot()
     def open_save_dialog(self):
         if self.best_df is not None:
@@ -317,6 +326,8 @@ class MainWidget(QMainWindow, Ui_MainWindow):
 
     @Slot()
     def validate_all(self):
+        self.status_bar_validation_lbl.setText("Status: <b>Validation in progress...</b>")
+
         files = []
         var_names = []
 
@@ -325,6 +336,7 @@ class MainWidget(QMainWindow, Ui_MainWindow):
 
         if self._var_info_file is None:
             WarningMessage(self, "Variable names and types file is mandatory.").exec()
+            self.status_bar_validation_lbl.setText("Status: <font color='red'><b>Validation failed</b></font>")
             return False
 
         files.append(self._var_info_file)
@@ -438,8 +450,11 @@ class MainWidget(QMainWindow, Ui_MainWindow):
                 location_text = ' and '.join(location_text)
             detailed_text = '\n'.join(error_messages)
             WarningMessage(self, f"There are invalid data in {location_text}. Click 'Show Details...' to view the error messages.", detailed_text=detailed_text).exec()
+            self.status_bar_validation_lbl.setText("Status: <font color='red'><b>Validation failed</b></font>")
             return False
 
+        self.run_btn.setEnabled(True)
+        self.status_bar_validation_lbl.setText("Status: <font color='green'><b>Validation successful</b></font>")
         return True
 
     @Slot()
@@ -527,6 +542,7 @@ class MainWidget(QMainWindow, Ui_MainWindow):
 
         icon = FileModel.get_icon(FileModel.ValidationStatus.PENDING)
         self.var_info_table.setItem(row, 2, QTableWidgetItem(icon, filename[0]))
+        self.show_validation_required()
 
     @Slot()
     def add_output(self):
@@ -541,6 +557,8 @@ class MainWidget(QMainWindow, Ui_MainWindow):
 
         # Add new output widget to layout
         output = AnalyticalOutputRowWidget(outputs_num + 1, self.uni_weight_chk.isChecked(), file_types)
+        output.filename_field.textChanged.connect(self.show_validation_required)
+        output.output_type_cmb.currentTextChanged.connect(self.show_validation_required)
         output.destroyed.connect(self.output_destroyed)
         self.outputs_layout.addWidget(output)
 
