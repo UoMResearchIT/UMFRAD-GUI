@@ -327,7 +327,7 @@ class MainWidget(QMainWindow, Ui_MainWindow):
 
     @Slot()
     def validate_all(self):
-        self.status_bar_validation_lbl.setText("Status: <font color='green'>Validating files...</font>")
+        self.status_bar_validation_lbl.setText("Status: <b>Validation in progress...</b>")
 
         files = []
         var_names = []
@@ -455,7 +455,7 @@ class MainWidget(QMainWindow, Ui_MainWindow):
             return False
 
         self.run_btn.setEnabled(True)
-        self.status_bar_validation_lbl.setText("Status: <font color='green'>Validation complete</font>")
+        self.status_bar_validation_lbl.setText("Status: <font color='green'>Validation successful</font>")
         return True
 
     @Slot()
