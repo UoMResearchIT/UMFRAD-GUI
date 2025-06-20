@@ -112,7 +112,7 @@ class MainWidget(QMainWindow, Ui_MainWindow):
     @Slot()
     def show_validation_required(self):
         self.run_btn.setEnabled(False)
-        self.status_bar_validation_lbl.setText("Status: <font color='orangered'>Validation required</font>")
+        self.status_bar_validation_lbl.setText("Status: <font color='orangered'><b>Validation required</b></font>")
 
     @Slot()
     def run_btn_clicked(self):
@@ -337,7 +337,7 @@ class MainWidget(QMainWindow, Ui_MainWindow):
 
         if self._var_info_file is None:
             WarningMessage(self, "Variable names and types file is mandatory.").exec()
-            self.status_bar_validation_lbl.setText("Status: <font color='red'>Validation failed</font>")
+            self.status_bar_validation_lbl.setText("Status: <font color='red'><b>Validation failed</b></font>")
             return False
 
         files.append(self._var_info_file)
@@ -451,11 +451,11 @@ class MainWidget(QMainWindow, Ui_MainWindow):
                 location_text = ' and '.join(location_text)
             detailed_text = '\n'.join(error_messages)
             WarningMessage(self, f"There are invalid data in {location_text}. Click 'Show Details...' to view the error messages.", detailed_text=detailed_text).exec()
-            self.status_bar_validation_lbl.setText("Status: <font color='red'>Validation failed</font>")
+            self.status_bar_validation_lbl.setText("Status: <font color='red'><b>Validation failed</b></font>")
             return False
 
         self.run_btn.setEnabled(True)
-        self.status_bar_validation_lbl.setText("Status: <font color='green'>Validation successful</font>")
+        self.status_bar_validation_lbl.setText("Status: <font color='green'><b>Validation successful</b></font>")
         return True
 
     @Slot()
