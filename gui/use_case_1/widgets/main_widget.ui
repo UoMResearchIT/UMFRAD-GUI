@@ -353,8 +353,8 @@ SPDX-License-Identifier: apache-2.0
             <rect>
              <x>0</x>
              <y>0</y>
-             <width>707</width>
-             <height>361</height>
+             <width>348</width>
+             <height>162</height>
             </rect>
            </property>
            <layout class="QGridLayout" name="gridLayout_9">
@@ -602,7 +602,7 @@ SPDX-License-Identifier: apache-2.0
                <number>1</number>
               </property>
               <property name="maximum">
-               <number>10000</number>
+               <number>100000</number>
               </property>
               <property name="value">
                <number>500</number>
