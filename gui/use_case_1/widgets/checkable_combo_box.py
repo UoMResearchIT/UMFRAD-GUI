@@ -142,3 +142,6 @@ class CheckableComboBox(BaseCheckableComboBox):
     def uncheck_all(self):
         for i in range(self.model().rowCount()):
             self.model().item(i).setCheckState(Qt.CheckState.Unchecked)
+
+    def allItems(self):
+        return [self.itemText(i) for i in range(self.count())]

@@ -82,6 +82,7 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         self.reset_settings_btn.clicked.connect(self.reset_settings)
         self.adaptive_mut_chk.stateChanged.connect(self.adaptive_mutation_check_changed)
         self.use_crossover_chk.stateChanged.connect(self.crossover_check_changed)
+        self.mut_all_chk.stateChanged.connect(self.mutate_all_check_changed)
 
         # Settings widgets 
         self.population_size = EvenSpinBox(min=2, max=100, value=24)
@@ -91,7 +92,11 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         self.mut_vars.lineEdit().setPlaceholderText('None')
         settings_grid = self.settings_tab.layout().itemAt(0).widget().widget().layout()
         settings_grid.addWidget(self.population_size, 1, 1, 1, 2)
-        settings_grid.addWidget(self.mut_vars, 5, 1, 1, 2)
+        settings_grid.addWidget(self.mut_vars, 8, 1, 1, 2)
+        self.mut_rate.hide()
+        self.mut_rate_lbl.hide()
+        self.mut_vars.hide()
+        self.mut_vars_lbl.hide()
         self.cross_rate.hide()
         self.cross_rate_lbl.hide()
         self.cross_prob.hide()
@@ -237,9 +242,10 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         population_size = self.population_size.value()
         initial_pop_dn = self.initial_pop_dn.currentText().lower()
         adaptive_mut = self.adaptive_mut_chk.isChecked()
-        mut_rate = self.mut_rate.value() if not adaptive_mut else 0.01
+        mut_multiplier = self.mut_multiplier.value()
+        mut_rate = self.mut_rate.value()
         mut_dist = self.mut_dist_cmb.currentText().lower()
-        mut_vars = self.mut_vars.currentData() if self.mut_vars.currentData() else None
+        mut_vars = self.mut_vars.allItems() if self.mut_all_chk.isChecked() else self.mut_vars.currentData()
         crossover = self.use_crossover_chk.isChecked()
         cross_rate = self.cross_rate.value() if crossover else 0
         cross_prob = self.cross_prob.value() if crossover else None
@@ -284,7 +290,7 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         for i in range(generations):
             if adaptive_mut and ((i%50==0) & (i!=0)):
                 current_fitness = np.mean(scores)
-                mut_rate = 0.01 * current_fitness
+                mut_rate = mut_multiplier * current_fitness
                 print(f'mutation rate is {mut_rate} at generation {i}')
 
             pop, scores, *other_scores = ea.GA_parallel(pop=pop, scores_pop=scores, pop_size=population_size, 
@@ -606,9 +612,11 @@ class MainWidget(QMainWindow, Ui_MainWindow):
             self.generations.setValue(500)
             self.population_size.setValue(24)
             self.initial_pop_dn.setCurrentText("Uniform")
-            self.mut_rate.setValue(0.005)
             self.adaptive_mut_chk.setCheckState(Qt.CheckState.Checked)
+            self.mut_multiplier.setValue(0.01)
+            self.mut_rate.setValue(0.005)
             self.mut_dist_cmb.setCurrentText("Univariate")
+            self.mut_all_chk.setCheckState(Qt.CheckState.Checked)
             self.mut_vars.uncheck_all()
             self.use_crossover_chk.setCheckState(Qt.CheckState.Unchecked)
             self.cross_rate.setValue(0.8)
@@ -621,8 +629,13 @@ class MainWidget(QMainWindow, Ui_MainWindow):
 
     @Slot()
     def adaptive_mutation_check_changed(self):
-        # Disable mutation rate input field when adaptive mutation is checked
-        self.mut_rate.setEnabled(not self.adaptive_mut_chk.isChecked())
+        # Checked:    Show mutation multiplier
+        # Unchecked:  Show mutation rate
+        is_adaptive = self.adaptive_mut_chk.isChecked()
+        self.mut_multiplier.setVisible(is_adaptive)
+        self.mut_multiplier_lbl.setVisible(is_adaptive)
+        self.mut_rate.setVisible(not is_adaptive)
+        self.mut_rate_lbl.setVisible(not is_adaptive)
 
     @Slot()
     def crossover_check_changed(self):
@@ -632,6 +645,12 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         self.cross_rate_lbl.setVisible(is_visible)
         self.cross_prob.setVisible(is_visible)
         self.cross_prob_lbl.setVisible(is_visible)
+
+    def mutate_all_check_changed(self):
+        # Show variables to mutate when use mutate all variables is not checked
+        is_visible = not self.mut_all_chk.isChecked()
+        self.mut_vars.setVisible(is_visible)
+        self.mut_vars_lbl.setVisible(is_visible)
 
     def closeEvent(self, event):
         os._exit(00)
