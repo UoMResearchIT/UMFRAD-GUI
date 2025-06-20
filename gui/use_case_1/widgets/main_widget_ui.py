@@ -193,7 +193,7 @@ class Ui_MainWindow(object):
         self.scrollArea_2.setWidgetResizable(True)
         self.scrollAreaWidgetContents = QWidget()
         self.scrollAreaWidgetContents.setObjectName(u"scrollAreaWidgetContents")
-        self.scrollAreaWidgetContents.setGeometry(QRect(0, 0, 707, 361))
+        self.scrollAreaWidgetContents.setGeometry(QRect(0, 0, 348, 162))
         self.gridLayout_9 = QGridLayout(self.scrollAreaWidgetContents)
         self.gridLayout_9.setObjectName(u"gridLayout_9")
         self.groupBox = QGroupBox(self.scrollAreaWidgetContents)
@@ -331,7 +331,7 @@ class Ui_MainWindow(object):
         self.generations = QSpinBox(self.scrollAreaWidgetContents_3)
         self.generations.setObjectName(u"generations")
         self.generations.setMinimum(1)
-        self.generations.setMaximum(10000)
+        self.generations.setMaximum(100000)
         self.generations.setValue(500)
         self.generations.setDisplayIntegerBase(10)
 
