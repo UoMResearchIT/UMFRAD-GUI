@@ -191,6 +191,8 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         for file in self._analytical_outputs_files:
             if file.type == FileModel.Type.UNI_CAT_INT:
                 outputs.append(datin.prepare_univ_prop(file.path))
+            elif file.type == FileModel.Type.UNI_CONT:
+                outputs.append(datin.prepare_univ_cont(file.path))
             elif file.type == FileModel.Type.BI_CAT_INT:
                 outputs.append(datin.prepare_biv_crosstab(file.path))
             elif file.type == FileModel.Type.COND_MEANS:
@@ -426,15 +428,16 @@ class MainWidget(QMainWindow, Ui_MainWindow):
             error_messages.append(e.message)
 
         # TODO: Remove this loop when validation for templates 04-15 is implemented
-        uni_cat_int_files = []
+        univ_files = []
         for file in self._analytical_outputs_files:
-            if file.type == FileModel.Type.UNI_CAT_INT:
-                uni_cat_int_files.append(file)
+            if file.type == FileModel.Type.UNI_CAT_INT or file.type == FileModel.Type.UNI_CONT:
+                univ_files.append(file)
 
-        if uni_cat_int_files and var_names:
+        # TODO: Update this section when validation for templates 04-15 is implemented
+        if univ_files and var_names:
             try:
                 # validators.validate_multiple_files(self._analytical_outputs_files, True, var_names)
-                validators.validate_multiple_files(uni_cat_int_files, True, var_names)
+                validators.validate_multiple_files(univ_files, True, var_names)
             except FileValidationError as e:
                 print(f"======= Errors =======\n{e}\n===== End Errors =====")
                 # WarningMessage(self, "There are invalid data in the analytical output file(s). Click 'Show Details...' to view the error messages.", detailed_text=e.message).exec()
@@ -552,7 +555,7 @@ class MainWidget(QMainWindow, Ui_MainWindow):
             self.outputs_layout.itemAt(0).widget().delete_btn.show()
 
         # Get analytical outputs file types
-        file_types = [t for t in FileModel.Type if t != FileModel.Type.UNI_CONT][1:]
+        file_types = [t for t in FileModel.Type][1:]
 
         # Add new output widget to layout
         output = AnalyticalOutputRowWidget(outputs_num + 1, self.uni_weight_chk.isChecked(), file_types)
