@@ -91,6 +91,14 @@ def get_error_message(error, label='', path=None):
         error_message = ', '.join(details)
     return error_message
 
+def validate_input_type(row, input_type, label):
+    if len(row) < 2:
+        raise FileValidationError({label: "Not enough values in row 1 (Require 2)"})
+    if row[0] != 'Input Type':
+        raise FileValidationError({label: "'Input Type' was expected at row 1 column 1"})
+    if row[1] != input_type:
+        raise FileValidationError({label: f"Input Type '{input_type}' was expected at row 1 column 2"})
+
 def validate_headers(headers, required_headers):
     """
     This function validates the headers list against the required headers list.
@@ -155,69 +163,57 @@ def convert_values(data, schema):
 
 def validate_csv(filename, input_type=None, var_name=None, valid_var_names=[], label=None):
     print("Validating: " + filename)
-    error_messages = []
     getcontext().prec = 5
     label = 'Unlabelled file' if label is None else label
 
     # Template 01
     if input_type is None or input_type == 'var_name_type':
-        schema = getattr(schemas, 'var_name_type_schema')
-        label = 'Variable names and types file'
-        with open(filename, newline='') as file:
-            headers = next(file).strip().split(',')
-            try:
-                validate_headers(headers, schema['required'])
-            except FileValidationError as e:
-                raise FileValidationError({label: e.messages})
-            dict_reader = csv.DictReader(file, fieldnames=headers, delimiter=',')
-            for i, row in enumerate(dict_reader):
-                try:
-                    validate_data(row, schema, i+2)
-                except FileValidationError as e:
-                    error_messages.append(e.message)
-            if error_messages:
-                raise FileValidationError({label: error_messages})
-            return
+        validate_var_name_type(filename)
+        return
 
     # Get (first) schema
     schema = deepcopy(getattr(schemas, input_type + '_schema'))
 
-    # Add variable name to schema for templates 02 and 03
+    # Add variable name to schema for CSVs in variable information table (templates 02 and 03)
     if var_name is not None:
         schema['properties'][var_name] = {'type': 'integer'}
         schema['required'][schema['required'].index('variable_placeholder')] = var_name
 
+    validation_function = globals()[f'validate_{input_type}']
+    validation_function(filename, input_type, var_name, valid_var_names, label, schema)
+
+def validate_var_name_type(filename):
+    error_messages = []
+    schema = getattr(schemas, 'var_name_type_schema')
+    label = 'Variable names and types file'
     with open(filename, newline='') as file:
+        headers = next(file).strip().split(',')
+        try:
+            validate_headers(headers, schema['required'])
+        except FileValidationError as e:
+            raise FileValidationError({label: e.messages})
+        dict_reader = csv.DictReader(file, fieldnames=headers, delimiter=',')
+        for i, row in enumerate(dict_reader):
+            try:
+                validate_data(row, schema, i+2)
+            except FileValidationError as e:
+                error_messages.append(e.message)
+        if error_messages:
+            raise FileValidationError({label: error_messages})
+
+def validate_univ_tab(filename, input_type, var_name, valid_var_names, label, schema):
+    error_messages = []
+    with open(filename, newline='') as file:
+        # Input type validation
         row1 = next(file).strip().split(',')
-
-        # General validation
-        if len(row1) < 2:
-            raise FileValidationError({label: "Not enough values in row 1 (Require 2)"})
-        if row1[0] != 'Input Type':
-            raise FileValidationError({label: "'Input Type' was expected at row 1 column 1"})
-        if row1[1] != input_type:
-            raise FileValidationError({label: f"Input Type '{input_type}' was expected at row 1 column 2"})
-
-        # File type specific validation
+        validate_input_type(row1, input_type, label)
 
         # Preprocessing
-        if input_type == 'cont_var':
-            filtered_rows = itertools.takewhile(lambda line: line.strip().split(',')[0] != 'Max', file)
-        else:
-            filtered_rows = file
-        
-        # TODO: Preprocessing for templates 04, 07, 08, 09, 10, 11, 12, 13, 14, 15
-        # if input_type == 'biv_cat':
-        #     row2 = next(file).strip().split(',')
-        #     if row2[1] not in valid_var_names:
-        #         print("Row 2: invalid variable name")
-        #         return
-
-        # Variables used for column validation
-        sum = 0
-        unique_values = []
+        filtered_rows = file
 
         # Main validation section
+
+        # Headers
         headers = next(filtered_rows).strip().split(',')
         try:
             if valid_var_names:
@@ -229,55 +225,113 @@ def validate_csv(filename, input_type=None, var_name=None, valid_var_names=[], l
             validate_headers(headers, schema['required'])
         except FileValidationError as e:
             raise FileValidationError({label: e.messages})
+
+        # Data
+        sum = 0
+        unique_values = []
         dict_reader = csv.DictReader(filtered_rows, fieldnames=headers, delimiter=',')
         for i, row in enumerate(dict_reader):
             row = convert_values(row, schema)
             try:
                 validate_data(row, schema, i+3)
-                # Column validation if the row validation didn't throw an error
-                if input_type == 'univ_tab' or input_type == 'cont_var':
-                    sum += Decimal(row['Proportion'])
-                    unique_values.append(row[var_name])
+                sum += Decimal(row['Proportion'])
+                unique_values.append(row[var_name])
             except FileValidationError as e:
                 error_messages.append(e.message)
 
         # Column validation
-        if (input_type == 'univ_tab' or input_type == 'cont_var') and len(unique_values) != len(set(unique_values)):
+        if len(unique_values) != len(set(unique_values)):
             error_messages.append(f"The values in column '{var_name}' must be unique")
-        if input_type == 'univ_tab' and sum != 1:
+        if sum != 1:
             error_messages.append(f"The values in column 'Proportions' must add up to 1 (got {sum})")
-        elif input_type == 'cont_var' and sum >= 1:
+
+        if error_messages:
+            raise FileValidationError({label: error_messages})
+
+def validate_cont_var(filename, input_type, var_name, valid_var_names, label, schema):
+    error_messages = []
+    with open(filename, newline='') as file:
+        # Input type validation
+        row1 = next(file).strip().split(',')
+        validate_input_type(row1, input_type, label)
+
+        # Preprocessing
+        filtered_rows = itertools.takewhile(lambda line: line.strip().split(',')[0] != 'Max', file)
+
+        # Main validation section
+
+        # Headers
+        headers = next(filtered_rows).strip().split(',')
+        try:
+            if valid_var_names:
+                placeholder_index = schema['required'].index('variable_placeholder')
+                if headers[placeholder_index] in valid_var_names:
+                    var_name = headers[placeholder_index]
+                    schema['properties'][var_name] = {'type': 'integer'}
+                    schema['required'][placeholder_index] = var_name
+            validate_headers(headers, schema['required'])
+        except FileValidationError as e:
+            raise FileValidationError({label: e.messages})
+
+        # Data
+        sum = 0
+        unique_values = []
+        dict_reader = csv.DictReader(filtered_rows, fieldnames=headers, delimiter=',')
+        for i, row in enumerate(dict_reader):
+            row = convert_values(row, schema)
+            try:
+                validate_data(row, schema, i+3)
+                sum += Decimal(row['Proportion'])
+                unique_values.append(row[var_name])
+            except FileValidationError as e:
+                error_messages.append(e.message)
+
+        # Column validation
+        if len(unique_values) != len(set(unique_values)):
+            error_messages.append(f"The values in column '{var_name}' must be unique")
+        if sum >= 1:
             error_messages.append(f"The values in column 'Proportions' must add up to less than 1 (got {sum})")
 
         if error_messages:
             raise FileValidationError({label: error_messages})
 
-        # TODO: Templates 14, 15 might also require two schemas
-        # Remaining data validation for certain input types
-        if input_type == 'cont_var':
-            schema = getattr(schemas, input_type + '_schema_2')
-            file.seek(0)
-            filtered_rows = itertools.dropwhile(lambda line: line.strip().split(',')[0] != 'Max', file)
-            data = {}
-            headers = []
-            for row in filtered_rows:
-                row = row.strip().split(',')
-                data[row[0]] = row[1]
-                headers.append(row[0])
+        # Remaining data validation
 
-            try:
-                validate_headers(headers, schema['required'])
-            except FileValidationError as e:
-                raise FileValidationError({label: e.messages})
+        schema = getattr(schemas, input_type + '_schema_2')
+        file.seek(0)
+        filtered_rows = itertools.dropwhile(lambda line: line.strip().split(',')[0] != 'Max', file)
+        data = {}
+        headers = []
+        for row in filtered_rows:
+            row = row.strip().split(',')
+            data[row[0]] = row[1]
+            headers.append(row[0])
 
-            # Get multiple errors
-            data = convert_values(data, schema)
-            validator = Draft7Validator(schema)
-            errors = validator.iter_errors(data)
-            for error in errors:
-                error_messages.append(get_error_message(error))
-            if error_messages:
-                raise FileValidationError({label: error_messages})
+        try:
+            validate_headers(headers, schema['required'])
+        except FileValidationError as e:
+            raise FileValidationError({label: e.messages})
 
-            if data['Max'] <= data ['Min']:
-                raise FileValidationError({label: "Value of 'Max' must be greater than the value of 'Min'"})
+        # Get multiple errors
+        data = convert_values(data, schema)
+        validator = Draft7Validator(schema)
+        errors = validator.iter_errors(data)
+        for error in errors:
+            error_messages.append(get_error_message(error))
+        if error_messages:
+            raise FileValidationError({label: error_messages})
+
+        if data['Max'] <= data ['Min']:
+            raise FileValidationError({label: "Value of 'Max' must be greater than the value of 'Min'"})
+
+# TODO: Preprocessing for templates 04, 07, 08, 09, 10, 11, 12, 13, 14, 15
+# TODO: Templates 14, 15 might also require two schemas
+
+def validate_csv_04():
+    # Preprocessing
+    # if input_type == 'biv_cat':
+    #     row2 = next(file).strip().split(',')
+    #     if row2[1] not in valid_var_names:
+    #         print("Row 2: invalid variable name")
+    #         return
+    pass
