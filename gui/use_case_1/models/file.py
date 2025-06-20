@@ -13,7 +13,7 @@ class FileModel(QObject):
     class Type(int, enum.Enum):
         VAR_INFO = (1, 'var_name_type', 'Variable names and types')
         UNI_CAT_INT = (2, 'univ_tab', 'Table of univariate categorical or integer')
-        UNI_CONT = (3, 'cont_var', 'Univariate continuous mean')
+        UNI_CONT = (3, 'cont_var', 'Univariate mean')
         BI_CAT_INT = (4, 'biv_cat', 'Table of bivariate categorical or integer')
         COND_MEANS = (5, 'univ_mean_tab', 'Table of conditional means')
         COND_MEDIANS = (6, 'univ_med_tab', 'Table of conditional medians')
