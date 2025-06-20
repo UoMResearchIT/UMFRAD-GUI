@@ -1,0 +1,75 @@
+name: Package Application and Create Installer
+on: 
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.PAT }}
+          submodules: recursive
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install -U nuitka
+          python3 -m pip install -r requirements.core.txt
+
+      - name: Build with Nuitka
+        run: |
+          (Get-Content $env:BASE_PATH\EA_functions.py).Replace("$env:FIND", "$env:REPLACE") | Set-Content $env:BASE_PATH\EA_functions.py
+          (Get-Content $env:BASE_PATH\EA_data_input.py).Replace("$env:FIND", "$env:REPLACE") | Set-Content $env:BASE_PATH\EA_data_input.py
+          echo "Yes" | python -m nuitka main.py `
+                 --msvc=latest `
+                 --standalone `
+                 --noinclude-pytest-mode=nofollow `
+                 --plugin-enable=pyside6 `
+                 --include-qt-plugins=all
+        env:
+          BASE_PATH: "UMFRAD\\code"
+          FIND: "import EA_utility_risk_functions"
+          REPLACE: "from . import EA_utility_risk_functions"
+
+      - name: Create installer with Inno Setup
+        run: |
+          (Get-Content innosetupscript.iss).Replace('<app_id>', "$env:APP_ID") | Set-Content innosetupscript.iss
+          (Get-Content innosetupscript.iss).Replace('<repo>', "$env:GITHUB_WORKSPACE") | Set-Content innosetupscript.iss
+          iscc innosetupscript.iss
+        env:
+          APP_ID: ${{ secrets.APP_ID }}
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+
+      - name: Upload dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EDASIDAGUI
+          path: main.dist
+          include-hidden-files: true
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EDASIDAGUISetup
+          path: Output/EDASIDAGUISetup.exe
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+      
+      - name: Upload dist and installer to the release
+        run: |
+          Compress-Archive -Path $env:GITHUB_WORKSPACE\main.dist -DestinationPath $env:GITHUB_WORKSPACE\EDASIDAGUI.zip
+          gh release upload "$env:GITHUB_REF_NAME" EDASIDAGUI.zip
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        if: ${{ github.event_name == 'release' && github.event.action == 'published' }}
