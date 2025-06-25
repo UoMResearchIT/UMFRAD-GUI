@@ -337,17 +337,80 @@ def validate_cont_var(filename, input_type, var_name, valid_var_names, label, sc
         if data['Max'] <= data ['Min']:
             raise FileValidationError({label: "Value of 'Max' must be greater than the value of 'Min'"})
 
-# TODO: Preprocessing for templates 04, 07, 08, 09, 10, 11, 12, 13, 14, 15
-# TODO: Templates 14, 15 might also require two schemas
+def validate_biv_cat(filename, input_type, var_name, valid_var_names, label, schema):
+    error_messages = []
+    with open(filename, newline='') as file:
+        # Input type validation
+        row1 = next(file).strip().split(',')
+        validate_input_type(row1, input_type, label)
 
-def validate_csv_biv_cat():
-    # Preprocessing
-    # if input_type == 'biv_cat':
-    #     row2 = next(file).strip().split(',')
-    #     if row2[1] not in valid_var_names:
-    #         print("Row 2: invalid variable name")
-    #         return
-    pass
+        # Preprocessing
+        row2 = next(file).strip().split(',')
+        if len(row2) != 3:
+            error_messages.append(f"Expected 3 values at row 2, got {len(row2)} ({row2})")
+            raise FileValidationError({label: error_messages})
+        if row2[0] != '':
+            error_messages.append(f"Expected empty cell at row 2 column 1, got '{row2[0]}'")
+        if row2[1] not in valid_var_names:
+            error_messages.append(f"Expected a valid variable from {valid_var_names} at row 2 column 2, got '{row2[1]}'")
+        if row2[2] != '':
+            error_messages.append(f"Expected empty cell at row 2 column 3, got '{row2[2]}'")
+        if error_messages:
+            raise FileValidationError({label: error_messages})
+        filtered_rows = file
+
+        # Main validation section
+
+        # Headers
+        headers = next(filtered_rows).strip().split(',')
+        if len(headers) != 3:
+            error_messages.append(f"Expected 3 values at row 3, got {len(headers)} ({headers})")
+            raise FileValidationError({label: error_messages})
+        placeholder_index = schema['required'].index('variable_placeholder')
+        if headers[placeholder_index] in valid_var_names:
+            var_name = headers[placeholder_index]
+            schema['properties'][var_name] = {'type': 'integer'}
+            schema['required'][placeholder_index] = var_name
+        else:
+            error_messages.append(f"Expected a valid variable from {valid_var_names} at row 3 column 1, got '{headers[placeholder_index]}'")
+        int1_index = schema['required'].index('int1')
+        if headers[int1_index].isdigit():
+            schema['required'][int1_index] = headers[int1_index]
+        else:
+            error_messages.append(f"Expected an integer at row 3 column 2, got '{headers[int1_index]}'")
+        int2_index = schema['required'].index('int2')
+        if headers[int2_index].isdigit():
+            schema['required'][int2_index] = headers[int2_index]
+        else:
+            error_messages.append(f"Expected an integer at row 3 column 3, got '{headers[int2_index]}'")
+        if error_messages:
+            raise FileValidationError({label: error_messages})
+        try:
+            validate_headers(headers, schema['required'])
+        except FileValidationError as e:
+            raise FileValidationError({label: e.messages})
+
+        # Data
+        sum1 = 0
+        sum2 = 0
+        dict_reader = csv.DictReader(filtered_rows, fieldnames=headers, delimiter=',')
+        for i, row in enumerate(dict_reader):
+            row = convert_values(row, schema)
+            try:
+                validate_data(row, schema, i+4)
+                sum1 += Decimal(row[headers[int1_index]])
+                sum2 += Decimal(row[headers[int2_index]])
+            except FileValidationError as e:
+                error_messages.append(e.message)
+
+        # Column validation
+        if sum1 != 1:
+            error_messages.append(f"The values in column '{headers[int1_index]}' must add up to 1 (got {sum1})")
+        if sum2 != 1:
+            error_messages.append(f"The values in column '{headers[int2_index]}' must add up to 1 (got {sum2})")
+
+        if error_messages:
+            raise FileValidationError({label: error_messages})
 
 def validate_csv_univ_mean_tab():
     # Same as validate_csv_univ_med_tab except input type
@@ -389,3 +452,6 @@ def validate_csv_pca():
 
 def validate_csv_k_means():
     pass
+
+# TODO: Preprocessing for templates 07, 08, 09, 10, 11, 12, 13, 14, 15
+# TODO: Templates 14, 15 might also require two schemas
