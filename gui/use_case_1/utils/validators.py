@@ -5,6 +5,7 @@
 import csv
 import itertools
 import jsonschema
+import re
 import warnings
 
 from copy import deepcopy
@@ -135,16 +136,28 @@ def validate_data(data, schema, row_num=None):
         raise FileValidationError(error_message)
 
 def convert_values(data, schema):
-    headers = schema['properties'].keys()
+    headers = schema['required']
     for header in headers:
         # Leave empty string as it is
         if data[header] == '':
             continue
 
+        # Get property
+        property = schema['properties'].get(header, None)
+        # Try 'patternProperties' if the key does not exist in 'properties'
+        if property is None:
+            for pattern in schema['patternProperties'].keys():
+                if re.match(pattern, header):
+                    property = schema['patternProperties'][pattern]
+                    break
+        # Skip type conversion if property is still not found
+        if property is None:
+            continue
+
         # Get data type(s) of current column
-        type = schema['properties'][header].get('type', None)
+        type = property.get('type', None)
         if type is None:
-            types = [d['type'] for d in schema['properties'][header].get('anyOf', [])]
+            types = [d['type'] for d in property.get('anyOf', [])]
         else: 
             types = [type]
 
