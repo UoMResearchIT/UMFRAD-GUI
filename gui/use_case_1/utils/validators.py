@@ -327,11 +327,52 @@ def validate_cont_var(filename, input_type, var_name, valid_var_names, label, sc
 # TODO: Preprocessing for templates 04, 07, 08, 09, 10, 11, 12, 13, 14, 15
 # TODO: Templates 14, 15 might also require two schemas
 
-def validate_csv_04():
+def validate_csv_biv_cat():
     # Preprocessing
     # if input_type == 'biv_cat':
     #     row2 = next(file).strip().split(',')
     #     if row2[1] not in valid_var_names:
     #         print("Row 2: invalid variable name")
     #         return
+    pass
+
+def validate_csv_univ_mean_tab():
+    # Same as validate_csv_univ_med_tab except input type
+    pass
+
+def validate_csv_univ_med_tab():
+    # Same as validate_csv_univ_mean_tab except input type
+    pass
+
+def validate_csv_biv_mean_tab():
+    # Same as validate_csv_biv_med_tab except input type 
+    pass
+
+def validate_csv_biv_med_tab():
+    # Same as validate_csv_biv_mean_tab except input type 
+    pass
+
+def validate_csv_log_reg():
+    # Same as validate_csv_lin_reg except input type 
+    pass
+
+def validate_csv_log_reg_with_cat():
+    # Same as validate_csv_lin_reg_with_cat except input type 
+    pass
+
+def validate_csv_lin_reg():
+    # Same as validate_csv_log_reg except input type 
+    pass
+
+def validate_csv_lin_reg_with_cat():
+    # Same as validate_csv_log_reg_with_cat except input type 
+    pass
+
+def validate_csv_corr_mat():
+    pass
+
+def validate_csv_pca():
+    pass
+
+def validate_csv_k_means():
     pass
