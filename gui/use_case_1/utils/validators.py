@@ -411,14 +411,62 @@ def validate_biv_cat(filename, input_type, var_name, valid_var_names, label, sch
 
         if error_messages:
             raise FileValidationError({label: error_messages})
+        
+def validate_csv_05_06(filename, input_type, var_name, valid_var_names, label, schema):
+    error_messages = []
+    with open(filename, newline='') as file:
+        # Input type validation
+        row1 = next(file).strip().split(',')
+        validate_input_type(row1, input_type, label)
 
-def validate_csv_univ_mean_tab():
-    # Same as validate_csv_univ_med_tab except input type
-    pass
+        # Preprocessing
+        filtered_rows = file
 
-def validate_csv_univ_med_tab():
-    # Same as validate_csv_univ_mean_tab except input type
-    pass
+        # Main validation section
+
+        # Headers
+        headers = next(filtered_rows).strip().split(',')
+        if len(headers) != 2:
+            error_messages.append(f"Expected 2 values at row 2, got {len(headers)} ({headers})")
+            raise FileValidationError({label: error_messages})
+        var1_index = schema['required'].index('var1')
+        var2_index = schema['required'].index('var2')
+        if headers[var1_index] in valid_var_names:
+            var_name = headers[var1_index]
+            schema['properties'][var_name] = {'type': 'integer'}
+            schema['required'][var1_index] = var_name
+        else:
+            error_messages.append(f"Expected a valid variable from {valid_var_names} at row 2 column 1, got '{headers[var1_index]}'")
+        if headers[var2_index] in valid_var_names:
+            var_name = headers[var2_index]
+            schema['properties'][var_name] = {'anyOf': [{'type': 'number'}, {'type': 'string', 'enum': ['']}]}
+            schema['required'][var2_index] = var_name
+        else:
+            error_messages.append(f"Expected a valid variable from {valid_var_names} at row 2 column 2, got '{headers[var2_index]}'")
+        if error_messages:
+            raise FileValidationError({label: error_messages})
+        try:
+            validate_headers(headers, schema['required'])
+        except FileValidationError as e:
+            raise FileValidationError({label: e.messages})
+
+        # Data
+        dict_reader = csv.DictReader(filtered_rows, fieldnames=headers, delimiter=',')
+        for i, row in enumerate(dict_reader):
+            row = convert_values(row, schema)
+            try:
+                validate_data(row, schema, i+3)
+            except FileValidationError as e:
+                error_messages.append(e.message)
+
+        if error_messages:
+            raise FileValidationError({label: error_messages})
+
+def validate_univ_mean_tab(filename, input_type, var_name, valid_var_names, label, schema):
+    validate_csv_05_06(filename, input_type, var_name, valid_var_names, label, schema)
+
+def validate_univ_med_tab(filename, input_type, var_name, valid_var_names, label, schema):
+    validate_csv_05_06(filename, input_type, var_name, valid_var_names, label, schema)
 
 def validate_csv_biv_mean_tab():
     # Same as validate_csv_biv_med_tab except input type 

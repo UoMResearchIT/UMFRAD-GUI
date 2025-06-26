@@ -109,3 +109,26 @@ biv_cat_schema = {
     'required': ['variable_placeholder', 'int1', 'int2'],
     'additionalProperties': False
 }
+
+# The following two schemas are modified before use in the `validators.validate_csv()` function
+# The 'var1' and 'var2' in schema['required'] is replaced with variable names provided in the 
+# 'variable names and types' file, and the same variable names are added into 'properties' as keys: 
+#   'var1': {'type': 'integer'}, 
+#   'var2': {
+#       'anyOf': [
+#           {'type': 'number'},
+#           {'type': 'string', 'enum': ['']}
+#       ]
+#   }
+univ_mean_tab_schema = {
+    'type': 'object',
+    'properties': {},
+    'required': ['var1', 'var2'],
+    'additionalProperties': False
+}
+univ_med_tab_schema = {
+    'type': 'object',
+    'properties': {},
+    'required': ['var1', 'var2'],
+    'additionalProperties': False
+}
