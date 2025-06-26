@@ -132,3 +132,27 @@ univ_med_tab_schema = {
     'required': ['var1', 'var2'],
     'additionalProperties': False
 }
+
+# The following two schemas are before use in the `validators.validate_csv()` function
+# The 'variable_placeholder' in schema['required'] is replaced with a 
+# variable name provided in the 'variable names and types' file and the same variable 
+# name is added into 'properties' as a key with the value {'type': 'integer'}.
+# Integer headers are appended to schema['required'].
+biv_mean_tab_schema = {
+    'type': 'object',
+    'properties': {},
+    'patternProperties': {
+        '^[0-9]+$': {'type': 'number'}
+    },
+    'required': ['variable_placeholder'],
+    'additionalProperties': False
+}
+biv_med_tab_schema = {
+    'type': 'object',
+    'properties': {},
+    'patternProperties': {
+        '^[0-9]+$': {'type': 'number'}
+    },
+    'required': ['variable_placeholder'],
+    'additionalProperties': False
+}
