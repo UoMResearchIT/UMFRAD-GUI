@@ -519,7 +519,7 @@ def validate_csv_07_08(filename, input_type, var_name, valid_var_names, label, s
         else:
             error_messages.append(f"Expected a valid variable from {valid_var_names} at row 4 column 1, got '{headers[placeholder_index]}'")
         for i in range(1, len(headers)):
-            if headers[i].isdigit():
+            if re.match(r'^-?[0-9]+$', headers[i]):
                 schema['required'].append(headers[i])
             else:
                 error_messages.append(f"Expected an integer at row 4 column {i+1}, got '{headers[i]}'")
@@ -555,17 +555,18 @@ def validate_biv_med_tab(filename, input_type, var_name, valid_var_names, label,
     row2_label = 'Medians of'
     validate_csv_07_08(filename, input_type, var_name, valid_var_names, label, schema, row2_label)
 
-def validate_csv_log_reg():
-    # Same as validate_csv_lin_reg except input type 
-    pass
+def validate_csv_09_11(filename, input_type, var_name, valid_var_names, label, schema):
+    pass    
+
+def validate_log_reg(filename, input_type, var_name, valid_var_names, label, schema):
+    validate_csv_09_11(filename, input_type, var_name, valid_var_names, label, schema)
 
 def validate_csv_log_reg_with_cat():
     # Same as validate_csv_lin_reg_with_cat except input type 
     pass
 
-def validate_csv_lin_reg():
-    # Same as validate_csv_log_reg except input type 
-    pass
+def validate_lin_reg(filename, input_type, var_name, valid_var_names, label, schema):
+    validate_csv_09_11(filename, input_type, var_name, valid_var_names, label, schema)
 
 def validate_csv_lin_reg_with_cat():
     # Same as validate_csv_log_reg_with_cat except input type 
