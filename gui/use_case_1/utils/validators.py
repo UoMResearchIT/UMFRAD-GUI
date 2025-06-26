@@ -582,7 +582,7 @@ def validate_csv_09_11(filename, input_type, var_name, valid_var_names, label, s
             raise FileValidationError({label: error_messages})
         if row3[0] != row3_label:
             error_messages.append(f"Expected '{row3_label}' at row 3 column 1, got '{row3[0]}'")
-        if not re.match(r'^-?[0-9]*.?[0-9]+$', row3[1]):
+        if not re.match(r'^-?[0-9]*\.?[0-9]+$', row3[1]):
             error_messages.append(f"Expected a number at row 3 column 2, got '{row3[1]}'")
         for i in range(2, len(row3)):
             if row3[i] != '':
