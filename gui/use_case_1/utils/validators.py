@@ -129,11 +129,13 @@ def validate_data(data, schema, row_num=None):
     FileValidationError is raised if there are errors.
     """
     label = f"Row {row_num}: " if row_num is not None else ''
-    try:
-        jsonschema.validate(data, schema)
-    except ValidationError as e:
-        error_message = get_error_message(e, label)
-        raise FileValidationError(error_message)
+    error_messages = []
+    validator = Draft7Validator(schema)
+    errors = validator.iter_errors(data)
+    for error in errors:
+        error_messages.append(get_error_message(error, label))
+    if error_messages:
+        raise FileValidationError(error_messages)
 
 def convert_values(data, schema):
     headers = schema['required']
