@@ -133,7 +133,7 @@ univ_med_tab_schema = {
     'additionalProperties': False
 }
 
-# The following two schemas are before use in the `validators.validate_csv()` function
+# The following two schemas are modified before use in the `validators.validate_csv()` function
 # The 'variable_placeholder' in schema['required'] is replaced with a 
 # variable name provided in the 'variable names and types' file and the same variable 
 # name is added into 'properties' as a key with the value {'type': 'integer'}.
@@ -154,5 +154,56 @@ biv_med_tab_schema = {
         '^-?[0-9]+$': {'type': 'number'}
     },
     'required': ['variable_placeholder'],
+    'additionalProperties': False
+}
+
+# The following two schemas are modified before use in the `validators.validate_csv()` function
+# schema['properties']['variables']['enum'] is populated with a list of variables names 
+# provided in the 'variable names and types' file
+log_reg_schema = {
+    'type': 'object',
+    'properties': {
+        'Variables': {
+            'type': 'string',
+            'enum': []
+        },
+        'B': {'type': 'number'},
+        'S.E.': {'type': 'number'}
+    },
+    'required': ['Variables', 'B', 'S.E.'],
+    'additionalProperties': False
+}
+lin_reg_schema = {
+    'type': 'object',
+    'properties': {
+        'Variables': {
+            'type': 'string',
+            'enum': []
+        },
+        'B': {'type': 'number'},
+        'S.E.': {'type': 'number'}
+    },
+    'required': ['Variables', 'B', 'S.E.'],
+    'additionalProperties': False
+}
+
+log_lin_reg_constant_schema = {
+    'type': 'object',
+    'properties': {
+        'Variables': {'const': 'Constant'},
+        'B': {
+            'anyOf': [
+                {'type': 'number'},
+                {'type': 'string', 'enum': ['']}
+            ]
+        },
+        'S.E.': {
+            'anyOf': [
+                {'type': 'number'},
+                {'type': 'string', 'enum': ['']}
+            ]
+        },
+    },
+    'required': ['Variables', 'B', 'S.E.'],
     'additionalProperties': False
 }
