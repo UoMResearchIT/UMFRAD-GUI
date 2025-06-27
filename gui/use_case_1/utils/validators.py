@@ -90,6 +90,8 @@ def get_error_message(error, label='', path=None):
             except ValidationError as e:
                 details.append(get_error_message(e, path=path))
         error_message = ', '.join(details)
+    elif error.validator == 'pattern':
+        error_message = f"{label}{path} does not match any valid input pattern"
     return error_message
 
 def validate_input_type(row, input_type, label):
@@ -135,7 +137,7 @@ def validate_data(data, schema, row_num=None):
     for error in errors:
         error_messages.append(get_error_message(error, label))
     if error_messages:
-        raise FileValidationError(error_messages)
+        raise FileValidationError("\n- ".join(error_messages))
 
 def convert_values(data, schema):
     headers = schema['required']
@@ -147,7 +149,7 @@ def convert_values(data, schema):
         # Get property
         property = schema['properties'].get(header, None)
         # Try 'patternProperties' if the key does not exist in 'properties'
-        if property is None:
+        if property is None and 'patternProperties' in schema:
             for pattern in schema['patternProperties'].keys():
                 if re.match(pattern, header):
                     property = schema['patternProperties'][pattern]
@@ -584,8 +586,8 @@ def validate_csv_09_11(filename, input_type, var_name, valid_var_names, label, s
             raise FileValidationError({label: error_messages})
         if row3[0] != row3_label:
             error_messages.append(f"Expected '{row3_label}' at row 3 column 1, got '{row3[0]}'")
-        if not re.match(r'^-?[0-9]*\.?[0-9]+$', row3[1]):
-            error_messages.append(f"Expected a number at row 3 column 2, got '{row3[1]}'")
+        if not re.match(r'^-?[0-9]*\.?[0-9]+$', row3[1]) and row3[1] != '':
+            error_messages.append(f"Expected a number or an empty cell at row 3 column 2, got '{row3[1]}'")
         for i in range(2, len(row3)):
             if row3[i] != '':
                 error_messages.append(f"Expected empty cell at row 3 column {i+1}, got '{row3[i]}'")
@@ -606,7 +608,7 @@ def validate_csv_09_11(filename, input_type, var_name, valid_var_names, label, s
         dict_reader = csv.DictReader(filtered_rows, fieldnames=headers, delimiter=',')
 
         # Row 5
-        const_schema = schemas.log_lin_reg_constant_schema
+        const_schema = schemas.reg_constant_schema
         row5 = convert_values(next(dict_reader), const_schema)
         try:
             validate_data(row5, const_schema, i+6)
@@ -630,21 +632,106 @@ def validate_csv_09_11(filename, input_type, var_name, valid_var_names, label, s
         if error_messages:
             raise FileValidationError({label: error_messages})
 
+def validate_csv_10_12(filename, input_type, var_name, valid_var_names, label, schema, row3_label):
+    error_messages = []
+    with open(filename, newline='') as file:
+        # Input type validation
+        row1 = next(file).strip().split(',')
+        validate_input_type(row1, input_type, label)
+
+        # Preprocessing
+        row2 = next(file).strip().split(',')
+        if len(row2) < 2:
+            error_messages.append(f"Not enough values in row 2. Require 2, got {len(row2)} ({row2})")
+            raise FileValidationError({label: error_messages})
+        if row2[0] != 'Target':
+            error_messages.append(f"Expected 'Target' at row 2 column 1, got '{row2[0]}'")
+        if row2[1] not in valid_var_names:
+            error_messages.append(f"Expected a valid variable from {valid_var_names} at row 2 column 2, got '{row2[1]}'")
+        for i in range(2, len(row2)):
+            if row2[i] != '':
+                error_messages.append(f"Expected empty cell at row 2 column {i+1}, got '{row2[i]}'")
+        if error_messages:
+            raise FileValidationError({label: error_messages})
+        row3 = next(file).strip().split(',')
+        if len(row3) < 2:
+            error_messages.append(f"Not enough values in row 3. Require 2, got {len(row3)} ({row3})")
+            raise FileValidationError({label: error_messages})
+        if row3[0] != row3_label:
+            error_messages.append(f"Expected '{row3_label}' at row 3 column 1, got '{row3[0]}'")
+        if not re.match(r'^-?[0-9]*\.?[0-9]+$', row3[1]) and row3[1] != '':
+            error_messages.append(f"Expected a number or an empty cell at row 3 column 2, got '{row3[1]}'")
+        for i in range(2, len(row3)):
+            if row3[i] != '':
+                error_messages.append(f"Expected empty cell at row 3 column {i+1}, got '{row3[i]}'")
+        if error_messages:
+            raise FileValidationError({label: error_messages})
+        filtered_rows = file
+
+        # Main validation section
+
+        # Headers
+        headers = next(filtered_rows).strip().split(',')
+        try:
+            validate_headers(headers, schema['required'])
+        except FileValidationError as e:
+            raise FileValidationError({label: e.messages})
+        
+        # Create reader object
+        dict_reader = csv.DictReader(filtered_rows, fieldnames=headers, delimiter=',')
+
+        # Row 5
+        const_schema = schemas.reg_constant_schema
+        row5 = convert_values(next(dict_reader), const_schema)
+        try:
+            validate_data(row5, const_schema, i+6)
+        except FileValidationError as e:
+            error_messages.append(e.message)
+
+        # Data
+        data_rows = 0
+        var_count = 0
+        var_ref_count = 0
+        joined_var_names = "|".join(valid_var_names)
+        schema['properties']['Variables']['pattern'] = f'^({joined_var_names})(_[0-9]+)?(_ref)?$'
+        for i, row in enumerate(dict_reader):
+            data_rows += 1
+            if re.match(f'^({joined_var_names})(_[0-9]+)?$', row[0]):
+                var_count += 1
+            if re.match(f'^({joined_var_names})(_[0-9]+)?(_ref)$', row[0]):
+                var_ref_count += 1
+            # Use const_schema as convert_values() doesn't support schema with if-then-else structure
+            row = convert_values(row, const_schema)
+            try:
+                validate_data(row, schema, i+6)
+            except FileValidationError as e:
+                error_messages.append(e.message)
+
+        if data_rows == 0:
+            error_messages.append(f"There must be one or more rows of data")
+        if data_rows != 0 and var_count == 0:
+            error_messages.append(f"There must be one or more rows with valid variable names")
+        if data_rows != 0 and var_ref_count == 0:
+            error_messages.append(f"There must be one or more rows with valid variable names ending in '_ref'")
+
+        if error_messages:
+            raise FileValidationError({label: error_messages})
+
 def validate_log_reg(filename, input_type, var_name, valid_var_names, label, schema):
     row3_label = 'Log-Likelihood'
     validate_csv_09_11(filename, input_type, var_name, valid_var_names, label, schema, row3_label)
 
-def validate_csv_log_reg_with_cat():
-    # Same as validate_csv_lin_reg_with_cat except input type 
-    pass
+def validate_log_reg_with_cat(filename, input_type, var_name, valid_var_names, label, schema):
+    row3_label = 'Log-Likelihood'
+    validate_csv_10_12(filename, input_type, var_name, valid_var_names, label, schema, row3_label)
 
 def validate_lin_reg(filename, input_type, var_name, valid_var_names, label, schema):
     row3_label = 'R-squared'
     validate_csv_09_11(filename, input_type, var_name, valid_var_names, label, schema, row3_label)
 
-def validate_csv_lin_reg_with_cat():
-    # Same as validate_csv_log_reg_with_cat except input type 
-    pass
+def validate_lin_reg_with_cat(filename, input_type, var_name, valid_var_names, label, schema):
+    row3_label = 'R-squared'
+    validate_csv_10_12(filename, input_type, var_name, valid_var_names, label, schema, row3_label)
 
 def validate_csv_corr_mat():
     pass

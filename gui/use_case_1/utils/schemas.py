@@ -158,7 +158,7 @@ biv_med_tab_schema = {
 }
 
 # The following two schemas are modified before use in the `validators.validate_csv()` function
-# schema['properties']['variables']['enum'] is populated with a list of variables names 
+# schema['properties']['variables']['enum'] is populated with a list of variable names 
 # provided in the 'variable names and types' file
 log_reg_schema = {
     'type': 'object',
@@ -187,7 +187,78 @@ lin_reg_schema = {
     'additionalProperties': False
 }
 
-log_lin_reg_constant_schema = {
+# The following two schemas are modified before use in the `validators.validate_csv()` function
+# schema['properties']['variables']['pattern'] is populated with regex '^(VARS)(_[0-9]+)?(_ref)?$', 
+# where 'VARS' is the variable names provided in the 'variable names and types' file 
+# joined by '|' (e.g. AGE|HEIGHT|...)
+log_reg_with_cat_schema = {
+    'type': 'object',
+    'properties': {
+        'Variables': {
+            'type': 'string',
+            'pattern': ''
+        },
+        'B': {},
+        'S.E.': {}
+    },
+    'if': {
+        'properties': {
+            'Variables': {
+                'type': 'string',
+                'pattern': '^.*(_ref)$'
+            },
+        },
+    },
+    'then': {
+        'properties': {
+            'B': {'const': ''},
+            'S.E.': {'const': ''}
+        }
+    },
+    'else': {
+        'properties': {
+            'B': {'type': 'number'},
+            'S.E.': {'type': 'number'}
+        }
+    },
+    'required': ['Variables', 'B', 'S.E.'],
+    'additionalProperties': False
+}
+lin_reg_with_cat_schema = {
+    'type': 'object',
+    'properties': {
+        'Variables': {
+            'type': 'string',
+            'pattern': ''
+        },
+        'B': {},
+        'S.E.': {}
+    },
+    'if': {
+        'properties': {
+            'Variables': {
+                'type': 'string',
+                'pattern': '^.*(_ref)$'
+            },
+        },
+    },
+    'then': {
+        'properties': {
+            'B': {'const': ''},
+            'S.E.': {'const': ''}
+        }
+    },
+    'else': {
+        'properties': {
+            'B': {'type': 'number'},
+            'S.E.': {'type': 'number'}
+        }
+    },
+    'required': ['Variables', 'B', 'S.E.'],
+    'additionalProperties': False
+}
+
+reg_constant_schema = {
     'type': 'object',
     'properties': {
         'Variables': {'const': 'Constant'},
