@@ -66,9 +66,10 @@ jobs:
           path: Output/EDASIDAGUISetup.exe
         if: ${{ github.event_name == 'workflow_dispatch' }}
       
-      - name: Upload dist and installer to the release
+      - name: Upload dist to the release
         run: |
-          Compress-Archive -Path $env:GITHUB_WORKSPACE\main.dist -DestinationPath $env:GITHUB_WORKSPACE\EDASIDAGUI.zip
+          Rename-Item -Path $env:GITHUB_WORKSPACE\main.dist -NewName EDASIDAGUI
+          Compress-Archive -Path $env:GITHUB_WORKSPACE\EDASIDAGUI, $env:GITHUB_WORKSPACE\UMFRAD\templates, $env:GITHUB_WORKSPACE\UMFRAD\data\example -DestinationPath $env:GITHUB_WORKSPACE\EDASIDAGUI.zip
           gh release upload "$env:GITHUB_REF_NAME" EDASIDAGUI.zip
         env:
           GITHUB_TOKEN: ${{ github.token }}
