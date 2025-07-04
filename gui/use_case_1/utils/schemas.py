@@ -278,3 +278,21 @@ reg_constant_schema = {
     'required': ['Variables', 'B', 'S.E.'],
     'additionalProperties': False
 }
+
+# This schema is modified before use in the `validators.validate_csv()` function
+# corr_mat_schema['required'] is populated with headers which will be a list of
+# variable names provided in the 'variable names and types' file
+# A key and value pair will be added to corr_mat_schema['patternProperties'], 
+# where the key is a regex of the vars and the value is {'type': 'number'}
+corr_mat_schema = {
+    'type': 'object',
+    'properties': {
+        '': {
+            'type': 'string',
+            'pattern': ''
+        },
+    },
+    'patternProperties': {},
+    'required': [''],
+    'additionalProperties': False
+}

@@ -75,6 +75,7 @@ def get_error_message(error, label='', path=None):
     elif error.validator == 'additionalProperties':
         additional_values = error.instance.get(None, [])
         if additional_values:
+            # TODO: Remove hard coded 2
             error_message = f"{label}Additional values are not allowed (expected {2}, got {2 + len(additional_values)})"
     elif error.validator == 'minLength' and error.validator_value == 1:
         # Required string
@@ -130,6 +131,10 @@ def validate_data(data, schema, row_num=None):
     This function validates a row of data against the schema.
     FileValidationError is raised if there are errors.
     """
+    # TODO: Fix additionalProperties validator for schemas with patternProperties
+    # additional_values = data.pop(None, None)
+    # if additional_values is not None:
+    #     data['None'] = additional_values
     label = f"Row {row_num}: " if row_num is not None else ''
     error_messages = []
     validator = Draft7Validator(schema)
@@ -733,8 +738,77 @@ def validate_lin_reg_with_cat(filename, input_type, var_name, valid_var_names, l
     row3_label = 'R-squared'
     validate_csv_10_12(filename, input_type, var_name, valid_var_names, label, schema, row3_label)
 
-def validate_csv_corr_mat():
-    pass
+def validate_corr_mat(filename, input_type, var_name, valid_var_names, label, schema):
+    error_messages = []
+    row2_label = 'Correlation'
+    corr_type = ['Pearson', 'Kendall', 'Spearman']
+    with open(filename, newline='') as file:
+        # Input type validation
+        row1 = next(file).strip().split(',')
+        validate_input_type(row1, input_type, label)
+
+        # Preprocessing
+        row2 = next(file).strip().split(',')
+        if len(row2) < 2:
+            error_messages.append(f"Not enough values in row 2. Require 2, got {len(row2)} ({row2})")
+            raise FileValidationError({label: error_messages})
+        if row2[0] != row2_label:
+            error_messages.append(f"Expected '{row2_label}' at row 2 column 1, got '{row2[0]}'")
+        if row2[1] not in corr_type:
+            error_messages.append(f"Expected a valid correlation type from {corr_type} at row 2 column 2, got '{row2[1]}'")
+        for i in range(2, len(row2)):
+            if row2[i] != '':
+                error_messages.append(f"Expected empty cell at row 2 column {i+1}, got '{row2[i]}'")
+        if error_messages:
+            raise FileValidationError({label: error_messages})
+        filtered_rows = file
+
+        # Main validation section
+
+        # Headers
+        headers = next(filtered_rows).strip().split(',')
+        if len(headers) < 3:
+            error_messages.append(f"Expected 3 or more values at row 3, got {len(headers)} ({headers})")
+            raise FileValidationError({label: error_messages})
+        for i in range(1, len(headers)):
+            if headers[i] in valid_var_names:
+                schema['required'].append(headers[i])
+        if error_messages:
+            raise FileValidationError({label: error_messages})
+        try:
+            validate_headers(headers, schema['required'])
+        except FileValidationError as e:
+            raise FileValidationError({label: e.messages})
+
+        # Data
+        data_rows = 0
+        var_num = len(headers) - 1 
+        joined_var_names = "|".join(valid_var_names)
+        schema['properties']['']['pattern'] = f'^{joined_var_names}$'
+        schema['patternProperties'][f'^{joined_var_names}$'] = {'type': 'number'}
+        dict_reader = csv.DictReader(filtered_rows, fieldnames=headers, delimiter=',')
+        for i, row in enumerate(dict_reader):
+            data_rows += 1
+            row = convert_values(row, schema)
+            if data_rows > var_num:
+                error_messages.append(f"Expected {var_num} rows of data only")
+                raise FileValidationError({label: error_messages})
+            if row[''] != headers[i+1]:
+                error_messages.append(f"Expected {headers[i+1]} at row {i+4} column 1, got '{row['']}'")
+            if row[headers[i+1]] != 1:
+                error_messages.append(f"Expected number '1' at row {i+4} column {i+1}, got '{row[headers[i+1]]}'")
+            try:
+                validate_data(row, schema, i+4)
+            except FileValidationError as e:
+                error_messages.append(e.message)
+
+        if data_rows < 2:
+            error_messages.append(f"There must be two or more rows of data")
+        if data_rows < var_num:
+            error_messages.append(f"Expected {var_num} rows of data, got {data_rows}")
+
+        if error_messages:
+            raise FileValidationError({label: error_messages})
 
 def validate_csv_pca():
     pass
