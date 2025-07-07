@@ -344,3 +344,37 @@ pca_schema_3 = {
     'required': ['Correlation between'],
     'additionalProperties': False
 }
+
+# This schema is modified before use in the `validators.validate_csv()` function
+# k_means_schema['required'] is populated with headers which will be a list of
+# integers starting from 1
+# The value of pca_schema_2['properties']['Variable']['pattern'] will be a
+# regex of the vars
+k_means_schema = {
+    'type': 'object',
+    'properties': {
+        'Variable': {
+            'type': 'string',
+            'pattern': ''
+        },
+    },
+    'patternProperties': {
+        '^-?[0-9]+$': {'type': 'number'}
+    },
+    'required': ['Variable'],
+    'additionalProperties': False
+}
+
+k_means_schema_2 = {
+    'type': 'object',
+    'properties': {
+        'Number of cases in each cluster': {'enum': ['']},
+        'Cluster': {
+            'type': 'integer',
+            'minimum': 1
+        },
+        'N': {'type': 'integer'}
+    },
+    'required': ['Number of cases in each cluster', 'Cluster', 'N'],
+    'additionalProperties': False
+}

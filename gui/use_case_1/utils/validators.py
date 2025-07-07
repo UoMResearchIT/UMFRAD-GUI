@@ -123,8 +123,8 @@ def validate_headers(headers, required_headers, row_num=None):
     # (only when number of headers is greater than or equal to number of required headers)
     for i, required_header in enumerate(required_headers):
         if required_header != headers[i]:
-            location_text += f'in column {i+1}' if location_text == '' else f'column {i+1}'
-            error_messages.append(f"'{required_header}' is a required header {location_text}")
+            col_location_text = f'in column {i+1}' if location_text == '' else f'{location_text}column {i+1}'
+            error_messages.append(f"'{required_header}' is a required header {col_location_text}")
     if error_messages:
         raise FileValidationError(error_messages)
 
@@ -988,8 +988,102 @@ def validate_pca(filename, input_type, var_name, valid_var_names, label, schema)
         if error_messages:
             raise FileValidationError({label: error_messages})
 
-def validate_csv_k_means():
-    pass
+def validate_k_means(filename, input_type, var_name, valid_var_names, label, schema):
+    error_messages = []
+    row2_1 = 'Final cluster centres'
+    row2_2 = 'Cluster'
+    with open(filename, newline='') as file:
+        # Input type validation
+        row1 = next(file).strip().split(',')
+        validate_input_type(row1, input_type, label)
 
-# TODO: Preprocessing for templates 07, 08, 09, 10, 11, 12, 13, 14, 15
-# TODO: Templates 14, 15 might also require two schemas
+        # Preprocessing
+        row2 = next(file).strip().split(',')
+        if len(row2) < 2:
+            error_messages.append(f"Not enough values in row 2. Require 2, got {len(row2)} ({row2})")
+            raise FileValidationError({label: error_messages})
+        if row2[0] != row2_1:
+            error_messages.append(f"Expected '{row2_1}' at row 2 column 1, got '{row2[0]}'")
+        if row2[1] != row2_2:
+            error_messages.append(f"Expected '{row2_2}' at row 2 column 1, got '{row2[1]}'")
+        for i in range(2, len(row2)):
+            if row2[i] != '':
+                error_messages.append(f"Expected empty cell at row 2 column {i+1}, got '{row2[i]}'")
+        if error_messages:
+            raise FileValidationError({label: error_messages})
+        filtered_rows = itertools.takewhile(lambda line: line.strip().split(',')[0] != '', file)
+
+        # First validation section
+
+        # Headers
+        headers = next(filtered_rows).strip().split(',')
+        if len(headers) < 3:
+            error_messages.append(f"Expected 3 or more values at row 3, got {len(headers)} ({headers})")
+            raise FileValidationError({label: error_messages})
+        for i in range(1, len(headers)):
+            if re.match(r'^-?[0-9]+$', headers[i]):
+                schema['required'].append(str(i))
+            else:
+                error_messages.append(f"Expected an integer at row 3 column {i+1}, got '{headers[i]}'")
+        if error_messages:
+            raise FileValidationError({label: error_messages})
+        try:
+            validate_headers(headers, schema['required'])
+        except FileValidationError as e:
+            raise FileValidationError({label: e.messages})
+
+        # Data
+        data_rows = 0
+        joined_var_names = "|".join(valid_var_names)
+        schema['properties']['Variable']['pattern'] = f'^{joined_var_names}$'
+        dict_reader = csv.DictReader(filtered_rows, fieldnames=headers, delimiter=',')
+        for i, row in enumerate(dict_reader):
+            data_rows += 1
+            row = convert_values(row, schema)
+            try:
+                validate_data(row, schema, 4+i)
+            except FileValidationError as e:
+                error_messages.append(e.message)
+
+        if error_messages:
+            raise FileValidationError({label: error_messages})
+        
+        # Second validation section
+
+        schema = getattr(schemas, input_type + '_schema_2')
+        filtered_rows = file
+
+        # TODO: Check EOF
+
+        # Headers
+        headers = next(filtered_rows).strip().split(',')
+        row_num = data_rows+5
+        if len(headers) < 3:
+            error_messages.append(f"Expected 3 or more values at row {row_num}, got {len(headers)} ({headers})")
+            raise FileValidationError({label: error_messages})
+        try:
+            validate_headers(headers, schema['required'], row_num)
+        except FileValidationError as e:
+            raise FileValidationError({label: e.messages})
+
+        # Data
+        data_rows = 0
+        sorted = True
+        dict_reader = csv.DictReader(filtered_rows, fieldnames=headers, delimiter=',')
+        for i, row in enumerate(dict_reader):
+            data_rows += 1
+            row = convert_values(row, schema)
+            try:
+                validate_data(row, schema, row_num+1+i)
+                if row['Cluster'] != data_rows:
+                    sorted = False
+            except FileValidationError as e:
+                error_messages.append(e.message)
+
+        if data_rows < 2:
+            error_messages.append(f"There must be two or more rows of data from row {row_num+1}")
+        if not sorted:
+            error_messages.append(f"Values in column 2 from row {row_num+1} must be sequentially numbered, starting from 1")
+
+        if error_messages:
+            raise FileValidationError({label: error_messages})
