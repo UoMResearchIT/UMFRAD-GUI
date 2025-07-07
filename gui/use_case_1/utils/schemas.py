@@ -296,3 +296,51 @@ corr_mat_schema = {
     'required': [''],
     'additionalProperties': False
 }
+
+pca_schema = {
+    'type': 'object',
+    'properties': {
+        'Component': {
+            'type': 'integer',
+            'minimum': 1
+        },
+        '% of Variance': {'type': 'number'}
+    },
+    'required': ['Component', '% of Variance'],
+    'additionalProperties': False
+}
+
+# This schema is modified before use in the `validators.validate_csv()` function
+# pca_schema_2['required'] is populated with headers which will be a list of
+# integers provided by the 'Component' column in the same file
+# The value of pca_schema_2['properties']['Variable']['pattern'] will be a
+# regex of the vars
+pca_schema_2 = {
+    'type': 'object',
+    'properties': {
+        'Variable': {
+            'type': 'string',
+            'pattern': ''
+        },
+    },
+    'patternProperties': {
+        '^-?[0-9]+$': {'type': 'number'}
+    },
+    'required': ['Variable'],
+    'additionalProperties': False
+}
+
+# This schema is modified before use in the `validators.validate_csv()` function
+# pca_schema_3['required'] is populated with headers which will be a list of
+# integers provided by the 'Component' column in the same file
+pca_schema_3 = {
+    'type': 'object',
+    'properties': {
+        'Correlation between': {'type': 'integer'}
+    },
+    'patternProperties': {
+        '^-?[0-9]+$': {'type': 'number'}
+    },
+    'required': ['Correlation between'],
+    'additionalProperties': False
+}
