@@ -85,7 +85,7 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         self.mut_all_chk.stateChanged.connect(self.mutate_all_check_changed)
 
         # Settings widgets 
-        self.population_size = EvenSpinBox(min=2, max=100, value=24)
+        self.population_size = EvenSpinBox(min=4, max=100, value=24)
         self.population_size.setObjectName('population_size')
         self.mut_vars = CheckableComboBox()
         self.mut_vars.setObjectName('mut_vars')
