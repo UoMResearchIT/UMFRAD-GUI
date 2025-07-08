@@ -90,7 +90,7 @@ def get_error_message(error, label='', path=None):
                 jsonschema.validate(error.instance, schema)
             except ValidationError as e:
                 details.append(get_error_message(e, path=path))
-        error_message = ', '.join(details)
+        error_message = f"{label}{', '.join(details)}"
     elif error.validator == 'pattern':
         error_message = f"{label}{path} does not match any valid input pattern"
     return error_message
@@ -703,9 +703,9 @@ def validate_csv_10_12(filename, input_type, var_name, valid_var_names, label, s
         schema['properties']['Variables']['pattern'] = f'^({joined_var_names})(_[0-9]+)?(_ref)?$'
         for i, row in enumerate(dict_reader):
             data_rows += 1
-            if re.match(f'^({joined_var_names})(_[0-9]+)?$', row[0]):
+            if re.match(f'^({joined_var_names})(_[0-9]+)?$', row['Variables']):
                 var_count += 1
-            if re.match(f'^({joined_var_names})(_[0-9]+)?(_ref)$', row[0]):
+            if re.match(f'^({joined_var_names})(_[0-9]+)?(_ref)$', row['Variables']):
                 var_ref_count += 1
             # Use const_schema as convert_values() doesn't support schema with if-then-else structure
             row = convert_values(row, const_schema)

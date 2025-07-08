@@ -218,7 +218,12 @@ log_reg_with_cat_schema = {
     'else': {
         'properties': {
             'B': {'type': 'number'},
-            'S.E.': {'type': 'number'}
+            'S.E.': {
+                'anyOf': [
+                    {'type': 'number'},
+                    {'type': 'string', 'enum': ['']}
+                ]
+            },
         }
     },
     'required': ['Variables', 'B', 'S.E.'],
@@ -251,7 +256,12 @@ lin_reg_with_cat_schema = {
     'else': {
         'properties': {
             'B': {'type': 'number'},
-            'S.E.': {'type': 'number'}
+            'S.E.': {
+                'anyOf': [
+                    {'type': 'number'},
+                    {'type': 'string', 'enum': ['']}
+                ]
+            },
         }
     },
     'required': ['Variables', 'B', 'S.E.'],
