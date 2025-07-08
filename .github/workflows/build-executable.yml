@@ -66,10 +66,15 @@ jobs:
           path: Output/EDASIDAGUISetup.exe
         if: ${{ github.event_name == 'workflow_dispatch' }}
       
-      - name: Upload dist to the release
+      - name: Zip dist and csv files
         run: |
           Rename-Item -Path $env:GITHUB_WORKSPACE\main.dist -NewName EDASIDAGUI
+          Remove-Item $env:GITHUB_WORKSPACE\UMFRAD\data\example\*.csv.license
           Compress-Archive -Path $env:GITHUB_WORKSPACE\EDASIDAGUI, $env:GITHUB_WORKSPACE\UMFRAD\templates, $env:GITHUB_WORKSPACE\UMFRAD\data\example -DestinationPath $env:GITHUB_WORKSPACE\EDASIDAGUI.zip
+        if: ${{ github.event_name == 'release' && github.event.action == 'published' }}
+
+      - name: Upload zip to the release
+        run: |
           gh release upload "$env:GITHUB_REF_NAME" EDASIDAGUI.zip
         env:
           GITHUB_TOKEN: ${{ github.token }}
