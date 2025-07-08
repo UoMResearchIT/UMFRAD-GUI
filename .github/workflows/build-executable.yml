@@ -36,7 +36,7 @@ jobs:
                  --standalone `
                  --noinclude-pytest-mode=nofollow `
                  --plugin-enable=pyside6 `
-                 --include-qt-plugins=all
+                 --include-qt-plugins=sensible
         env:
           BASE_PATH: "UMFRAD\\code"
           FIND: "import EA_utility_risk_functions"
