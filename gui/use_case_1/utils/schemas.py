@@ -314,10 +314,10 @@ pca_schema = {
             'type': 'integer',
             'minimum': 1
         },
-        '% of Variance': {'type': 'number'}
+        '% of Variance': {'type': 'number'},
+        '': {'const': ''},
     },
-    'required': ['Component', '% of Variance'],
-    'additionalProperties': False
+    'required': ['Component', '% of Variance']
 }
 
 # This schema is modified before use in the `validators.validate_csv()` function
