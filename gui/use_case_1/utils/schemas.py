@@ -142,7 +142,12 @@ biv_mean_tab_schema = {
     'type': 'object',
     'properties': {},
     'patternProperties': {
-        '^-?[0-9]+$': {'type': 'number'}
+        '^-?[0-9]+$': {
+            'anyOf': [
+                {'type': 'number'},
+                {'type': 'string', 'enum': ['']}
+            ]
+        }
     },
     'required': ['variable_placeholder'],
     'additionalProperties': False
@@ -151,7 +156,12 @@ biv_med_tab_schema = {
     'type': 'object',
     'properties': {},
     'patternProperties': {
-        '^-?[0-9]+$': {'type': 'number'}
+        '^-?[0-9]+$': {
+            'anyOf': [
+                {'type': 'number'},
+                {'type': 'string', 'enum': ['']}
+            ]
+        }
     },
     'required': ['variable_placeholder'],
     'additionalProperties': False

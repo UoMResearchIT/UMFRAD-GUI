@@ -241,7 +241,6 @@ class TestTemplate07Validation(unittest.TestCase):
     def test_valid(self):
         path = os.path.join(self.data_path, 'valid/07_biv_mean_tab.csv')
         validators.validate_biv_mean_tab(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
-        # TODO: Check why this fails
     
     def test_invalid_var(self):
         self.fail("WIP")
@@ -273,7 +272,6 @@ class TestTemplate08Validation(unittest.TestCase):
     def test_valid(self):
         path = os.path.join(self.data_path, 'valid/08_biv_med_tab.csv')
         validators.validate_biv_med_tab(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
-        # TODO: Check why this fails
 
     def test_invalid_var(self):
         self.fail("WIP")
