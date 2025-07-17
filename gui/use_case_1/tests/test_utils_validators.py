@@ -8,29 +8,22 @@ import unittest
 import warnings
 
 from copy import deepcopy
+from decimal import getcontext
 
-from ..models.file import FileModel
 from ..utils import validators, schemas
 from ..utils.exceptions import FileValidationError
 
-# app = QApplication(sys.argv)
+getcontext().prec = 5
 
 
-# class TestValidators(unittest.TestCase):
-#     def setUp(self):
-#         warnings.simplefilter('ignore', category=DeprecationWarning)
-#         current_path = os.path.dirname(os.path.realpath(__file__))
-#         data_path = os.path.join(current_path, '../../..', 'data/test')
-#         self.var_info_file = FileModel(os.path.join(data_path, 'valid/01_var_names_and_types.csv'), FileModel.Type.VAR_INFO, FileModel.ValidationStatus.PENDING)
-#         # FileModel(filename, file_type, FileModel.ValidationStatus.PENDING, var_name)
-#         # FileModel(filename, var_type, FileModel.ValidationStatus.PENDING)
-#         # self.widget = MainWidget()
+class TestValidators(unittest.TestCase):
+    def setUp(self):
+        warnings.simplefilter('ignore', category=DeprecationWarning)
+        current_path = os.path.dirname(os.path.realpath(__file__))
+        self.data_path = os.path.join(current_path, '../../..', 'data/test')
 
-#     def test_input_defaults(self):
-#         print(self.var_info_file.path)
-        
-#         validators.validate_csv(self.var_info_file.path)
-#         # self.assertRaises()
+    def test_validate_csv_invalid_row1(self):
+        self.fail("WIP")
 
 
 class TestTemplate01Validation(unittest.TestCase):
@@ -71,10 +64,19 @@ class TestTemplate02Validation(unittest.TestCase):
         validators.validate_univ_tab(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
 
     def test_invalid_var(self):
-        self.fail("WIP")
+        path = os.path.join(self.data_path, 'invalid/02_invalid_variable.csv')
+        with self.assertRaises(FileValidationError) as context:
+            validators.validate_univ_tab(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
+        self.assertIn('Expected a valid variable from', str(context.exception))
+        self.assertIn('UNKNOWN', str(context.exception))
 
     def test_invalid_row1(self):
-        self.fail("WIP")
+        values = ['Input Type', self.input_type]
+        for i, v in enumerate(values):
+            path = os.path.join(self.data_path, f'invalid/invalid_row1_{i+1}.csv')
+            with self.assertRaises(FileValidationError) as context:
+                validators.validate_univ_tab(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
+            self.assertIn(f'\'{v}\' was expected at row 1 column {i+1}', str(context.exception))
 
     def test_invalid_header(self):
         self.fail("WIP")
@@ -101,10 +103,19 @@ class TestTemplate03Validation(unittest.TestCase):
         validators.validate_cont_var(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
     
     def test_invalid_var(self):
-        self.fail("WIP")
+        path = os.path.join(self.data_path, 'invalid/03_invalid_variable.csv')
+        with self.assertRaises(FileValidationError) as context:
+            validators.validate_cont_var(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
+        self.assertIn('Expected a valid variable from', str(context.exception))
+        self.assertIn('UNKNOWN', str(context.exception))
 
     def test_invalid_row1(self):
-        self.fail("WIP")
+        values = ['Input Type', self.input_type]
+        for i, v in enumerate(values):
+            path = os.path.join(self.data_path, f'invalid/invalid_row1_{i+1}.csv')
+            with self.assertRaises(FileValidationError) as context:
+                validators.validate_cont_var(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
+            self.assertIn(f'\'{v}\' was expected at row 1 column {i+1}', str(context.exception))
 
     def test_invalid_header(self):
         self.fail("WIP")
@@ -132,6 +143,29 @@ class TestTemplate04Validation(unittest.TestCase):
         path = os.path.join(self.data_path, 'valid/04_biv_cat.csv')
         validators.validate_biv_cat(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
 
+    def test_invalid_var(self):
+        paths = ['invalid/04_invalid_variable_1.csv', 'invalid/04_invalid_variable_2.csv']
+        for p in paths:
+            path = os.path.join(self.data_path, p)
+            with self.assertRaises(FileValidationError) as context:
+                validators.validate_biv_cat(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
+            self.assertIn('Expected a valid variable from', str(context.exception))
+            self.assertIn('UNKNOWN', str(context.exception))
+
+    def test_invalid_row1(self):
+        values = ['Input Type', self.input_type]
+        for i, v in enumerate(values):
+            path = os.path.join(self.data_path, f'invalid/invalid_row1_{i+1}.csv')
+            with self.assertRaises(FileValidationError) as context:
+                validators.validate_biv_cat(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
+            self.assertIn(f'\'{v}\' was expected at row 1 column {i+1}', str(context.exception))
+
+    def test_invalid_header(self):
+        self.fail("WIP")
+
+    def test_invalid_data(self):
+        self.fail("WIP")
+
 
 class TestTemplate05Validation(unittest.TestCase):
     def setUp(self):
@@ -145,6 +179,23 @@ class TestTemplate05Validation(unittest.TestCase):
     def test_valid(self):
         path = os.path.join(self.data_path, 'valid/05_univ_mean_tab.csv')
         validators.validate_univ_mean_tab(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
+
+    def test_invalid_var(self):
+        self.fail("WIP")
+
+    def test_invalid_row1(self):
+        values = ['Input Type', self.input_type]
+        for i, v in enumerate(values):
+            path = os.path.join(self.data_path, f'invalid/invalid_row1_{i+1}.csv')
+            with self.assertRaises(FileValidationError) as context:
+                validators.validate_univ_mean_tab(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
+            self.assertIn(f'\'{v}\' was expected at row 1 column {i+1}', str(context.exception))
+
+    def test_invalid_header(self):
+        self.fail("WIP")
+
+    def test_invalid_data(self):
+        self.fail("WIP")
 
 
 class TestTemplate06Validation(unittest.TestCase):
@@ -160,6 +211,23 @@ class TestTemplate06Validation(unittest.TestCase):
         path = os.path.join(self.data_path, 'valid/06_univ_med_tab.csv')
         validators.validate_univ_med_tab(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
 
+    def test_invalid_var(self):
+        self.fail("WIP")
+
+    def test_invalid_row1(self):
+        values = ['Input Type', self.input_type]
+        for i, v in enumerate(values):
+            path = os.path.join(self.data_path, f'invalid/invalid_row1_{i+1}.csv')
+            with self.assertRaises(FileValidationError) as context:
+                validators.validate_univ_med_tab(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
+            self.assertIn(f'\'{v}\' was expected at row 1 column {i+1}', str(context.exception))
+
+    def test_invalid_header(self):
+        self.fail("WIP")
+
+    def test_invalid_data(self):
+        self.fail("WIP")
+
 
 class TestTemplate07Validation(unittest.TestCase):
     def setUp(self):
@@ -174,6 +242,23 @@ class TestTemplate07Validation(unittest.TestCase):
         path = os.path.join(self.data_path, 'valid/07_biv_mean_tab.csv')
         validators.validate_biv_mean_tab(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
         # TODO: Check why this fails
+    
+    def test_invalid_var(self):
+        self.fail("WIP")
+
+    def test_invalid_row1(self):
+        values = ['Input Type', self.input_type]
+        for i, v in enumerate(values):
+            path = os.path.join(self.data_path, f'invalid/invalid_row1_{i+1}.csv')
+            with self.assertRaises(FileValidationError) as context:
+                validators.validate_biv_mean_tab(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
+            self.assertIn(f'\'{v}\' was expected at row 1 column {i+1}', str(context.exception))
+
+    def test_invalid_header(self):
+        self.fail("WIP")
+
+    def test_invalid_data(self):
+        self.fail("WIP")
 
 
 class TestTemplate08Validation(unittest.TestCase):
@@ -190,6 +275,23 @@ class TestTemplate08Validation(unittest.TestCase):
         validators.validate_biv_med_tab(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
         # TODO: Check why this fails
 
+    def test_invalid_var(self):
+        self.fail("WIP")
+
+    def test_invalid_row1(self):
+        values = ['Input Type', self.input_type]
+        for i, v in enumerate(values):
+            path = os.path.join(self.data_path, f'invalid/invalid_row1_{i+1}.csv')
+            with self.assertRaises(FileValidationError) as context:
+                validators.validate_biv_med_tab(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
+            self.assertIn(f'\'{v}\' was expected at row 1 column {i+1}', str(context.exception))
+
+    def test_invalid_header(self):
+        self.fail("WIP")
+
+    def test_invalid_data(self):
+        self.fail("WIP")
+
 
 class TestTemplate09Validation(unittest.TestCase):
     def setUp(self):
@@ -203,6 +305,23 @@ class TestTemplate09Validation(unittest.TestCase):
     def test_valid(self):
         path = os.path.join(self.data_path, 'valid/09_log_reg.csv')
         validators.validate_log_reg(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
+
+    def test_invalid_var(self):
+        self.fail("WIP")
+
+    def test_invalid_row1(self):
+        values = ['Input Type', self.input_type]
+        for i, v in enumerate(values):
+            path = os.path.join(self.data_path, f'invalid/invalid_row1_{i+1}.csv')
+            with self.assertRaises(FileValidationError) as context:
+                validators.validate_log_reg(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
+            self.assertIn(f'\'{v}\' was expected at row 1 column {i+1}', str(context.exception))
+
+    def test_invalid_header(self):
+        self.fail("WIP")
+
+    def test_invalid_data(self):
+        self.fail("WIP")
 
 
 class TestTemplate10Validation(unittest.TestCase):
@@ -218,6 +337,23 @@ class TestTemplate10Validation(unittest.TestCase):
         path = os.path.join(self.data_path, 'valid/10_log_reg_with_cat.csv')
         validators.validate_log_reg_with_cat(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
 
+    def test_invalid_var(self):
+        self.fail("WIP")
+
+    def test_invalid_row1(self):
+        values = ['Input Type', self.input_type]
+        for i, v in enumerate(values):
+            path = os.path.join(self.data_path, f'invalid/invalid_row1_{i+1}.csv')
+            with self.assertRaises(FileValidationError) as context:
+                validators.validate_log_reg_with_cat(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
+            self.assertIn(f'\'{v}\' was expected at row 1 column {i+1}', str(context.exception))
+
+    def test_invalid_header(self):
+        self.fail("WIP")
+
+    def test_invalid_data(self):
+        self.fail("WIP")
+
 
 class TestTemplate11Validation(unittest.TestCase):
     def setUp(self):
@@ -231,6 +367,23 @@ class TestTemplate11Validation(unittest.TestCase):
     def test_valid(self):
         path = os.path.join(self.data_path, 'valid/11_lin_reg.csv')
         validators.validate_lin_reg(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
+
+    def test_invalid_var(self):
+        self.fail("WIP")
+
+    def test_invalid_row1(self):
+        values = ['Input Type', self.input_type]
+        for i, v in enumerate(values):
+            path = os.path.join(self.data_path, f'invalid/invalid_row1_{i+1}.csv')
+            with self.assertRaises(FileValidationError) as context:
+                validators.validate_lin_reg(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
+            self.assertIn(f'\'{v}\' was expected at row 1 column {i+1}', str(context.exception))
+
+    def test_invalid_header(self):
+        self.fail("WIP")
+
+    def test_invalid_data(self):
+        self.fail("WIP")
 
 
 class TestTemplate12Validation(unittest.TestCase):
@@ -246,6 +399,23 @@ class TestTemplate12Validation(unittest.TestCase):
         path = os.path.join(self.data_path, 'valid/12_lin_reg_with_cat.csv')
         validators.validate_lin_reg_with_cat(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
 
+    def test_invalid_var(self):
+        self.fail("WIP")
+
+    def test_invalid_row1(self):
+        values = ['Input Type', self.input_type]
+        for i, v in enumerate(values):
+            path = os.path.join(self.data_path, f'invalid/invalid_row1_{i+1}.csv')
+            with self.assertRaises(FileValidationError) as context:
+                validators.validate_lin_reg_with_cat(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
+            self.assertIn(f'\'{v}\' was expected at row 1 column {i+1}', str(context.exception))
+
+    def test_invalid_header(self):
+        self.fail("WIP")
+
+    def test_invalid_data(self):
+        self.fail("WIP")
+
 
 class TestTemplate13Validation(unittest.TestCase):
     def setUp(self):
@@ -260,6 +430,23 @@ class TestTemplate13Validation(unittest.TestCase):
         path = os.path.join(self.data_path, 'valid/13_corr_mat.csv')
         validators.validate_corr_mat(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
 
+    def test_invalid_var(self):
+        self.fail("WIP")
+
+    def test_invalid_row1(self):
+        values = ['Input Type', self.input_type]
+        for i, v in enumerate(values):
+            path = os.path.join(self.data_path, f'invalid/invalid_row1_{i+1}.csv')
+            with self.assertRaises(FileValidationError) as context:
+                validators.validate_corr_mat(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
+            self.assertIn(f'\'{v}\' was expected at row 1 column {i+1}', str(context.exception))
+
+    def test_invalid_header(self):
+        self.fail("WIP")
+
+    def test_invalid_data(self):
+        self.fail("WIP")
+
 
 class TestTemplate14Validation(unittest.TestCase):
     def setUp(self):
@@ -273,7 +460,23 @@ class TestTemplate14Validation(unittest.TestCase):
     def test_valid(self):
         path = os.path.join(self.data_path, 'valid/14_pca.csv')
         validators.validate_pca(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
-        # TODO: Fix pca_schema
+
+    def test_invalid_var(self):
+        self.fail("WIP")
+
+    def test_invalid_row1(self):
+        values = ['Input Type', self.input_type]
+        for i, v in enumerate(values):
+            path = os.path.join(self.data_path, f'invalid/invalid_row1_{i+1}.csv')
+            with self.assertRaises(FileValidationError) as context:
+                validators.validate_pca(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
+            self.assertIn(f'\'{v}\' was expected at row 1 column {i+1}', str(context.exception))
+
+    def test_invalid_header(self):
+        self.fail("WIP")
+
+    def test_invalid_data(self):
+        self.fail("WIP")
 
 
 class TestTemplate15Validation(unittest.TestCase):
@@ -288,3 +491,20 @@ class TestTemplate15Validation(unittest.TestCase):
     def test_valid(self):
         path = os.path.join(self.data_path, 'valid/15_k_means.csv')
         validators.validate_k_means(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
+
+    def test_invalid_var(self):
+        self.fail("WIP")
+
+    def test_invalid_row1(self):
+        values = ['Input Type', self.input_type]
+        for i, v in enumerate(values):
+            path = os.path.join(self.data_path, f'invalid/invalid_row1_{i+1}.csv')
+            with self.assertRaises(FileValidationError) as context:
+                validators.validate_k_means(path, self.input_type, None, self.valid_var_names, self.label, self.schema)
+            self.assertIn(f'\'{v}\' was expected at row 1 column {i+1}', str(context.exception))
+
+    def test_invalid_header(self):
+        self.fail("WIP")
+
+    def test_invalid_data(self):
+        self.fail("WIP")
