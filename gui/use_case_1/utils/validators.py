@@ -103,6 +103,35 @@ def validate_input_type(row, input_type, label):
     if row[1] != input_type:
         raise FileValidationError({label: f"Input Type '{input_type}' was expected at row 1 column 2"})
 
+def validate_row_length(row, min_cols, label, row_num):
+    if len(row) < min_cols:
+        raise FileValidationError({label: [f"Not enough values in row {row_num}. Require {min_cols}, got {len(row)} ({row})"]})
+
+def validate_row(row, expected_values, label, row_num):
+    """
+    This function validates a row in the csv file against the expected values list.
+    FileValidationError is raised if there are errors.
+    """
+    min_cols = len(expected_values)
+    validate_row_length(row, min_cols, label, row_num)
+
+    error_messages = []
+    padded_values = expected_values + [''] * (len(row) - min_cols)
+    for i, value in enumerate(padded_values):
+        if isinstance(value, re.Pattern):
+            if not re.match(value, row[i]):
+                value = 'an integer' if '0-9' in value.pattern else f'a value matching regex \'{value.pattern}\''
+                error_messages.append(f"Expected {value} at row {row_num} column {i+1}, got '{row[i]}'")
+        elif isinstance(value, list):
+            if row[i] not in value:
+                error_messages.append(f"Expected a valid variable from {value} at row {row_num} column {i+1}, got '{row[i]}'")
+        else:
+            if row[i] != value:
+                value = 'empty cell' if value == '' else f'\'{value}\''
+                error_messages.append(f"Expected {value} at row {row_num} column {i+1}, got '{row[i]}'")
+    if error_messages:
+        raise FileValidationError({label: error_messages})
+
 def validate_headers(headers, required_headers, row_num=None):
     """
     This function validates the headers list against the required headers list.
@@ -358,45 +387,18 @@ def validate_biv_cat(file, input_type, var_name, valid_var_names, label, schema)
 
     # Preprocessing
     row2 = next(file).strip().split(',')
-    if len(row2) != 3:
-        error_messages.append(f"Expected 3 values at row 2, got {len(row2)} ({row2})")
-        raise FileValidationError({label: error_messages})
-    if row2[0] != '':
-        error_messages.append(f"Expected empty cell at row 2 column 1, got '{row2[0]}'")
-    if row2[1] not in valid_var_names:
-        error_messages.append(f"Expected a valid variable from {valid_var_names} at row 2 column 2, got '{row2[1]}'")
-    if row2[2] != '':
-        error_messages.append(f"Expected empty cell at row 2 column 3, got '{row2[2]}'")
-    if error_messages:
-        raise FileValidationError({label: error_messages})
+    validate_row(row2, ['', valid_var_names, ''], label, 2)
     filtered_rows = file
 
     # Main validation section
 
     # Headers
     headers = next(filtered_rows).strip().split(',')
-    if len(headers) != 3:
-        error_messages.append(f"Expected 3 values at row 3, got {len(headers)} ({headers})")
-        raise FileValidationError({label: error_messages})
-    placeholder_index = schema['required'].index('variable_placeholder')
-    if headers[placeholder_index] in valid_var_names:
-        var_name = headers[placeholder_index]
-        schema['properties'][var_name] = {'type': 'integer'}
-        schema['required'][placeholder_index] = var_name
-    else:
-        error_messages.append(f"Expected a valid variable from {valid_var_names} at row 3 column 1, got '{headers[placeholder_index]}'")
-    int1_index = schema['required'].index('int1')
-    if headers[int1_index].isdigit():
-        schema['required'][int1_index] = headers[int1_index]
-    else:
-        error_messages.append(f"Expected an integer at row 3 column 2, got '{headers[int1_index]}'")
-    int2_index = schema['required'].index('int2')
-    if headers[int2_index].isdigit():
-        schema['required'][int2_index] = headers[int2_index]
-    else:
-        error_messages.append(f"Expected an integer at row 3 column 3, got '{headers[int2_index]}'")
-    if error_messages:
-        raise FileValidationError({label: error_messages})
+    validate_row_length(headers, min_cols=3, label=label, row_num=3)
+    pattern = re.compile(r'^[0-9]+$')
+    validate_row(headers, [valid_var_names, pattern, pattern], label=label, row_num=3)
+    schema['properties'][headers[0]] = {'type': 'integer'}
+    schema['required'] = headers[:3]
     try:
         validate_headers(headers, schema['required'])
     except FileValidationError as e:
@@ -410,16 +412,16 @@ def validate_biv_cat(file, input_type, var_name, valid_var_names, label, schema)
         row = convert_values(row, schema)
         try:
             validate_data(row, schema, i+4)
-            sum1 += Decimal(row[headers[int1_index]])
-            sum2 += Decimal(row[headers[int2_index]])
+            sum1 += Decimal(row[headers[1]])
+            sum2 += Decimal(row[headers[2]])
         except FileValidationError as e:
             error_messages.append(e.message)
 
     # Column validation
     if sum1 != 1:
-        error_messages.append(f"The values in column '{headers[int1_index]}' must add up to 1 (got {sum1})")
+        error_messages.append(f"The values in column '{headers[1]}' must add up to 1 (got {sum1})")
     if sum2 != 1:
-        error_messages.append(f"The values in column '{headers[int2_index]}' must add up to 1 (got {sum2})")
+        error_messages.append(f"The values in column '{headers[2]}' must add up to 1 (got {sum2})")
 
     if error_messages:
         raise FileValidationError({label: error_messages})
