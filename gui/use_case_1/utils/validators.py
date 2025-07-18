@@ -189,10 +189,14 @@ def validate_csv(filename, input_type=None, var_name=None, valid_var_names=[], l
     print("Validating: " + filename)
     getcontext().prec = 5
     label = 'Unlabelled file' if label is None else label
+    eof_error_message = f'Unexpected end of file, please check that the file contain the required sections'
 
     # Template 01
     if input_type is None or input_type == 'var_name_type':
-        validate_var_name_type(filename)
+        try:
+            validate_var_name_type(filename)
+        except StopIteration:
+            raise FileValidationError({label: [eof_error_message]})
         return
 
     # Get (first) schema
@@ -203,8 +207,12 @@ def validate_csv(filename, input_type=None, var_name=None, valid_var_names=[], l
         schema['properties'][var_name] = {'type': 'integer'}
         schema['required'][schema['required'].index('variable_placeholder')] = var_name
 
-    validation_function = globals()[f'validate_{input_type}']
-    validation_function(filename, input_type, var_name, valid_var_names, label, schema)
+    try:
+        validation_function = globals()[f'validate_{input_type}']
+        validation_function(filename, input_type, var_name, valid_var_names, label, schema)
+    except StopIteration:
+        raise FileValidationError({label: [eof_error_message]})
+
 
 def validate_var_name_type(filename):
     error_messages = []
@@ -952,8 +960,6 @@ def validate_pca(filename, input_type, var_name, valid_var_names, label, schema)
         schema = deepcopy(getattr(schemas, input_type + '_schema_3'))
         filtered_rows = file
 
-        # TODO: Check EOF
-
         # Headers
         headers = next(filtered_rows).strip().split(',')
         row_num += v_data_rows + 2
@@ -1052,8 +1058,6 @@ def validate_k_means(filename, input_type, var_name, valid_var_names, label, sch
 
         schema = getattr(schemas, input_type + '_schema_2')
         filtered_rows = file
-
-        # TODO: Check EOF
 
         # Headers
         headers = next(filtered_rows).strip().split(',')
