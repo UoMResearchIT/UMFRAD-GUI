@@ -124,31 +124,6 @@ def validate_row(row, expected_values, label, row_num):
     if error_messages:
         raise FileValidationError({label: error_messages})
 
-def validate_headers(headers, required_headers, row_num=None):
-    """
-    This function validates the headers list against the required headers list.
-    FileValidationError is raised if there are errors.
-    """
-    error_messages = []
-    count = len(headers)
-    required_count = len(required_headers)
-    location_text = f'at row {row_num} ' if row_num is not None else ''
-    # Add an error message when number of headers is different to number of required headers
-    if count > required_count:
-        unexpected_headers = list(set(headers) - set(required_headers))
-        auxiliary_verb = 'was' if len(unexpected_headers) == 1 else 'were'
-        error_messages.append(f"Additional headers are not allowed {location_text}({unexpected_headers} {auxiliary_verb} unexpected)")
-    elif count < required_count:
-        raise FileValidationError(f"Expected {required_count} headers {location_text}({required_headers}), got {count} ({headers})")
-    # Validate value and position of headers 
-    # (only when number of headers is greater than or equal to number of required headers)
-    for i, required_header in enumerate(required_headers):
-        if required_header != headers[i]:
-            col_location_text = f'in column {i+1}' if location_text == '' else f'{location_text}column {i+1}'
-            error_messages.append(f"'{required_header}' is a required header {col_location_text}")
-    if error_messages:
-        raise FileValidationError(error_messages)
-
 def validate_data(data, schema, row_num=None):
     """
     This function validates a row of data against the schema.
@@ -246,10 +221,7 @@ def validate_var_name_type(filename):
     label = 'Variable names and types file'
     with open(filename, newline='') as file:
         headers = next(file).strip().split(',')
-        try:
-            validate_headers(headers, schema['required'])
-        except FileValidationError as e:
-            raise FileValidationError({label: e.messages})
+        validate_row(headers, schema['required'], label=label, row_num=1)
         dict_reader = csv.DictReader(file, fieldnames=headers, delimiter=',')
         for i, row in enumerate(dict_reader):
             try:
@@ -269,16 +241,12 @@ def validate_univ_tab(file, input_type, var_name, valid_var_names, label, schema
 
     # Headers
     headers = next(filtered_rows).strip().split(',')
-    try:
-        if valid_var_names:
-            placeholder_index = schema['required'].index('variable_placeholder')
-            if headers[placeholder_index] in valid_var_names:
-                var_name = headers[placeholder_index]
-                schema['properties'][var_name] = {'type': 'integer'}
-                schema['required'][placeholder_index] = var_name
-        validate_headers(headers, schema['required'])
-    except FileValidationError as e:
-        raise FileValidationError({label: e.messages})
+    if valid_var_names:
+        validate_row(headers, [valid_var_names] + schema['required'][1:3], label=label, row_num=3)
+        var_name = headers[0]
+        schema['properties'][var_name] = {'type': 'integer'}
+        schema['required'][0] = var_name
+    validate_row(headers, schema['required'], label=label, row_num=3)
 
     # Data
     sum = 0
@@ -312,16 +280,12 @@ def validate_cont_var(file, input_type, var_name, valid_var_names, label, schema
 
     # Headers
     headers = next(filtered_rows).strip().split(',')
-    try:
-        if valid_var_names:
-            placeholder_index = schema['required'].index('variable_placeholder')
-            if headers[placeholder_index] in valid_var_names:
-                var_name = headers[placeholder_index]
-                schema['properties'][var_name] = {'type': 'integer'}
-                schema['required'][placeholder_index] = var_name
-        validate_headers(headers, schema['required'])
-    except FileValidationError as e:
-        raise FileValidationError({label: e.messages})
+    if valid_var_names:
+        validate_row(headers, [valid_var_names] + schema['required'][1:3], label=label, row_num=3)
+        var_name = headers[0]
+        schema['properties'][var_name] = {'type': 'integer'}
+        schema['required'][0] = var_name
+    validate_row(headers, schema['required'], label=label, row_num=3)
 
     # Data
     sum = 0
@@ -357,10 +321,13 @@ def validate_cont_var(file, input_type, var_name, valid_var_names, label, schema
         data[row[0]] = row[1]
         headers.append(row[0])
 
-    try:
-        validate_headers(headers, schema['required'])
-    except FileValidationError as e:
-        raise FileValidationError({label: e.messages})
+    row_num = len(unique_values) + 3
+    padded_headers = headers + [''] * (len(schema['required']) - len(headers))
+    for i, header in enumerate(padded_headers):
+        if schema['required'][i] != header:
+            error_messages.append(f"Expected \'{schema['required'][i]}\' at row {row_num+i} column 1, got '{header}'")
+    if error_messages:
+        raise FileValidationError({label: error_messages})
 
     # Get multiple errors
     data = convert_values(data, schema)
@@ -386,15 +353,11 @@ def validate_biv_cat(file, input_type, var_name, valid_var_names, label, schema)
 
     # Headers
     headers = next(filtered_rows).strip().split(',')
-    validate_row_length(headers, min_cols=3, label=label, row_num=3)
     pattern = re.compile(r'^[0-9]+$')
     validate_row(headers, [valid_var_names, pattern, pattern], label=label, row_num=3)
     schema['properties'][headers[0]] = {'type': 'integer'}
     schema['required'] = headers[:3]
-    try:
-        validate_headers(headers, schema['required'])
-    except FileValidationError as e:
-        raise FileValidationError({label: e.messages})
+    validate_row(headers, schema['required'], label=label, row_num=3)
 
     # Data
     sum1 = 0
@@ -428,29 +391,11 @@ def validate_csv_05_06(file, input_type, var_name, valid_var_names, label, schem
 
     # Headers
     headers = next(filtered_rows).strip().split(',')
-    if len(headers) != 2:
-        error_messages.append(f"Expected 2 values at row 2, got {len(headers)} ({headers})")
-        raise FileValidationError({label: error_messages})
-    var1_index = schema['required'].index('var1')
-    var2_index = schema['required'].index('var2')
-    if headers[var1_index] in valid_var_names:
-        var_name = headers[var1_index]
-        schema['properties'][var_name] = {'type': 'integer'}
-        schema['required'][var1_index] = var_name
-    else:
-        error_messages.append(f"Expected a valid variable from {valid_var_names} at row 2 column 1, got '{headers[var1_index]}'")
-    if headers[var2_index] in valid_var_names:
-        var_name = headers[var2_index]
-        schema['properties'][var_name] = {'anyOf': [{'type': 'number'}, {'type': 'string', 'enum': ['']}]}
-        schema['required'][var2_index] = var_name
-    else:
-        error_messages.append(f"Expected a valid variable from {valid_var_names} at row 2 column 2, got '{headers[var2_index]}'")
-    if error_messages:
-        raise FileValidationError({label: error_messages})
-    try:
-        validate_headers(headers, schema['required'])
-    except FileValidationError as e:
-        raise FileValidationError({label: e.messages})
+    validate_row(headers, [valid_var_names, valid_var_names], label=label, row_num=2)
+    schema['properties'][headers[0]] = {'type': 'integer'}
+    schema['properties'][headers[1]] = {'type': 'integer'}
+    schema['required'] = headers[:2]
+    validate_row(headers, schema['required'], label=label, row_num=2)
 
     # Data
     dict_reader = csv.DictReader(filtered_rows, fieldnames=headers, delimiter=',')
@@ -506,27 +451,13 @@ def validate_csv_07_08(file, input_type, var_name, valid_var_names, label, schem
 
     # Headers
     headers = next(filtered_rows).strip().split(',')
-    if len(headers) < 3:
-        error_messages.append(f"Expected 3 or more values at row 4, got {len(headers)} ({headers})")
-        raise FileValidationError({label: error_messages})
-    placeholder_index = schema['required'].index('variable_placeholder')
-    if headers[placeholder_index] in valid_var_names:
-        var_name = headers[placeholder_index]
-        schema['properties'][var_name] = {'type': 'integer'}
-        schema['required'][placeholder_index] = var_name
-    else:
-        error_messages.append(f"Expected a valid variable from {valid_var_names} at row 4 column 1, got '{headers[placeholder_index]}'")
-    for i in range(1, len(headers)):
-        if re.match(r'^-?[0-9]+$', headers[i]):
-            schema['required'].append(headers[i])
-        else:
-            error_messages.append(f"Expected an integer at row 4 column {i+1}, got '{headers[i]}'")
-    if error_messages:
-        raise FileValidationError({label: error_messages})
-    try:
-        validate_headers(headers, schema['required'])
-    except FileValidationError as e:
-        raise FileValidationError({label: e.messages})
+    validate_row_length(headers, 3, label=label, row_num=4)
+    pattern = re.compile(r'^-?[0-9]+$')
+    pattern_count = len(list(itertools.takewhile(lambda v: v != '', headers[1:])))
+    validate_row(headers, [valid_var_names] + [pattern] * pattern_count, label=label, row_num=4)
+    schema['properties'][headers[0]] = {'type': 'integer'}
+    schema['required'] = headers[:1+pattern_count]
+    validate_row(headers, schema['required'], label=label, row_num=4)
 
     # Data
     data_rows = 0
@@ -589,10 +520,7 @@ def validate_csv_09_11(file, input_type, var_name, valid_var_names, label, schem
 
     # Headers
     headers = next(filtered_rows).strip().split(',')
-    try:
-        validate_headers(headers, schema['required'])
-    except FileValidationError as e:
-        raise FileValidationError({label: e.messages})
+    validate_row(headers, schema['required'], label, row_num=4)
     
     # Create reader object
     dict_reader = csv.DictReader(filtered_rows, fieldnames=headers, delimiter=',')
@@ -658,10 +586,7 @@ def validate_csv_10_12(file, input_type, var_name, valid_var_names, label, schem
 
     # Headers
     headers = next(filtered_rows).strip().split(',')
-    try:
-        validate_headers(headers, schema['required'])
-    except FileValidationError as e:
-        raise FileValidationError({label: e.messages})
+    validate_row(headers, schema['required'], label, row_num=4)
     
     # Create reader object
     dict_reader = csv.DictReader(filtered_rows, fieldnames=headers, delimiter=',')
@@ -744,18 +669,12 @@ def validate_corr_mat(file, input_type, var_name, valid_var_names, label, schema
 
     # Headers
     headers = next(filtered_rows).strip().split(',')
-    if len(headers) < 3:
-        error_messages.append(f"Expected 3 or more values at row 3, got {len(headers)} ({headers})")
-        raise FileValidationError({label: error_messages})
-    for i in range(1, len(headers)):
-        if headers[i] in valid_var_names:
-            schema['required'].append(headers[i])
-    if error_messages:
-        raise FileValidationError({label: error_messages})
-    try:
-        validate_headers(headers, schema['required'])
-    except FileValidationError as e:
-        raise FileValidationError({label: e.messages})
+    validate_row_length(headers, min_cols=3, label=label, row_num=3)
+    var_count = len(list(itertools.takewhile(lambda v: v != '', headers[1:])))
+    validate_row(headers, [''] + [valid_var_names] * var_count, label=label, row_num=3)
+    schema['properties'][headers[0]] = {'type': 'integer'}
+    schema['required'] = headers[:1+var_count]
+    validate_row(headers, schema['required'], label=label, row_num=2)
 
     # Data
     data_rows = 0
@@ -833,18 +752,7 @@ def validate_pca(file, input_type, var_name, valid_var_names, label, schema):
 
     # Headers
     headers = next(filtered_rows).strip().split(',')
-    if len(headers) > 2:
-        for i in range(2, len(headers)):
-            if headers[i] != '':
-                error_messages.append(f"Expected empty cell at row 4 column {i+1}, got '{headers[i]}'")
-    if error_messages:
-        raise FileValidationError({label: error_messages})
-    else:
-        headers = headers[:2] if len(headers) > 2 else headers
-    try:
-        validate_headers(headers, schema['required'])
-    except FileValidationError as e:
-        raise FileValidationError({label: e.messages})
+    validate_row(headers, schema['required'], label=label, row_num=4)
 
     # Data
     n_data_rows = 0
@@ -893,14 +801,8 @@ def validate_pca(file, input_type, var_name, valid_var_names, label, schema):
     headers = next(filtered_rows).strip().split(',')
     col_count = n_data_rows + 1
     row_num += 1 
-    if len(headers) != col_count:
-        error_messages.append(f"Expected {col_count} values at row {row_num}, got {len(headers)} ({headers})")
-        raise FileValidationError({label: error_messages})
     schema['required'] += n_data_values
-    try:
-        validate_headers(headers, schema['required'], row_num)
-    except FileValidationError as e:
-        raise FileValidationError({label: e.messages})
+    validate_row(headers, schema['required'], label=label, row_num=row_num)
 
     # Data
     v_data_rows = 0
@@ -924,16 +826,14 @@ def validate_pca(file, input_type, var_name, valid_var_names, label, schema):
     filtered_rows = file
 
     # Headers
-    headers = next(filtered_rows).strip().split(',')
-    row_num += v_data_rows + 2
-    if len(headers) != col_count:
-        error_messages.append(f"Expected {col_count} values at row {row_num}, got {len(headers)} ({headers})")
-        raise FileValidationError({label: error_messages})
-    schema['required'] += n_data_values
     try:
-        validate_headers(headers, schema['required'], row_num)
-    except FileValidationError as e:
-        raise FileValidationError({label: e.messages})
+        headers = next(filtered_rows).strip().split(',')
+    except StopIteration:
+        # No optional section
+        return
+    row_num += v_data_rows + 2
+    schema['required'] += n_data_values
+    validate_row(headers, schema['required'], label=label, row_num=row_num)
 
     # Data
     data_rows = 0
@@ -982,20 +882,10 @@ def validate_k_means(file, input_type, var_name, valid_var_names, label, schema)
 
     # Headers
     headers = next(filtered_rows).strip().split(',')
-    if len(headers) < 3:
-        error_messages.append(f"Expected 3 or more values at row 3, got {len(headers)} ({headers})")
-        raise FileValidationError({label: error_messages})
-    for i in range(1, len(headers)):
-        if re.match(r'^-?[0-9]+$', headers[i]):
-            schema['required'].append(str(i))
-        else:
-            error_messages.append(f"Expected an integer at row 3 column {i+1}, got '{headers[i]}'")
-    if error_messages:
-        raise FileValidationError({label: error_messages})
-    try:
-        validate_headers(headers, schema['required'])
-    except FileValidationError as e:
-        raise FileValidationError({label: e.messages})
+    validate_row_length(headers, 3, label=label, row_num=3)
+    int_count = len(list(itertools.takewhile(lambda v: v != '', headers[1:])))
+    schema['required'] += [str(i) for i in range(1, int_count+1)]
+    validate_row(headers, schema['required'], label=label, row_num=3)
 
     # Data
     data_rows = 0
@@ -1021,13 +911,7 @@ def validate_k_means(file, input_type, var_name, valid_var_names, label, schema)
     # Headers
     headers = next(filtered_rows).strip().split(',')
     row_num = data_rows+5
-    if len(headers) < 3:
-        error_messages.append(f"Expected 3 or more values at row {row_num}, got {len(headers)} ({headers})")
-        raise FileValidationError({label: error_messages})
-    try:
-        validate_headers(headers, schema['required'], row_num)
-    except FileValidationError as e:
-        raise FileValidationError({label: e.messages})
+    validate_row(headers, schema['required'], label=label, row_num=row_num)
 
     # Data
     data_rows = 0
