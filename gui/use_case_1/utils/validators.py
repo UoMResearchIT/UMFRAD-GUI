@@ -95,14 +95,6 @@ def get_error_message(error, label='', path=None):
         error_message = f"{label}{path} does not match any valid input pattern"
     return error_message
 
-def validate_input_type(row, input_type, label):
-    if len(row) < 2:
-        raise FileValidationError({label: "Not enough values in row 1 (Require 2)"})
-    if row[0] != 'Input Type':
-        raise FileValidationError({label: "'Input Type' was expected at row 1 column 1"})
-    if row[1] != input_type:
-        raise FileValidationError({label: f"Input Type '{input_type}' was expected at row 1 column 2"})
-
 def validate_row_length(row, min_cols, label, row_num):
     if len(row) < min_cols:
         raise FileValidationError({label: [f"Not enough values in row {row_num}. Require {min_cols}, got {len(row)} ({row})"]})
@@ -241,7 +233,7 @@ def validate_csv(filename, input_type=None, var_name=None, valid_var_names=[], l
         with open(filename, newline='') as file:
             # Input type validation
             row1 = next(file).strip().split(',')
-            validate_input_type(row1, input_type, label)
+            validate_row(row1, ['Input Type', input_type], label=label, row_num=1)
 
             validation_function(file, input_type, var_name, valid_var_names, label, schema)
     except StopIteration:
