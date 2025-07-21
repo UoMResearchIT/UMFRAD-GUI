@@ -22,7 +22,7 @@ def validate_multiple_files(files, is_analytical_outputs=False, valid_var_names=
     """
     This function calls validate_csv() to validate multiple files of similar types.
     i.e. the files in the files list must all be variable information files (templates 02-03) 
-         or all be analytical files (templates 02, 04-15), they cannot be mixed.
+         or all be analytical output files (templates 02-15), they cannot be mixed.
 
     Warnings and exceptions:
     - If the files are variable information files and valid_var_names list is provided, 
@@ -198,11 +198,6 @@ def validate_csv(filename, input_type=None, var_name=None, valid_var_names=[], l
     # Get (first) schema
     schema = deepcopy(getattr(schemas, input_type + '_schema'))
 
-    # Add variable name to schema for CSVs in variable information table (templates 02 and 03)
-    if var_name is not None:
-        schema['properties'][var_name] = {'type': 'integer'}
-        schema['required'][schema['required'].index('variable_placeholder')] = var_name
-
     try:
         validation_function = globals()[f'validate_{input_type}']
         with open(filename, newline='') as file:
@@ -241,11 +236,11 @@ def validate_univ_tab(file, input_type, var_name, valid_var_names, label, schema
 
     # Headers
     headers = next(filtered_rows).strip().split(',')
-    if valid_var_names:
+    if var_name is None:
         validate_row(headers, [valid_var_names] + schema['required'][1:3], label=label, row_num=3)
         var_name = headers[0]
-        schema['properties'][var_name] = {'type': 'integer'}
-        schema['required'][0] = var_name
+    schema['properties'][var_name] = {'type': 'integer'}
+    schema['required'][0] = var_name
     validate_row(headers, schema['required'], label=label, row_num=3)
 
     # Data
@@ -280,11 +275,11 @@ def validate_cont_var(file, input_type, var_name, valid_var_names, label, schema
 
     # Headers
     headers = next(filtered_rows).strip().split(',')
-    if valid_var_names:
+    if var_name is None:
         validate_row(headers, [valid_var_names] + schema['required'][1:3], label=label, row_num=3)
         var_name = headers[0]
-        schema['properties'][var_name] = {'type': 'integer'}
-        schema['required'][0] = var_name
+    schema['properties'][var_name] = {'type': 'integer'}
+    schema['required'][0] = var_name
     validate_row(headers, schema['required'], label=label, row_num=3)
 
     # Data
