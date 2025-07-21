@@ -142,7 +142,7 @@ def validate_data(data, schema, row_num=None):
     for error in errors:
         error_messages.append(get_error_message(error, label))
     if error_messages:
-        raise FileValidationError("\n- ".join(error_messages))
+        raise FileValidationError("\n- ".join(set(error_messages)))
 
 def convert_values(data, schema):
     headers = schema['required']
