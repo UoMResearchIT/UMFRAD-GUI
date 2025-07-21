@@ -92,7 +92,7 @@ def get_error_message(error, label='', path=None):
                 details.append(get_error_message(e, path=path))
         error_message = f"{label}{', '.join(details)}"
     elif error.validator == 'pattern':
-        error_message = f"{label}{path} does not match any valid input pattern"
+        error_message = f"{label}{path} '{error.instance}' does not match any valid input pattern ({error.validator_value})"
     return error_message
 
 def validate_row_length(row, min_cols, label, row_num):
@@ -596,7 +596,6 @@ def validate_corr_mat(file, input_type, var_name, valid_var_names, label, schema
     validate_row_length(headers, min_cols=3, label=label, row_num=3)
     var_count = len(list(itertools.takewhile(lambda v: v != '', headers[1:])))
     validate_row(headers, [''] + [valid_var_names] * var_count, label=label, row_num=3)
-    schema['properties'][headers[0]] = {'type': 'integer'}
     schema['required'] = headers[:1+var_count]
     validate_row(headers, schema['required'], label=label, row_num=2)
 
