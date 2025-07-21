@@ -601,7 +601,6 @@ def validate_corr_mat(file, input_type, var_name, valid_var_names, label, schema
 
     # Data
     data_rows = 0
-    var_num = len(headers) - 1 
     joined_var_names = "|".join(valid_var_names)
     schema['properties']['']['pattern'] = f'^{joined_var_names}$'
     schema['patternProperties'][f'^{joined_var_names}$'] = {'type': 'number'}
@@ -609,8 +608,8 @@ def validate_corr_mat(file, input_type, var_name, valid_var_names, label, schema
     for i, row in enumerate(dict_reader):
         data_rows += 1
         row = convert_values(row, schema)
-        if data_rows > var_num:
-            error_messages.append(f"Expected {var_num} rows of data only")
+        if data_rows > var_count:
+            error_messages.append(f"Expected {var_count} rows of data only")
             raise FileValidationError({label: error_messages})
         if row[''] != headers[i+1]:
             error_messages.append(f"Expected {headers[i+1]} at row {i+4} column 1, got '{row['']}'")
@@ -623,8 +622,8 @@ def validate_corr_mat(file, input_type, var_name, valid_var_names, label, schema
 
     if data_rows < 2:
         error_messages.append(f"There must be two or more rows of data")
-    if data_rows < var_num:
-        error_messages.append(f"Expected {var_num} rows of data, got {data_rows}")
+    if data_rows < var_count:
+        error_messages.append(f"Expected {var_count} rows of data, got {data_rows}")
 
     if error_messages:
         raise FileValidationError({label: error_messages})
