@@ -1,0 +1,6 @@
+Input Type,corr_mat,,
+Not Correlation,UNKNOWN_CORRELATION,,
+,AGE,PAY,HEIGHT
+AGE,1,0.23,0.07
+PAY,0.23,1,0.02
+HEIGHT,0.07,0.02,1
