@@ -217,7 +217,7 @@ def validate_var_name_type(filename):
     with open(filename, newline='') as file:
         headers = next(file).strip().split(',')
         validate_row(headers, schema['required'], label=label, row_num=1)
-        dict_reader = csv.DictReader(file, fieldnames=headers, delimiter=',')
+        dict_reader = csv.DictReader(file, fieldnames=schema['required'], delimiter=',')
         for i, row in enumerate(dict_reader):
             try:
                 validate_data(row, schema, i+2)
@@ -246,7 +246,7 @@ def validate_univ_tab(file, input_type, var_name, valid_var_names, label, schema
     # Data
     sum = 0
     unique_values = []
-    dict_reader = csv.DictReader(filtered_rows, fieldnames=headers, delimiter=',')
+    dict_reader = csv.DictReader(filtered_rows, fieldnames=schema['required'], delimiter=',')
     for i, row in enumerate(dict_reader):
         row = convert_values(row, schema)
         try:
@@ -285,7 +285,7 @@ def validate_cont_var(file, input_type, var_name, valid_var_names, label, schema
     # Data
     sum = 0
     unique_values = []
-    dict_reader = csv.DictReader(filtered_rows, fieldnames=headers, delimiter=',')
+    dict_reader = csv.DictReader(filtered_rows, fieldnames=schema['required'], delimiter=',')
     for i, row in enumerate(dict_reader):
         row = convert_values(row, schema)
         try:
@@ -357,7 +357,7 @@ def validate_biv_cat(file, input_type, var_name, valid_var_names, label, schema)
     # Data
     sum1 = 0
     sum2 = 0
-    dict_reader = csv.DictReader(filtered_rows, fieldnames=headers, delimiter=',')
+    dict_reader = csv.DictReader(filtered_rows, fieldnames=schema['required'], delimiter=',')
     for i, row in enumerate(dict_reader):
         row = convert_values(row, schema)
         try:
@@ -393,7 +393,7 @@ def validate_csv_05_06(file, input_type, var_name, valid_var_names, label, schem
     validate_row(headers, schema['required'], label=label, row_num=2)
 
     # Data
-    dict_reader = csv.DictReader(filtered_rows, fieldnames=headers, delimiter=',')
+    dict_reader = csv.DictReader(filtered_rows, fieldnames=schema['required'], delimiter=',')
     for i, row in enumerate(dict_reader):
         row = convert_values(row, schema)
         try:
@@ -436,7 +436,7 @@ def validate_csv_07_08(file, input_type, var_name, valid_var_names, label, schem
 
     # Data
     data_rows = 0
-    dict_reader = csv.DictReader(filtered_rows, fieldnames=headers, delimiter=',')
+    dict_reader = csv.DictReader(filtered_rows, fieldnames=schema['required'], delimiter=',')
     for i, row in enumerate(dict_reader):
         data_rows += 1
         row = convert_values(row, schema)
@@ -477,7 +477,7 @@ def validate_csv_09_11(file, input_type, var_name, valid_var_names, label, schem
     validate_row(headers, schema['required'], label, row_num=4)
     
     # Create reader object
-    dict_reader = csv.DictReader(filtered_rows, fieldnames=headers, delimiter=',')
+    dict_reader = csv.DictReader(filtered_rows, fieldnames=schema['required'], delimiter=',')
 
     # Row 5
     const_schema = schemas.reg_constant_schema
@@ -522,13 +522,13 @@ def validate_csv_10_12(file, input_type, var_name, valid_var_names, label, schem
     validate_row(headers, schema['required'], label, row_num=4)
     
     # Create reader object
-    dict_reader = csv.DictReader(filtered_rows, fieldnames=headers, delimiter=',')
+    dict_reader = csv.DictReader(filtered_rows, fieldnames=schema['required'], delimiter=',')
 
     # Row 5
     const_schema = schemas.reg_constant_schema
     row5 = convert_values(next(dict_reader), const_schema)
     try:
-        validate_data(row5, const_schema, i+6)
+        validate_data(row5, const_schema, 5)
     except FileValidationError as e:
         error_messages.append(e.message)
 
@@ -602,7 +602,7 @@ def validate_corr_mat(file, input_type, var_name, valid_var_names, label, schema
     joined_var_names = "|".join(valid_var_names)
     schema['properties']['']['pattern'] = f'^{joined_var_names}$'
     schema['patternProperties'][f'^{joined_var_names}$'] = {'type': 'number'}
-    dict_reader = csv.DictReader(filtered_rows, fieldnames=headers, delimiter=',')
+    dict_reader = csv.DictReader(filtered_rows, fieldnames=schema['required'], delimiter=',')
     for i, row in enumerate(dict_reader):
         data_rows += 1
         row = convert_values(row, schema)
@@ -655,7 +655,7 @@ def validate_pca(file, input_type, var_name, valid_var_names, label, schema):
     n_data_rows = 0
     n_data_values = []
     sorted = True
-    dict_reader = csv.DictReader(filtered_rows, fieldnames=headers, delimiter=',')
+    dict_reader = csv.DictReader(filtered_rows, fieldnames=schema['required'], delimiter=',')
     for i, row in enumerate(dict_reader):
         n_data_rows += 1
         row = convert_values(row, schema)
@@ -693,7 +693,7 @@ def validate_pca(file, input_type, var_name, valid_var_names, label, schema):
     v_data_rows = 0
     joined_var_names = "|".join(valid_var_names)
     schema['properties']['Variable']['pattern'] = f'^{joined_var_names}$'
-    dict_reader = csv.DictReader(filtered_rows, fieldnames=headers, delimiter=',')
+    dict_reader = csv.DictReader(filtered_rows, fieldnames=schema['required'], delimiter=',')
     for i, row in enumerate(dict_reader):
         v_data_rows += 1
         row = convert_values(row, schema)
@@ -723,7 +723,7 @@ def validate_pca(file, input_type, var_name, valid_var_names, label, schema):
     # Data
     data_rows = 0
     sorted = True
-    dict_reader = csv.DictReader(filtered_rows, fieldnames=headers, delimiter=',')
+    dict_reader = csv.DictReader(filtered_rows, fieldnames=schema['required'], delimiter=',')
     for i, row in enumerate(dict_reader):
         data_rows += 1
         row = convert_values(row, schema)
@@ -763,7 +763,7 @@ def validate_k_means(file, input_type, var_name, valid_var_names, label, schema)
     data_rows = 0
     joined_var_names = "|".join(valid_var_names)
     schema['properties']['Variable']['pattern'] = f'^{joined_var_names}$'
-    dict_reader = csv.DictReader(filtered_rows, fieldnames=headers, delimiter=',')
+    dict_reader = csv.DictReader(filtered_rows, fieldnames=schema['required'], delimiter=',')
     for i, row in enumerate(dict_reader):
         data_rows += 1
         row = convert_values(row, schema)
@@ -788,7 +788,7 @@ def validate_k_means(file, input_type, var_name, valid_var_names, label, schema)
     # Data
     data_rows = 0
     sorted = True
-    dict_reader = csv.DictReader(filtered_rows, fieldnames=headers, delimiter=',')
+    dict_reader = csv.DictReader(filtered_rows, fieldnames=schema['required'], delimiter=',')
     for i, row in enumerate(dict_reader):
         data_rows += 1
         row = convert_values(row, schema)
