@@ -72,11 +72,6 @@ def get_error_message(error, label='', path=None):
         error_message = f"{label}{path} '{error.instance}' is not {non_blank_values_text}blank"
     elif error.validator == 'enum' or error.validator == 'const':
         error_message = f"{label}{path} {error.message}"
-    elif error.validator == 'additionalProperties':
-        additional_values = error.instance.get(None, [])
-        if additional_values:
-            # TODO: Remove hard coded 2
-            error_message = f"{label}Additional values are not allowed (expected {2}, got {2 + len(additional_values)})"
     elif error.validator == 'minLength' and error.validator_value == 1:
         # Required string
         error_message = f"{label}{path} should not be blank"
@@ -131,12 +126,15 @@ def validate_data(data, schema, row_num=None):
     This function validates a row of data against the schema.
     FileValidationError is raised if there are errors.
     """
-    # TODO: Fix additionalProperties validator for schemas with patternProperties
-    # additional_values = data.pop(None, None)
-    # if additional_values is not None:
-    #     data['None'] = additional_values
     label = f"Row {row_num}: " if row_num is not None else ''
     error_messages = []
+
+    # Handle additional values
+    additional_values = data.pop(None, [])
+    additional_values = [value for value in additional_values if value != '']
+    if len(additional_values) > 0:
+        raise FileValidationError(f"{label}Additional non-empty values are not allowed (got {additional_values})")
+
     validator = Draft7Validator(schema)
     errors = validator.iter_errors(data)
     for error in errors:
