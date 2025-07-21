@@ -99,7 +99,7 @@ def validate_row_length(row, min_cols, label, row_num):
     if len(row) < min_cols:
         raise FileValidationError({label: [f"Not enough values in row {row_num}. Require {min_cols}, got {len(row)} ({row})"]})
 
-def validate_row(row, expected_values, label, row_num):
+def validate_row(row, expected_values, label, row_num, expected_types=None):
     """
     This function validates a row in the csv file against the expected values list.
     FileValidationError is raised if there are errors.
@@ -109,14 +109,16 @@ def validate_row(row, expected_values, label, row_num):
 
     error_messages = []
     padded_values = expected_values + [''] * (len(row) - min_cols)
+    expected_types = [None] * len(padded_values) if expected_types is None else expected_types
     for i, value in enumerate(padded_values):
         if isinstance(value, re.Pattern):
             if not re.match(value, row[i]):
-                value = 'an integer' if '0-9' in value.pattern else f'a value matching regex \'{value.pattern}\''
-                error_messages.append(f"Expected {value} at row {row_num} column {i+1}, got '{row[i]}'")
+                expected_type = f'a value matching regex \'{value.pattern}\'' if expected_types[i] is None else expected_types[i]
+                error_messages.append(f"Expected {expected_type} at row {row_num} column {i+1}, got '{row[i]}'")
         elif isinstance(value, list):
             if row[i] not in value:
-                error_messages.append(f"Expected a valid variable from {value} at row {row_num} column {i+1}, got '{row[i]}'")
+                expected_type = 'a valid variable' if expected_types[i] is None else expected_types[i]
+                error_messages.append(f"Expected {expected_type} from {value} at row {row_num} column {i+1}, got '{row[i]}'")
         else:
             if row[i] != value:
                 value = 'empty cell' if value == '' else f'\'{value}\''
@@ -349,7 +351,7 @@ def validate_biv_cat(file, input_type, var_name, valid_var_names, label, schema)
     # Headers
     headers = next(filtered_rows).strip().split(',')
     pattern = re.compile(r'^[0-9]+$')
-    validate_row(headers, [valid_var_names, pattern, pattern], label=label, row_num=3)
+    validate_row(headers, [valid_var_names, pattern, pattern], label=label, row_num=3, expected_types=[None, 'a positive integer', 'a positive integer'])
     schema['properties'][headers[0]] = {'type': 'integer'}
     schema['required'] = headers[:3]
     validate_row(headers, schema['required'], label=label, row_num=3)
@@ -415,31 +417,9 @@ def validate_csv_07_08(file, input_type, var_name, valid_var_names, label, schem
 
     # Preprocessing
     row2 = next(file).strip().split(',')
-    if len(row2) < 2:
-        error_messages.append(f"Not enough values in row 2. Require 2, got {len(row2)} ({row2})")
-        raise FileValidationError({label: error_messages})
-    if row2[0] != row2_label:
-        error_messages.append(f"Expected '{row2_label}' at row 2 column 1, got '{row2[0]}'")
-    if row2[1] not in valid_var_names:
-        error_messages.append(f"Expected a valid variable from {valid_var_names} at row 2 column 2, got '{row2[1]}'")
-    for i in range(2, len(row2)):
-        if row2[i] != '':
-            error_messages.append(f"Expected empty cell at row 2 column {i+1}, got '{row2[i]}'")
-    if error_messages:
-        raise FileValidationError({label: error_messages})
+    validate_row(row2, [row2_label, valid_var_names], label=label, row_num=2)
     row3 = next(file).strip().split(',')
-    if len(row3) < 2:
-        error_messages.append(f"Not enough values in row 3. Require 2, got {len(row3)} ({row3})")
-        raise FileValidationError({label: error_messages})
-    if row3[0] != '':
-        error_messages.append(f"Expected empty cell at row 3 column 1, got '{row3[0]}'")
-    if row3[1] not in valid_var_names:
-        error_messages.append(f"Expected a valid variable from {valid_var_names} at row 3 column 2, got '{row3[1]}'")
-    for i in range(2, len(row3)):
-        if row3[i] != '':
-            error_messages.append(f"Expected empty cell at row 3 column {i+1}, got '{row3[i]}'")
-    if error_messages:
-        raise FileValidationError({label: error_messages})
+    validate_row(row3, ['', valid_var_names], label=label, row_num=3)
     filtered_rows = file
 
     # Main validation section
@@ -449,7 +429,9 @@ def validate_csv_07_08(file, input_type, var_name, valid_var_names, label, schem
     validate_row_length(headers, 3, label=label, row_num=4)
     pattern = re.compile(r'^-?[0-9]+$')
     pattern_count = len(list(itertools.takewhile(lambda v: v != '', headers[1:])))
-    validate_row(headers, [valid_var_names] + [pattern] * pattern_count, label=label, row_num=4)
+    expected_values = [valid_var_names] + [pattern] * pattern_count
+    expected_types = [None] + ['an integer'] * pattern_count
+    validate_row(headers, expected_values, label=label, row_num=4, expected_types=expected_types)
     schema['properties'][headers[0]] = {'type': 'integer'}
     schema['required'] = headers[:1+pattern_count]
     validate_row(headers, schema['required'], label=label, row_num=4)
@@ -484,31 +466,10 @@ def validate_csv_09_11(file, input_type, var_name, valid_var_names, label, schem
 
     # Preprocessing
     row2 = next(file).strip().split(',')
-    if len(row2) < 2:
-        error_messages.append(f"Not enough values in row 2. Require 2, got {len(row2)} ({row2})")
-        raise FileValidationError({label: error_messages})
-    if row2[0] != 'Target':
-        error_messages.append(f"Expected 'Target' at row 2 column 1, got '{row2[0]}'")
-    if row2[1] not in valid_var_names:
-        error_messages.append(f"Expected a valid variable from {valid_var_names} at row 2 column 2, got '{row2[1]}'")
-    for i in range(2, len(row2)):
-        if row2[i] != '':
-            error_messages.append(f"Expected empty cell at row 2 column {i+1}, got '{row2[i]}'")
-    if error_messages:
-        raise FileValidationError({label: error_messages})
+    validate_row(row2, ['Target', valid_var_names], label=label, row_num=2)
     row3 = next(file).strip().split(',')
-    if len(row3) < 2:
-        error_messages.append(f"Not enough values in row 3. Require 2, got {len(row3)} ({row3})")
-        raise FileValidationError({label: error_messages})
-    if row3[0] != row3_label:
-        error_messages.append(f"Expected '{row3_label}' at row 3 column 1, got '{row3[0]}'")
-    if not re.match(r'^-?[0-9]*\.?[0-9]+$', row3[1]) and row3[1] != '':
-        error_messages.append(f"Expected a number or an empty cell at row 3 column 2, got '{row3[1]}'")
-    for i in range(2, len(row3)):
-        if row3[i] != '':
-            error_messages.append(f"Expected empty cell at row 3 column {i+1}, got '{row3[i]}'")
-    if error_messages:
-        raise FileValidationError({label: error_messages})
+    pattern = re.compile(r'^-?([0-9]*\.?[0-9]+)|([0-9]+\.?[0-9]*)$|^$')
+    validate_row(row3, [row3_label, pattern], label=label, row_num=3, expected_types=[None, 'a numerical value or an empty cell'])
     filtered_rows = file
 
     # Main validation section
@@ -524,7 +485,7 @@ def validate_csv_09_11(file, input_type, var_name, valid_var_names, label, schem
     const_schema = schemas.reg_constant_schema
     row5 = convert_values(next(dict_reader), const_schema)
     try:
-        validate_data(row5, const_schema, i+6)
+        validate_data(row5, const_schema, 5)
     except FileValidationError as e:
         error_messages.append(e.message)
 
@@ -550,31 +511,10 @@ def validate_csv_10_12(file, input_type, var_name, valid_var_names, label, schem
 
     # Preprocessing
     row2 = next(file).strip().split(',')
-    if len(row2) < 2:
-        error_messages.append(f"Not enough values in row 2. Require 2, got {len(row2)} ({row2})")
-        raise FileValidationError({label: error_messages})
-    if row2[0] != 'Target':
-        error_messages.append(f"Expected 'Target' at row 2 column 1, got '{row2[0]}'")
-    if row2[1] not in valid_var_names:
-        error_messages.append(f"Expected a valid variable from {valid_var_names} at row 2 column 2, got '{row2[1]}'")
-    for i in range(2, len(row2)):
-        if row2[i] != '':
-            error_messages.append(f"Expected empty cell at row 2 column {i+1}, got '{row2[i]}'")
-    if error_messages:
-        raise FileValidationError({label: error_messages})
+    validate_row(row2, ['Target', valid_var_names], label=label, row_num=2)
     row3 = next(file).strip().split(',')
-    if len(row3) < 2:
-        error_messages.append(f"Not enough values in row 3. Require 2, got {len(row3)} ({row3})")
-        raise FileValidationError({label: error_messages})
-    if row3[0] != row3_label:
-        error_messages.append(f"Expected '{row3_label}' at row 3 column 1, got '{row3[0]}'")
-    if not re.match(r'^-?[0-9]*\.?[0-9]+$', row3[1]) and row3[1] != '':
-        error_messages.append(f"Expected a number or an empty cell at row 3 column 2, got '{row3[1]}'")
-    for i in range(2, len(row3)):
-        if row3[i] != '':
-            error_messages.append(f"Expected empty cell at row 3 column {i+1}, got '{row3[i]}'")
-    if error_messages:
-        raise FileValidationError({label: error_messages})
+    pattern = re.compile(r'^-?([0-9]*\.?[0-9]+)|([0-9]+\.?[0-9]*)$|^$')
+    validate_row(row3, [row3_label, pattern], label=label, row_num=3, expected_types=[None, 'a numerical value or an empty cell'])
     filtered_rows = file
 
     # Main validation section
@@ -646,18 +586,7 @@ def validate_corr_mat(file, input_type, var_name, valid_var_names, label, schema
 
     # Preprocessing
     row2 = next(file).strip().split(',')
-    if len(row2) < 2:
-        error_messages.append(f"Not enough values in row 2. Require 2, got {len(row2)} ({row2})")
-        raise FileValidationError({label: error_messages})
-    if row2[0] != row2_label:
-        error_messages.append(f"Expected '{row2_label}' at row 2 column 1, got '{row2[0]}'")
-    if row2[1] not in corr_type:
-        error_messages.append(f"Expected a valid correlation type from {corr_type} at row 2 column 2, got '{row2[1]}'")
-    for i in range(2, len(row2)):
-        if row2[i] != '':
-            error_messages.append(f"Expected empty cell at row 2 column {i+1}, got '{row2[i]}'")
-    if error_messages:
-        raise FileValidationError({label: error_messages})
+    validate_row(row2, [row2_label, corr_type], label=label, row_num=2, expected_types=[None, 'a valid correlation type'])
     filtered_rows = file
 
     # Main validation section
@@ -709,38 +638,15 @@ def validate_pca(file, input_type, var_name, valid_var_names, label, schema):
 
     # Preprocessing
     row2 = next(file).strip().split(',')
-    if len(row2) < 2:
-        error_messages.append(f"Not enough values in row 2. Require 2, got {len(row2)} ({row2})")
-        raise FileValidationError({label: error_messages})
-    if row2[0] != row2_label:
-        error_messages.append(f"Expected '{row2_label}' at row 2 column 1, got '{row2[0]}'")
-    if row2[1] != '':
-        msg = f"Expected a numerical value between 0 and 1 or an empty cell at row 2 column 2, got '{row2[1]}'"
-        try:
-            row2[1] = float(row2[1])
-            if row2[1] < 0 or row2[1] > 1.0:
-                error_messages.append(msg)
-        except Exception:
-            # Failed to convert
-            error_messages.append(msg)
-    for i in range(2, len(row2)):
-        if row2[i] != '':
-            error_messages.append(f"Expected empty cell at row 2 column {i+1}, got '{row2[i]}'")
-    if error_messages:
+    pattern = re.compile(r'^-?([0-9]*\.?[0-9]+)|([0-9]+\.?[0-9]*)$|^$')
+    expected_types = [None, 'a numerical value between 0 and 1 or an empty cell']
+    validate_row(row2, [row2_label, pattern], label=label, row_num=2, expected_types=expected_types)
+    row2[1] = float(row2[1])
+    if row2[1] < 0 or row2[1] > 1.0:
+        error_messages.append(f"Expected {expected_types[1]} at row 2 column 2, got '{row2[1]}'")
         raise FileValidationError({label: error_messages})
     row3 = next(file).strip().split(',')
-    if len(row3) < 2:
-        error_messages.append(f"Not enough values in row 3. Require 2, got {len(row3)} ({row3})")
-        raise FileValidationError({label: error_messages})
-    if row3[0] != row3_label:
-        error_messages.append(f"Expected '{row3_label}' at row 3 column 1, got '{row3[0]}'")
-    if row3[1] not in rotation_type:
-        error_messages.append(f"Expected 'None' or a valid rotation type from {rotation_type} at row 3 column 2, got '{row3[1]}'")
-    for i in range(2, len(row3)):
-        if row3[i] != '':
-            error_messages.append(f"Expected empty cell at row 3 column {i+1}, got '{row3[i]}'")
-    if error_messages:
-        raise FileValidationError({label: error_messages})
+    validate_row(row3, [row3_label, rotation_type], label=label, row_num=3, expected_types=[None, 'a valid rotation type'])
     filtered_rows = itertools.takewhile(lambda line: line.strip().split(',')[0] != '', file)
 
     # First validation section
@@ -779,22 +685,10 @@ def validate_pca(file, input_type, var_name, valid_var_names, label, schema):
 
     row = next(filtered_rows).strip().split(',')
     row_num = 6 + n_data_rows
-    if len(row) < 2:
-        error_messages.append(f"Not enough values in row {row_num}. Require 2, got {len(row)} ({row})")
-        raise FileValidationError({label: error_messages})
-    if row[0] != 'Factor loadings':
-        error_messages.append(f"Expected 'Factor loadings' at row {row_num} column 1, got '{row[0]}'")
-    if row[1] != 'Component':
-        error_messages.append(f"Expected 'Component' at row {row_num} column 2, got '{row[1]}'")
-    for i in range(2, len(row)):
-        if row[i] != '':
-            error_messages.append(f"Expected empty cell at row {row_num} column {i+1}, got '{row[i]}'")
-    if error_messages:
-        raise FileValidationError({label: error_messages})
+    validate_row(row, ['Factor loadings', 'Component'], label=label, row_num=row_num)
 
     # Headers
     headers = next(filtered_rows).strip().split(',')
-    col_count = n_data_rows + 1
     row_num += 1 
     schema['required'] += n_data_values
     validate_row(headers, schema['required'], label=label, row_num=row_num)
@@ -854,23 +748,10 @@ def validate_pca(file, input_type, var_name, valid_var_names, label, schema):
 
 def validate_k_means(file, input_type, var_name, valid_var_names, label, schema):
     error_messages = []
-    row2_1 = 'Final cluster centres'
-    row2_2 = 'Cluster'
 
     # Preprocessing
     row2 = next(file).strip().split(',')
-    if len(row2) < 2:
-        error_messages.append(f"Not enough values in row 2. Require 2, got {len(row2)} ({row2})")
-        raise FileValidationError({label: error_messages})
-    if row2[0] != row2_1:
-        error_messages.append(f"Expected '{row2_1}' at row 2 column 1, got '{row2[0]}'")
-    if row2[1] != row2_2:
-        error_messages.append(f"Expected '{row2_2}' at row 2 column 1, got '{row2[1]}'")
-    for i in range(2, len(row2)):
-        if row2[i] != '':
-            error_messages.append(f"Expected empty cell at row 2 column {i+1}, got '{row2[i]}'")
-    if error_messages:
-        raise FileValidationError({label: error_messages})
+    validate_row(row2, ['Final cluster centres', 'Cluster'], label=label, row_num=2)
     filtered_rows = itertools.takewhile(lambda line: line.strip().split(',')[0] != '', file)
 
     # First validation section
