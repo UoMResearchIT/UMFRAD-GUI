@@ -388,7 +388,7 @@ def validate_csv_05_06(file, input_type, var_name, valid_var_names, label, schem
     headers = next(filtered_rows).strip().split(',')
     validate_row(headers, [valid_var_names, valid_var_names], label=label, row_num=2)
     schema['properties'][headers[0]] = {'type': 'integer'}
-    schema['properties'][headers[1]] = {'type': 'integer'}
+    schema['properties'][headers[1]] = {'anyOf': [{'type': 'number'}, {'type': 'string', 'enum': ['']}]}
     schema['required'] = headers[:2]
     validate_row(headers, schema['required'], label=label, row_num=2)
 
