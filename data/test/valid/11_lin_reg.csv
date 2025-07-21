@@ -3,5 +3,5 @@ Target,PAY,
 R-squared,0.35,
 Variables,B,S.E.
 Constant,0.249,0.425
-WEIGHT,-0.008,0.006
+PAY,-0.008,0.006
 HEIGHT,-0.022,0.015
