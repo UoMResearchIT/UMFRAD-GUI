@@ -674,7 +674,7 @@ class TestTemplate15Validation:
         ("15_k_means_other_spelling.csv", True, None),
         # Invalid
         ("15_invalid_row2.csv", False, [
-            "Expected 'Final cluster centres' or 'Final cluster centers' at row 2 column 1",
+            "Expected a valid label from ['Final cluster centres', 'Final cluster centers'] at row 2 column 1",
             "Expected 'Cluster' at row 2 column 2, got 'invalid2'"
         ]),
         ("15_invalid_header_1.csv", False, [

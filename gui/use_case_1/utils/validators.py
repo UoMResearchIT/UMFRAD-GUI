@@ -603,7 +603,7 @@ def validate_corr_mat(file, input_type, var_name, valid_var_names, label, schema
     # Data
     data_rows = 0
     joined_var_names = "|".join(valid_var_names)
-    schema['properties']['']['pattern'] = f'^{joined_var_names}$'
+    schema['properties']['']['enum'] = valid_var_names
     schema['patternProperties'][f'^{joined_var_names}$'] = {'type': 'number'}
     dict_reader = csv.DictReader(filtered_rows, fieldnames=schema['required'], delimiter=',')
     for i, row in enumerate(dict_reader):
@@ -663,7 +663,7 @@ def validate_pca(file, input_type, var_name, valid_var_names, label, schema):
         n_data_rows += 1
         row = convert_values(row, schema)
         try:
-            validate_data(row, schema, i+4)
+            validate_data(row, schema, i+5)
             component = row['Component']
             n_data_values.append(str(component))
             if component != n_data_rows:
@@ -694,8 +694,7 @@ def validate_pca(file, input_type, var_name, valid_var_names, label, schema):
 
     # Data
     v_data_rows = 0
-    joined_var_names = "|".join(valid_var_names)
-    schema['properties']['Variable']['pattern'] = f'^{joined_var_names}$'
+    schema['properties']['Variable']['enum'] = valid_var_names
     dict_reader = csv.DictReader(filtered_rows, fieldnames=schema['required'], delimiter=',')
     for i, row in enumerate(dict_reader):
         v_data_rows += 1
@@ -738,7 +737,7 @@ def validate_pca(file, input_type, var_name, valid_var_names, label, schema):
             error_messages.append(e.message)
 
     if data_rows != n_data_rows:
-        error_messages.append(f"There must be {n_data_rows} rows of data from row {row_num+1}")
+        error_messages.append(f"There must be exactly {n_data_rows} rows of data from row {row_num+1}")
     if not sorted:
         error_messages.append(f"Values in column 1 from row {row_num+1} must be sequentially numbered, starting from 1")
 
@@ -750,7 +749,7 @@ def validate_k_means(file, input_type, var_name, valid_var_names, label, schema)
 
     # Preprocessing
     row2 = next(file).strip().split(',')
-    validate_row(row2, ['Final cluster centres', 'Cluster'], label=label, row_num=2)
+    validate_row(row2, [['Final cluster centres', 'Final cluster centers'], 'Cluster'], label=label, row_num=2, expected_types=['a valid label'])
     filtered_rows = itertools.takewhile(lambda line: line.strip().split(',')[0] != '', file)
 
     # First validation section
@@ -764,8 +763,7 @@ def validate_k_means(file, input_type, var_name, valid_var_names, label, schema)
 
     # Data
     data_rows = 0
-    joined_var_names = "|".join(valid_var_names)
-    schema['properties']['Variable']['pattern'] = f'^{joined_var_names}$'
+    schema['properties']['Variable']['enum'] = valid_var_names
     dict_reader = csv.DictReader(filtered_rows, fieldnames=schema['required'], delimiter=',')
     for i, row in enumerate(dict_reader):
         data_rows += 1

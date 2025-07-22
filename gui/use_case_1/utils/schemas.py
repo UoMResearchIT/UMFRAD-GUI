@@ -304,12 +304,14 @@ reg_constant_schema = {
 # variable names provided in the 'variable names and types' file
 # A key and value pair will be added to corr_mat_schema['patternProperties'], 
 # where the key is a regex of the vars and the value is {'type': 'number'}
+# The value of corr_mat_schema['properties']['']['enum'] will be a
+# list of the variables
 corr_mat_schema = {
     'type': 'object',
     'properties': {
         '': {
             'type': 'string',
-            'pattern': ''
+            'enum': []
         },
     },
     'patternProperties': {},
@@ -333,14 +335,14 @@ pca_schema = {
 # This schema is modified before use in the `validators.validate_csv()` function
 # pca_schema_2['required'] is populated with headers which will be a list of
 # integers provided by the 'Component' column in the same file
-# The value of pca_schema_2['properties']['Variable']['pattern'] will be a
-# regex of the vars
+# The value of pca_schema_2['properties']['Variable']['enum'] will be a
+# list of the variables
 pca_schema_2 = {
     'type': 'object',
     'properties': {
         'Variable': {
             'type': 'string',
-            'pattern': ''
+            'enum': []
         },
     },
     'patternProperties': {
@@ -368,14 +370,14 @@ pca_schema_3 = {
 # This schema is modified before use in the `validators.validate_csv()` function
 # k_means_schema['required'] is populated with headers which will be a list of
 # integers starting from 1
-# The value of pca_schema_2['properties']['Variable']['pattern'] will be a
-# regex of the vars
+# The value of pca_schema_2['properties']['Variable']['enum'] will be a
+# list of the variables
 k_means_schema = {
     'type': 'object',
     'properties': {
         'Variable': {
             'type': 'string',
-            'pattern': ''
+            'enum': []
         },
     },
     'patternProperties': {
