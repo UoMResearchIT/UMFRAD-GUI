@@ -1,0 +1,8 @@
+Input Type,lin_reg_with_cat,
+Target,PAY,
+R-squared,0.35,
+Var,X,Y
+Constant,1.019,0.538
+AGE,-0.012,0.01
+TENURE_1_ref,,
+TENURE_2,-0.436,0.381

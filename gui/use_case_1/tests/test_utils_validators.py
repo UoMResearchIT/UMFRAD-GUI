@@ -326,10 +326,11 @@ class TestTemplate07Validation:
         # Valid
         ("07_biv_mean_tab.csv", True, None),
         # Invalid
-        ("07_invalid_row2.csv", False, []),
-        ("07_invalid_row3.csv", False, []),
-        ("07_invalid_header.csv", False, []),
-        # ("07_invalid_data.csv", False, []),
+        ("07_invalid_row2.csv", False, ["'Means of' at row 2 column 1", "column 2", "column 5"]),
+        ("07_invalid_row3.csv", False, ["row 3 column 1", "column 2", "column 3"]),
+        ("07_invalid_header.csv", False, ["row 4 column 1", "column 2"]),
+        ("07_invalid_data_1.csv", False, ["Row 5", "Row 6", "Row 7"]),
+        ("07_invalid_data_2.csv", False, ["There must be one or more rows of data"]),
     ])
     def test_validate_biv_mean_tab_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
@@ -358,10 +359,11 @@ class TestTemplate08Validation:
         # Valid
         ("08_biv_med_tab.csv", True, None),
         # Invalid
-        # ("08_invalid_row2.csv", False, []),
-        # ("08_invalid_row3.csv", False, []),
-        # ("08_invalid_header.csv", False, []),
-        # ("08_invalid_data.csv", False, []),
+        ("08_invalid_row2.csv", False, ["Expected 'Medians of'", "Expected a valid variable"]),
+        ("08_invalid_row3.csv", False, ["row 3 column 1", "column 2", "column 7"]),
+        ("08_invalid_header.csv", False, ["row 4 column 1", "column 3"]),
+        ("08_invalid_data_1.csv", False, ["Row 5", "Row 6", "Row 7"]),
+        ("08_invalid_data_2.csv", False, ["There must be one or more rows of data"]),
     ])
     def test_validate_biv_med_tab_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
@@ -390,11 +392,19 @@ class TestTemplate09Validation:
         # Valid
         ("09_log_reg.csv", True, None),
         # Invalid
-        ("09_invalid_row2.csv", False, []),
-        ("09_invalid_row3.csv", False, []),
-        # ("09_invalid_header.csv", False, []),
-        # ("09_invalid_row5.csv", False, []),
-        # ("09_invalid_data.csv", False, []),
+        ("09_invalid_row2.csv", False, ["Expected 'Target' at row 2 column 1", "column 2", "column 5"]),
+        ("09_invalid_row3.csv", False, [
+            "Expected 'Log-Likelihood' at row 3 column 1", 
+            "Expected a numerical value or an empty cell at row 3 column 2"
+        ]),
+        ("09_invalid_header.csv", False, [
+            "Expected 'Variables' at row 4 column 1", 
+            "Expected 'B' at row 4 column 2",
+            "Expected 'S.E.' at row 4 column 3",
+        ]),
+        ("09_invalid_row5.csv", False, ["Row 5: Variables 'Constant' was expected", "Row 5: S.E."]),
+        ("09_invalid_data_1.csv", False, ["Row 6: Variables", "Row 7: B", "Row 8: S.E."]),
+        ("09_invalid_data_2.csv", False, ["There must be one or more rows of data"]),
     ])
     def test_validate_log_reg_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
@@ -423,11 +433,19 @@ class TestTemplate10Validation:
         # Valid
         ("10_log_reg_with_cat.csv", True, None),
         # Invalid
-        ("10_invalid_row2.csv", False, []),
-        ("10_invalid_row3.csv", False, []),
-        # ("10_invalid_header.csv", False, []),
-        # ("10_invalid_row5.csv", False, []),
-        # ("10_invalid_data.csv", False, []),
+        ("10_invalid_row2.csv", False, ["Expected 'Target' at row 2 column 1", "column 2", "column 5"]) ,
+        ("10_invalid_row3.csv", False, [
+            "Expected 'Log-Likelihood' at row 3 column 1", 
+            "Expected a numerical value or an empty cell at row 3 column 2"
+        ]),
+        ("10_invalid_header.csv", False, [
+            "Expected 'Variables' at row 4 column 1", 
+            "Expected 'B' at row 4 column 2",
+            "Expected 'S.E.' at row 4 column 3",
+        ]),
+        ("10_invalid_row5.csv", False, ["Row 5: Variables 'Constant' was expected", "Row 5: S.E."]),
+        ("10_invalid_data_1.csv", False, ["Row 6: Variables", "Row 7: B", "Row 8: S.E.", "Row 9: B", "Row 9: S.E.", "Row 10: Variables"]),
+        ("10_invalid_data_2.csv", False, ["There must be one or more rows of data"]),
     ])
     def test_validate_log_reg_with_cat_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
@@ -456,11 +474,19 @@ class TestTemplate11Validation:
         # Valid
         ("11_lin_reg.csv", True, None),
         # Invalid
-        # ("11_invalid_row2.csv", False, []),
-        # ("11_invalid_row3.csv", False, []),
-        # ("11_invalid_header.csv", False, []),
-        # ("11_invalid_row5.csv", False, []),
-        # ("11_invalid_data.csv", False, []),
+        ("11_invalid_row2.csv", False, ["Expected 'Target' at row 2 column 1", "column 2", "column 7"]),
+        ("11_invalid_row3.csv", False, [
+            "Expected 'R-squared' at row 3 column 1", 
+            "Expected a numerical value or an empty cell at row 3 column 2"
+        ]),
+        ("11_invalid_header.csv", False, [
+            "Expected 'Variables' at row 4 column 1", 
+            "Expected 'B' at row 4 column 2",
+            "Expected 'S.E.' at row 4 column 3",
+        ]),
+        ("11_invalid_row5.csv", False, ["Row 5: Variables 'Constant' was expected", "Row 5: B"]),
+        ("11_invalid_data_1.csv", False, ["Row 6: Variables", "Row 8: B", "Row 9: S.E."]),
+        ("11_invalid_data_2.csv", False, ["There must be one or more rows of data"]),
     ])
     def test_validate_lin_reg_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
@@ -489,11 +515,19 @@ class TestTemplate12Validation:
         # Valid
         ("12_lin_reg_with_cat.csv", True, None),
         # Invalid
-        # ("12_invalid_row2.csv", False, []),
-        # ("12_invalid_row3.csv", False, []),
-        # ("12_invalid_header.csv", False, []),
-        # ("12_invalid_row5.csv", False, []),
-        # ("12_invalid_data.csv", False, []),
+        ("12_invalid_row2.csv", False, ["Expected 'Target' at row 2 column 1", "column 2", "column 7"]),
+        ("12_invalid_row3.csv", False, [
+            "Expected 'R-squared' at row 3 column 1", 
+            "Expected a numerical value or an empty cell at row 3 column 2"
+        ]),
+        ("12_invalid_header.csv", False, [
+            "Expected 'Variables' at row 4 column 1", 
+            "Expected 'B' at row 4 column 2",
+            "Expected 'S.E.' at row 4 column 3",
+        ]),
+        ("12_invalid_row5.csv", False, ["Row 5: Variables 'Constant' was expected", "Row 5: B"]),
+        ("12_invalid_data_1.csv", False,  ["Row 6: Variables", "Row 7: B", "Row 8: S.E.", "Row 9: B", "Row 9: S.E.", "Row 10: Variables"]),
+        ("12_invalid_data_2.csv", False, ["There must be one or more rows of data"]),
     ])
     def test_validate_lin_reg_with_cat_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
@@ -521,10 +555,18 @@ class TestTemplate13Validation:
     @pytest.mark.parametrize("filename,valid,errors", [
         # Valid
         ("13_corr_mat.csv", True, None),
+        ("13_corr_mat_2.csv", True, None),
         # Invalid
-        ("13_invalid_row2.csv", False, []),
-        # ("13_invalid_header.csv", False, []),
-        # ("13_invalid_data.csv", False, []),
+        ("13_invalid_row2.csv", False, ["Expected 'Correlation' at row 2 column 1", "Expected a valid correlation type", "column 2"]),
+        ("13_invalid_header.csv", False, ["Expected empty cell at row 3 column 1", "Expected a valid variable", "column 4"]),
+        ("13_invalid_data_1.csv", False, [
+            "Expected AGE at row 4 column 1", 
+            "Row 4: ", "is not one of",
+            "Expected number '1' at row 5 column 2",
+            "'string' is not of type 'number'",
+            "Expected 3 rows of data only",
+        ]),
+        ("13_invalid_data_2.csv", False, ["Expected 3 rows of data, got 2"]),
     ])
     def test_validate_corr_mat_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
@@ -552,18 +594,56 @@ class TestTemplate14Validation:
     @pytest.mark.parametrize("filename,valid,errors", [
         # Valid
         ("14_pca.csv", True, None),
-        # ("14_pca_no_section3.csv", True, None),
+        ("14_pca_no_section3.csv", True, None),
         # Invalid
-        ("14_invalid_row2_1.csv", False, []),
-        ("14_invalid_row2_2.csv", False, []),
-        ("14_invalid_row3.csv", False, []),
-        # ("14_invalid_header.csv", False, []),
-        # ("14_invalid_data.csv", False, []),
-        ("14_invalid_section2_row1.csv", False, []),
-        # ("14_invalid_section2_header.csv", False, []),
-        # ("14_invalid_section2_data.csv", False, []),
-        # ("14_invalid_section3_header.csv", False, []),
-        # ("14_invalid_section3_data.csv", False, []),
+        ("14_invalid_row2_1.csv", False, [
+            "Expected 'KMO' at row 2 column 1",
+            "Expected a numerical value between 0 and 1 or an empty cell at row 2 column 2",
+            "Expected empty cell at row 2 column 6"
+        ]),
+        ("14_invalid_row2_2.csv", False, ["Expected a numerical value between 0 and 1 or an empty cell at row 2 column 2"]),
+        ("14_invalid_row3.csv", False, [
+            "Expected 'Rotation' at row 3 column 1",
+            "Expected a valid rotation type"
+        ]),
+        ("14_invalid_header.csv", False, [
+            "Expected 'Component' at row 4 column 1",
+            "Expected '% of Variance' at row 4 column 2",
+            "Expected empty cell at row 4 column 3"
+        ]),
+        ("14_invalid_data.csv", False, [
+            "Row 5: Additional non-empty values are not allowed",
+            "Row 7: Component", "is not of type 'integer'",
+            "Row 8: % of Variance", "is not of type 'number'",
+            "Component must be sequentially numbered, starting from 1"
+        ]),
+        ("14_invalid_section2_row1.csv", False, [
+            "Expected 'Factor loadings' at row 8 column 1",
+            "Expected 'Component' at row 8 column 2"
+        ]),
+        ("14_invalid_section2_header.csv", False, [
+            "Expected 'Variable' at row 9 column 1",
+            "Expected '1' at row 9 column 2",
+            "Expected empty cell at row 9 column 5"
+        ]),
+        ("14_invalid_section2_data.csv", False, [
+            "Row 10: Variable", "is not one of",
+            "Row 12: 1", "Row 13: 2", "is not of type 'number'"
+        ]),
+        ("14_invalid_section3_header.csv", False, [
+            "Expected 'Correlation between' at row 15 column 1",
+            "Expected '1' at row 15 column 2",
+            "Expected empty cell at row 15 column 4"
+        ]),
+        ("14_invalid_section3_data_1.csv", False, [
+            "Row 16: Correlation between 'string'", "is not of type 'integer", 
+            "Row 17: 1", "Row 18: 2", "is not of type 'number'",
+            "There must be exactly 2 rows of data from row 16"
+        ]),
+        ("14_invalid_section3_data_2.csv", False, [
+            "There must be exactly 2 rows of data from row 16",
+            "Values in column 1 from row 16 must be sequentially numbered, starting from 1"
+        ]),
     ])
     def test_validate_pca_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
@@ -591,13 +671,37 @@ class TestTemplate15Validation:
     @pytest.mark.parametrize("filename,valid,errors", [
         # Valid
         ("15_k_means.csv", True, None),
-        # ("15_pca_no_section3.csv", True, None),
+        ("15_k_means_other_spelling.csv", True, None),
         # Invalid
-        ("15_invalid_row2.csv", False, []),
-        # ("15_invalid_header.csv", False, []),
-        # ("15_invalid_data.csv", False, []),
-        # ("15_invalid_section2_header.csv", False, []),
-        # ("15_invalid_section2_data.csv", False, []),
+        ("15_invalid_row2.csv", False, [
+            "Expected 'Final cluster centres' or 'Final cluster centers' at row 2 column 1",
+            "Expected 'Cluster' at row 2 column 2, got 'invalid2'"
+        ]),
+        ("15_invalid_header_1.csv", False, [
+            "Expected 'Variable' at row 3 column 1",
+            "Expected '2' at row 3 column 3",
+            "Expected '3' at row 3 column 4",
+            "Expected empty cell at row 3 column 7"
+        ]),
+        ("15_invalid_header_2.csv", False, ["Not enough values in row 3. Require 3"]),
+        ("15_invalid_data.csv", False, [
+            "Row 4: Variable", "is not one of",
+            "Row 5: 1", "should not be blank",
+            "Row 6: 1", "Row 7: 2", "is not of type 'number'",
+        ]),
+        ("15_invalid_section2_header.csv", False, [
+            "Expected 'Number of cases in each cluster' at row 9 column 1",
+            "Expected 'Cluster' at row 9 column 2",
+            "Expected 'N' at row 9 column 3",
+            "Expected empty cell at row 9 column 7",
+        ]),
+        ("15_invalid_section2_data_1.csv", False, [
+            "Row 10: Number of cases in each cluster", "is not blank",
+            "Row 12: N", "Row 13: N", "is not of type 'integer'",
+            "Row 14: N", "Row 15: Cluster", "should not be blank",
+            "Values in column 2 from row 10 must be sequentially numbered, starting from 1"
+        ]),
+        ("15_invalid_section2_data_2.csv", False, ["There must be two or more rows of data from row 10"]),
     ])
     def test_validate_k_means_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)

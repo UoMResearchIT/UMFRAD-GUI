@@ -1,0 +1,5 @@
+Input Type,log_reg_with_cat,
+Target,CARS,
+Log-Likelihood,,
+Variables,B,S.E.
+Constant,6.403381608,

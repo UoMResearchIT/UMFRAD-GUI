@@ -1,0 +1,7 @@
+Input Type,biv_med_tab,
+Medians of,PAY,
+,SEX,
+UNKNOWN,1,string
+1,20200.23,20203.45
+2,16436.45,19001.67
+-99,,

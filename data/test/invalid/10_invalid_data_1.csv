@@ -1,0 +1,10 @@
+Input Type,log_reg_with_cat,
+Target,CARS,
+Log-Likelihood,,
+Variables,B,S.E.
+Constant,6.403381608,
+UNKNOWN,-0.078700811,
+AREAP_48,string1,
+AREAP_49,-0.039793011,string2
+ETHGROUP_1_ref,not blank,1
+UNKNOWN_ref,,
