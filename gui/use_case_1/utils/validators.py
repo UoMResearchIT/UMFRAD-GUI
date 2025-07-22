@@ -251,16 +251,18 @@ def validate_univ_tab(file, input_type, var_name, valid_var_names, label, schema
         row = convert_values(row, schema)
         try:
             validate_data(row, schema, i+3)
-            sum += Decimal(row['Proportion'])
+            sum += Decimal(row['Proportion']) # Prevent floating point arithmetic issues
             unique_values.append(row[var_name])
         except FileValidationError as e:
             error_messages.append(e.message)
 
     # Column validation
-    if len(unique_values) != len(set(unique_values)):
+    values_count = len(unique_values)
+    max_rounding_error = Decimal(values_count) * Decimal(0.005)
+    if values_count != len(set(unique_values)):
         error_messages.append(f"The values in column '{var_name}' must be unique")
-    if sum != 1:
-        error_messages.append(f"The values in column 'Proportions' must add up to 1 (got {sum})")
+    if abs(sum-Decimal(1)) > max_rounding_error:
+        error_messages.append(f"The values in column 'Proportions' must add up to 1 (got {sum}), give or take some rounding error ({max_rounding_error})")
 
     if error_messages:
         raise FileValidationError({label: error_messages})
@@ -290,7 +292,7 @@ def validate_cont_var(file, input_type, var_name, valid_var_names, label, schema
         row = convert_values(row, schema)
         try:
             validate_data(row, schema, i+3)
-            sum += Decimal(row['Proportion'])
+            sum += Decimal(row['Proportion']) # Prevent floating point arithmetic issues
             unique_values.append(row[var_name])
         except FileValidationError as e:
             error_messages.append(e.message)
@@ -360,21 +362,24 @@ def validate_biv_cat(file, input_type, var_name, valid_var_names, label, schema)
     # Data
     sum1 = 0
     sum2 = 0
+    data_rows = 0
     dict_reader = csv.DictReader(filtered_rows, fieldnames=schema['required'], delimiter=',')
     for i, row in enumerate(dict_reader):
         row = convert_values(row, schema)
         try:
             validate_data(row, schema, i+4)
+            # Prevent floating point arithmetic issues
             sum1 += Decimal(row[headers[1]])
             sum2 += Decimal(row[headers[2]])
+            data_rows += 1
         except FileValidationError as e:
             error_messages.append(e.message)
 
     # Column validation
-    if sum1 != 1:
-        error_messages.append(f"The values in column '{headers[1]}' must add up to 1 (got {sum1})")
-    if sum2 != 1:
-        error_messages.append(f"The values in column '{headers[2]}' must add up to 1 (got {sum2})")
+    max_rounding_error = Decimal(data_rows*2) * Decimal(0.005)
+    for sum, header in zip([sum1, sum2], headers[1:2]):
+        if abs(sum-Decimal(1)) > max_rounding_error:
+            error_messages.append(f"The values in column '{header}' must add up to 1 (got {sum}), give or take some rounding error ({max_rounding_error})")
 
     if error_messages:
         raise FileValidationError({label: error_messages})

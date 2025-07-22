@@ -87,6 +87,8 @@ class TestTemplate02Validation:
     @pytest.mark.parametrize("filename,valid,var_name,errors", [
         # Valid
         ("02_univ_tab.csv", True, "AREAP", None),
+        ("02_univ_tab_rounding_1.csv", True, "AREAP", None),
+        ("02_univ_tab_rounding_2.csv", True, "AREAP", None),
         ("AGE.csv", True, "AGE", None),
         ("AREAP.csv", True, "AREAP", None),
         ("CARS.csv", True, "CARS", None),
@@ -96,6 +98,8 @@ class TestTemplate02Validation:
         ("TENURE.csv", True, "TENURE", None),
         # Invalid
         ("02_invalid_variable.csv", False, "AGE", ["Expected 'AGE' at row 3 column 1, got 'UNKNOWN'"]),
+        ("02_invalid_rounding_1.csv", False, "AREAP", ["must add up to 1 (got 1.051", "rounding error (0.050000)"]),
+        ("02_invalid_rounding_2.csv", False, "AREAP", ["must add up to 1 (got 0.949", "rounding error (0.050000)"]),
         ("ETHGROUP_02_invalid_header.csv", False, "ETHGROUP", ["Not enough values in row 3"]),
         ("LTILL_02_invalid_data.csv", False, "LTILL", ["'NotX'", "must be unique", "must add up to 1"]),
     ])
@@ -115,6 +119,8 @@ class TestTemplate02Validation:
     @pytest.mark.parametrize("filename,valid,errors", [
         # Valid
         ("02_univ_tab.csv", True, None),
+        ("02_univ_tab_rounding_1.csv", True, None),
+        ("02_univ_tab_rounding_2.csv", True, None),
         ("AGE.csv", True, None),
         ("AREAP.csv", True, None),
         ("CARS.csv", True, None),
@@ -124,6 +130,8 @@ class TestTemplate02Validation:
         ("TENURE.csv", True, None),
         # Invalid
         ("02_invalid_variable.csv", False, ["Expected a valid variable", "got 'UNKNOWN'"]),
+        ("02_invalid_rounding_1.csv", False, ["must add up to 1 (got 1.051", "rounding error (0.050000)"]),
+        ("02_invalid_rounding_2.csv", False, ["must add up to 1 (got 0.949", "rounding error (0.050000)"]),
     ])
     def test_validate_univ_tab_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
@@ -231,6 +239,8 @@ class TestTemplate04Validation:
     @pytest.mark.parametrize("filename,valid,errors", [
         # Valid
         ("04_biv_cat.csv", True, None),
+        ("04_biv_cat_rounding_1.csv", True, None),
+        ("04_biv_cat_rounding_2.csv", True, None),
         # Invalid
         ("04_invalid_row2_1.csv", False, []),
         ("04_invalid_row2_2.csv", False, []),
@@ -238,6 +248,8 @@ class TestTemplate04Validation:
         ("04_invalid_variable_2.csv", False, []),
         ("04_invalid_header.csv", False, []),
         ("04_invalid_data.csv", False, []),
+        ("04_invalid_rounding_1.csv", False, ["must add up to 1 (got 1.05", "rounding error (0.04"]),
+        ("04_invalid_rounding_2.csv", False, ["must add up to 1 (got 0.95", "rounding error (0.04"]),
     ])
     def test_validate_biv_cat_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
