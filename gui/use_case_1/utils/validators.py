@@ -317,10 +317,13 @@ def validate_cont_var(file, input_type, var_name, valid_var_names, label, schema
         headers.append(row[0])
 
     row_num = len(unique_values) + 3
-    padded_headers = headers + [''] * (len(schema['required']) - len(headers))
-    for i, header in enumerate(padded_headers):
-        if schema['required'][i] != header:
-            error_messages.append(f"Expected \'{schema['required'][i]}\' at row {row_num+i} column 1, got '{header}'")
+    padded_headers = headers + [None] * (len(schema['required']) - len(headers))
+    for i, required_header in enumerate(schema['required']):
+        if padded_headers[i] != required_header:
+            error_messages.append(f"Expected \'{required_header}\' at row {row_num+i} column 1, got '{padded_headers[i]}'")
+    additional_count = len(padded_headers) - len(schema['required'])
+    if additional_count != 0:
+        error_messages.append(f"Additional rows are not allowed (row {row_num+6} to {row_num+5+additional_count})")
     if error_messages:
         raise FileValidationError({label: error_messages})
 
