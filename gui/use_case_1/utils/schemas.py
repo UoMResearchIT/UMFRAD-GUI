@@ -303,7 +303,8 @@ reg_constant_schema = {
 # corr_mat_schema['required'] is populated with headers which will be a list of
 # variable names provided in the 'variable names and types' file
 # A key and value pair will be added to corr_mat_schema['patternProperties'], 
-# where the key is a regex of the vars and the value is {'type': 'number'}
+# where the key is a regex of the vars and the value is
+# {'anyOf': [{'type': 'number'}, {'type': 'string', 'enum': ['']}]}
 # The value of corr_mat_schema['properties']['']['enum'] will be a
 # list of the variables
 corr_mat_schema = {

@@ -598,13 +598,13 @@ def validate_corr_mat(file, input_type, var_name, valid_var_names, label, schema
     var_count = len(list(itertools.takewhile(lambda v: v != '', headers[1:])))
     validate_row(headers, [''] + [valid_var_names] * var_count, label=label, row_num=3)
     schema['required'] = headers[:1+var_count]
-    validate_row(headers, schema['required'], label=label, row_num=2)
+    validate_row(headers, schema['required'], label=label, row_num=3)
 
     # Data
     data_rows = 0
     joined_var_names = "|".join(valid_var_names)
     schema['properties']['']['enum'] = valid_var_names
-    schema['patternProperties'][f'^{joined_var_names}$'] = {'type': 'number'}
+    schema['patternProperties'][f'^{joined_var_names}$'] = {'anyOf': [{'type': 'number'}, {'type': 'string', 'enum': ['']}]}
     dict_reader = csv.DictReader(filtered_rows, fieldnames=schema['required'], delimiter=',')
     for i, row in enumerate(dict_reader):
         data_rows += 1
@@ -612,12 +612,15 @@ def validate_corr_mat(file, input_type, var_name, valid_var_names, label, schema
         if data_rows > var_count:
             error_messages.append(f"Expected {var_count} rows of data only")
             raise FileValidationError({label: error_messages})
-        if row[''] != headers[i+1]:
-            error_messages.append(f"Expected {headers[i+1]} at row {i+4} column 1, got '{row['']}'")
-        if row[headers[i+1]] != 1:
-            error_messages.append(f"Expected number '1' at row {i+4} column {i+1}, got '{row[headers[i+1]]}'")
         try:
             validate_data(row, schema, i+4)
+            if row[''] != headers[i+1]:
+                error_messages.append(f"Expected {headers[i+1]} at row {i+4} column 1, got '{row['']}'")
+            if row[headers[i+1]] != 1:
+                error_messages.append(f"Expected number '1' at row {i+4} column {i+1}, got '{row[headers[i+1]]}'")
+            for header in headers[i+2:]:
+                if row[header] == '':
+                    error_messages.append(f"Row {i+4}: {header} should not be blank")
         except FileValidationError as e:
             error_messages.append(e.message)
 

@@ -560,13 +560,16 @@ class TestTemplate13Validation:
         ("13_invalid_row2.csv", False, ["Expected 'Correlation' at row 2 column 1", "Expected a valid correlation type", "column 2"]),
         ("13_invalid_header.csv", False, ["Expected empty cell at row 3 column 1", "Expected a valid variable", "column 4"]),
         ("13_invalid_data_1.csv", False, [
-            "Expected AGE at row 4 column 1", 
             "Row 4: ", "is not one of",
+            "Expected PAY at row 5 column 1", 
             "Expected number '1' at row 5 column 2",
-            "'string' is not of type 'number'",
+            "Row 6: AGE", "'string' is not of type 'number'",
             "Expected 3 rows of data only",
         ]),
-        ("13_invalid_data_2.csv", False, ["Expected 3 rows of data, got 2"]),
+        ("13_invalid_data_2.csv", False, [
+            "Row 4: HEIGHT should not be blank",
+            "Expected 3 rows of data, got 2"
+        ]),
     ])
     def test_validate_corr_mat_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)

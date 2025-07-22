@@ -2,6 +2,6 @@ Input Type,corr_mat,,
 Correlation,Pearson,,
 ,AGE,PAY,HEIGHT
 UNKNOWN,1,0.23,0.07
-PAY,0.23,0,0.02
+AGE,0.23,0,0.02
 HEIGHT,string,0.02,1
 HEIGHT,0.07,0.02,1

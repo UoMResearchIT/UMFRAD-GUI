@@ -1,5 +1,5 @@
 Input Type,corr_mat,,
 Correlation,Pearson,,
 ,AGE,PAY,HEIGHT
-AGE,1,0.23,0.07
+AGE,1,0.23,
 PAY,0.23,1,0.02
