@@ -12,6 +12,7 @@ from pathlib import Path
 
 from ..utils import validators, schemas
 from ..utils.exceptions import FileValidationError
+from ..models.file import FileModel
 
 getcontext().prec = 5
 
@@ -20,6 +21,52 @@ class TestValidators:
     def setup_method(self, method):
         current_path = os.path.dirname(os.path.realpath(__file__))
         self.data_path = os.path.join(current_path, '../../..', 'data/test')
+
+    def test_validate_multiple_files_valid_var_info_files(self):
+        files = []
+        file_types = ['univ_tab', 'cont_var']
+        var_names = ['AGE', 'HEIGHT']
+        for file_type, var_name in zip(file_types, var_names):
+            path = os.path.join(self.data_path, f'valid/{var_name}.csv')
+            type = FileModel.Type.from_uid(file_type)
+            files.append(FileModel(path, type, var_name=var_name))
+        assert validators.validate_multiple_files(files) is None
+    
+    def test_validate_multiple_files_invalid_var_info_files(self):
+        files = []
+        file_ids = ['02', '03']
+        file_types = ['univ_tab', 'cont_var']
+        var_names = ['AGE', 'HEIGHT']
+        for file_id, file_type, var_name in zip(file_ids, file_types, var_names):
+            path = os.path.join(self.data_path, f'invalid/{file_id}_invalid_variable.csv')
+            type = FileModel.Type.from_uid(file_type)
+            files.append(FileModel(path, type, var_name=var_name))
+        with pytest.raises(FileValidationError) as excinfo:
+            validators.validate_multiple_files(files)
+        assert "Expected 'AGE' at row 3 column 1, got 'UNKNOWN'" in str(excinfo.value)
+        assert "Expected 'HEIGHT' at row 3 column 1, got 'UNKNOWN'" in str(excinfo.value)
+
+    def test_validate_multiple_files_valid_analytical_output_files(self):
+        files = []
+        file_ids = ['05', '06']
+        file_types = ['univ_mean_tab', 'univ_med_tab']
+        for file_id, file_type in zip(file_ids, file_types):
+            path = os.path.join(self.data_path, f'valid/{file_id}_{file_type}.csv')
+            type = FileModel.Type.from_uid(file_type)
+            files.append(FileModel(path, type))
+        assert validators.validate_multiple_files(files, True, ['ETHGROUP', 'PAY']) is None
+
+    def test_validate_multiple_files_invalid_analytical_output_files(self):
+        files = []
+        file_ids = ['05', '06']
+        file_types = ['univ_mean_tab', 'univ_med_tab']
+        for file_id, file_type in zip(file_ids, file_types):
+            path = os.path.join(self.data_path, f'invalid/{file_id}_invalid_variable.csv')
+            type = FileModel.Type.from_uid(file_type)
+            files.append(FileModel(path, type))
+        with pytest.raises(FileValidationError) as excinfo:
+            validators.validate_multiple_files(files, True, ['ETHGROUP', 'PAY'])
+        assert "got 'UNKNOWN'" in str(excinfo.value)
 
     def test_validate_csv_valid(self):
         path = os.path.join(self.data_path, 'valid/01_var_names_and_types.csv')
@@ -41,6 +88,18 @@ class TestValidators:
             validators.validate_csv(path, input_type=input_type, var_name=None, valid_var_names=[], label=None)
         for error in errors:
             assert error in str(excinfo.value)
+    
+    def test_validate_csv_invalid_eof(self, tmp_path):
+        file = tmp_path / 'eof.txt'
+        file.write_text("")  
+        path = str(file)
+        error_msg = "Unexpected end of file, please check that the file contain the required sections"
+        with pytest.raises(FileValidationError) as excinfo:
+            validators.validate_csv(path)
+        assert error_msg in str(excinfo.value)
+        with pytest.raises(FileValidationError) as excinfo:
+            validators.validate_csv(path, input_type='univ_tab', var_name='AREAP')
+        assert error_msg in str(excinfo.value)
 
 
 class TestTemplate01Validation:
@@ -458,6 +517,8 @@ class TestTemplate10Validation:
         ("10_invalid_row5.csv", False, ["Row 5: Variables 'Constant' was expected", "Row 5: S.E."]),
         ("10_invalid_data_1.csv", False, ["Row 6: Variables", "Row 7: B", "Row 8: S.E.", "Row 9: B", "Row 9: S.E.", "Row 10: Variables"]),
         ("10_invalid_data_2.csv", False, ["There must be one or more rows of data"]),
+        ("10_invalid_data_3.csv", False, ["There must be one or more rows with valid variable names ending in '_ref'"]),
+        ("10_invalid_data_4.csv", False, ["There must be one or more rows with valid variable names"]),
     ])
     def test_validate_log_reg_with_cat_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
@@ -540,6 +601,8 @@ class TestTemplate12Validation:
         ("12_invalid_row5.csv", False, ["Row 5: Variables 'Constant' was expected", "Row 5: B"]),
         ("12_invalid_data_1.csv", False,  ["Row 6: Variables", "Row 7: B", "Row 8: S.E.", "Row 9: B", "Row 9: S.E.", "Row 10: Variables"]),
         ("12_invalid_data_2.csv", False, ["There must be one or more rows of data"]),
+        ("12_invalid_data_3.csv", False, ["There must be one or more rows with valid variable names ending in '_ref'"]),
+        ("12_invalid_data_4.csv", False, ["There must be one or more rows with valid variable names"]),
     ])
     def test_validate_lin_reg_with_cat_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)

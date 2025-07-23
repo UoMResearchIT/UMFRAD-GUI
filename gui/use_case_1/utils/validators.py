@@ -599,7 +599,7 @@ def validate_corr_mat(file, input_type, var_name, valid_var_names, label, schema
 
     # Headers
     headers = next(filtered_rows).strip().split(',')
-    validate_row_length(headers, min_cols=3, label=label, row_num=3)
+    validate_row_length(headers, min_cols=3, label=label, row_num=3) # Min: 3 cols 2 rows
     var_count = len(list(itertools.takewhile(lambda v: v != '', headers[1:])))
     validate_row(headers, [''] + [valid_var_names] * var_count, label=label, row_num=3)
     schema['required'] = headers[:1+var_count]
@@ -629,8 +629,6 @@ def validate_corr_mat(file, input_type, var_name, valid_var_names, label, schema
         except FileValidationError as e:
             error_messages.append(e.message)
 
-    if data_rows < 2:
-        error_messages.append(f"There must be two or more rows of data")
     if data_rows < var_count:
         error_messages.append(f"Expected {var_count} rows of data, got {data_rows}")
 
