@@ -157,9 +157,6 @@ def convert_values(data, schema):
                 if re.match(pattern, header):
                     property = schema['patternProperties'][pattern]
                     break
-        # Skip type conversion if property is still not found
-        if property is None:
-            continue
 
         # Get data type(s) of current column
         type = property.get('type', None)
