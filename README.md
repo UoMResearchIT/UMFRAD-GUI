@@ -88,7 +88,7 @@ Some additional packages may be required for Linux distributions to run the gui.
 
 ### 4. Run the tests
 
-Two different commands can be used to run the tests. The commands starting with `coverage` will measure the coverage of the tests and generate a `.coverage` file.
+You can run the test suite using either of the following commands. The first command runs the tests and shows the detailed output, while the second command also tracks which lines of the code are executed during testing and generates a `.coverage` file.
 
 - Using pytest: 
     `pytest --pyargs gui -v`
