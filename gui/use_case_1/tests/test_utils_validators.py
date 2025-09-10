@@ -76,12 +76,12 @@ class TestValidators:
         path = os.path.join(self.data_path, 'valid/03_cont_var.csv')
         assert validators.validate_csv(path, input_type='cont_var', valid_var_names=['PAY']) is None
 
-    @pytest.mark.parametrize("filename,input_type,errors", [
+    @pytest.mark.parametrize("filename, input_type, errors", [
         ("invalid_row1_1.csv", "pca", ["Expected 'Input Type' at row 1 column 1", "Expected 'pca' at row 1 column 2"]),
-        ("invalid_row1_2.csv", "pca", ["Not enough values in row 1. Require 2, got 1 (['Input Type'])"]),
+        ("invalid_row1_1.csv", "var_name_type", ["Expected 'Variable_name' at row 1 column 1", "Expected 'Type' at row 1 column 2"]),
         ("invalid_row1_2.csv", "var_name_type", ["Not enough values in row 1. Require 2, got 1 (['Input Type'])"]),
-        ("01_invalid_header.csv", "var_name_type", []),
-    ])
+        ("01_invalid_header.csv", "var_name_type", ["Expected 'Type' at row 1 column 2", "Expected empty cell at row 1 column 3"]),
+    ], ids=["invalid_values", "invalid_values-template01", "insufficient_values", "excess_values"])
     def test_validate_csv_invalid_row1(self, filename, input_type, errors):
         path = os.path.join(self.data_path, 'invalid', filename)
         with pytest.raises(FileValidationError) as excinfo:
@@ -107,7 +107,7 @@ class TestTemplate01Validation:
         current_path = os.path.dirname(os.path.realpath(__file__))
         self.data_path = os.path.join(current_path, '../../..', 'data/test')
 
-    @pytest.mark.parametrize("filename,valid,errors", [
+    @pytest.mark.parametrize("filename, valid, errors", [
         # Valid
         ("01_var_names_and_types.csv", True, None),
         # Invalid
@@ -122,7 +122,7 @@ class TestTemplate01Validation:
             "Row 9: Type ''",
             "Row 10: Type value is missing"
         ]),
-    ])
+    ], ids=["valid", "invalid_row1", "invalid_data"])
     def test_validate_var_name_type_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
         if not valid:
@@ -143,7 +143,7 @@ class TestTemplate02Validation:
         self.label = 'Template 2'
         self.schema = deepcopy(getattr(schemas, self.input_type + '_schema'))
 
-    @pytest.mark.parametrize("filename,valid,var_name,errors", [
+    @pytest.mark.parametrize("filename, valid, var_name, errors", [
         # Valid
         ("02_univ_tab.csv", True, "AREAP", None),
         ("02_univ_tab_rounding_1.csv", True, "AREAP", None),
@@ -161,6 +161,12 @@ class TestTemplate02Validation:
         ("02_invalid_rounding_2.csv", False, "AREAP", ["must add up to 1 (got 0.949", "rounding error (0.050000)"]),
         ("ETHGROUP_02_invalid_header.csv", False, "ETHGROUP", ["Not enough values in row 3"]),
         ("LTILL_02_invalid_data.csv", False, "LTILL", ["'NotX'", "must be unique", "must add up to 1"]),
+    ], ids=[
+        "valid_AREAP_var", "valid_1.05_proportion", "valid_0.95_proportion", 
+        "valid_AGE_var", "valid_AREAP_var", "valid_CARS_var", "valid_ETHGROUP_var", 
+        "valid_LTILL_var", "valid_SEX_var", "valid_TENURE_var", "invalid_variable", 
+        "invalid_1.051_propertion", "invalid_0.949_proportion", "insufficient_values",
+        "invalid_data"
     ])
     def test_validate_univ_tab_with_var_name_with_data_files(self, filename, valid, var_name, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
@@ -175,7 +181,7 @@ class TestTemplate02Validation:
         else:
             assert validators.validate_univ_tab(file, self.input_type, var_name, [], self.label, self.schema) is None
 
-    @pytest.mark.parametrize("filename,valid,errors", [
+    @pytest.mark.parametrize("filename, valid, errors", [
         # Valid
         ("02_univ_tab.csv", True, None),
         ("02_univ_tab_rounding_1.csv", True, None),
@@ -191,6 +197,11 @@ class TestTemplate02Validation:
         ("02_invalid_variable.csv", False, ["Expected a valid variable", "got 'UNKNOWN'"]),
         ("02_invalid_rounding_1.csv", False, ["must add up to 1 (got 1.051", "rounding error (0.050000)"]),
         ("02_invalid_rounding_2.csv", False, ["must add up to 1 (got 0.949", "rounding error (0.050000)"]),
+    ], ids=[
+        "valid_file", "valid_1.05_proportion", "valid_0.95_proportion", 
+        "valid_AGE_file", "valid_AREAP_file", "valid_CARS_file", "valid_ETHGROUP_file", 
+        "valid_LTILL_file", "valid_SEX_file", "valid_TENURE_file", "invalid_variable", 
+        "invalid_1.051_propertion", "invalid_0.949_proportion"
     ])
     def test_validate_univ_tab_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
@@ -215,7 +226,7 @@ class TestTemplate03Validation:
         self.label = 'Template 3'
         self.schema = deepcopy(getattr(schemas, self.input_type + '_schema'))
     
-    @pytest.mark.parametrize("filename,valid,var_name,errors", [
+    @pytest.mark.parametrize("filename, valid, var_name, errors", [
         # Valid
         ("03_cont_var.csv", True, "PAY", None),
         ("HEIGHT.csv", True, "HEIGHT", None),
@@ -250,6 +261,10 @@ class TestTemplate03Validation:
             "Expected 'Distribution' at row 8 column 1",
         ]),
         ("PAY_03_invalid_section2_data.csv", False, "PAY", ["Value of 'Max' must be greater than the value of 'Min'"]),
+    ], ids=[
+        "valid_PAY_var", "valid_HEIGHT_var", "valid_PAY_var", "invalid_variable",
+        "invalid_data", "invalid_section2_header", "invalid_section2_data", 
+        "invalid_header", "invalid_section2_header", "invalid_section2_data"
     ])
     def test_validate_cont_var_with_var_name_with_data_files(self, filename, valid, var_name, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
@@ -264,14 +279,14 @@ class TestTemplate03Validation:
         else:
             assert validators.validate_cont_var(file, self.input_type, var_name, [], self.label, self.schema) is None
 
-    @pytest.mark.parametrize("filename,valid,errors", [
+    @pytest.mark.parametrize("filename, valid, errors", [
         # Valid
         ("03_cont_var.csv", True, None),
         ("HEIGHT.csv", True, None),
         ("PAY.csv", True, None),
         # Invalid
         ("03_invalid_variable.csv", False, ["Expected a valid variable", "got 'UNKNOWN'"]),
-    ])
+    ], ids=["valid_file", "valid_HEIGHT_file", "valid_PAY_file", "invalid_variable"])
     def test_validate_cont_var_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
         content = Path(path).read_text()
@@ -295,20 +310,32 @@ class TestTemplate04Validation:
         self.label = 'Template 4'
         self.schema = deepcopy(getattr(schemas, self.input_type + '_schema'))
 
-    @pytest.mark.parametrize("filename,valid,errors", [
+    @pytest.mark.parametrize("filename, valid, errors", [
         # Valid
         ("04_biv_cat.csv", True, None),
         ("04_biv_cat_rounding_1.csv", True, None),
         ("04_biv_cat_rounding_2.csv", True, None),
         # Invalid
-        ("04_invalid_row2_1.csv", False, []),
-        ("04_invalid_row2_2.csv", False, []),
-        ("04_invalid_variable_1.csv", False, []),
-        ("04_invalid_variable_2.csv", False, []),
-        ("04_invalid_header.csv", False, []),
+        ("04_invalid_row2_1.csv", False, ["Not enough values in row 2. Require 3"]),
+        ("04_invalid_row2_2.csv", False, [
+            "Expected empty cell at row 2 column 1",
+            "Expected a valid variable", "at row 2 column 2",
+            "Expected empty cell at row 2 column 3"
+        ]),
+        ("04_invalid_variable_1.csv", False, ["Expected a valid variable", "at row 2 column 2"]),
+        ("04_invalid_variable_2.csv", False, ["Expected a valid variable", "at row 3 column 1"]),
+        ("04_invalid_header.csv", False, [
+            "Expected a valid variable", "at row 3 column 1",
+            "Expected a positive integer at row 3 column 2", "row 3 column 3"
+        ]),
         ("04_invalid_data.csv", False, []),
         ("04_invalid_rounding_1.csv", False, ["must add up to 1 (got 1.05", "rounding error (0.04"]),
         ("04_invalid_rounding_2.csv", False, ["must add up to 1 (got 0.95", "rounding error (0.04"]),
+    ], ids=[
+        "valid_file", "valid_1.04_proportion", "valid_0.96_proportion", 
+        "insufficient_row2_values", "invalid_row2_values", "invalid_var1", 
+        "invalid_var2", "invalid_row3_values", "invalid_data",
+        "invalid_1.05_propertion", "invalid_0.95_proportion"
     ])
     def test_validate_biv_cat_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
@@ -333,13 +360,13 @@ class TestTemplate05Validation:
         self.label = 'Template 5'
         self.schema = deepcopy(getattr(schemas, self.input_type + '_schema'))
 
-    @pytest.mark.parametrize("filename,valid,errors", [
+    @pytest.mark.parametrize("filename, valid, errors", [
         # Valid
         ("05_univ_mean_tab.csv", True, None),
         # Invalid
         ("05_invalid_variable.csv", False, []),
         ("05_invalid_data.csv", False, []),
-    ])
+    ], ids=["valid_file", "invalid_variable", "invalid_data"])
     def test_validate_univ_mean_tab_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
         content = Path(path).read_text()
@@ -363,13 +390,13 @@ class TestTemplate06Validation:
         self.label = 'Template 6'
         self.schema = deepcopy(getattr(schemas, self.input_type + '_schema'))
 
-    @pytest.mark.parametrize("filename,valid,errors", [
+    @pytest.mark.parametrize("filename, valid, errors", [
         # Valid
         ("06_univ_med_tab.csv", True, None),
         # Invalid
         ("06_invalid_variable.csv", False, []),
         ("06_invalid_data.csv", False, []),
-    ])
+    ], ids=["valid_file", "invalid_variable", "invalid_data"])
     def test_validate_univ_med_tab_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
         content = Path(path).read_text()
@@ -393,7 +420,7 @@ class TestTemplate07Validation:
         self.label = 'Template 7'
         self.schema = deepcopy(getattr(schemas, self.input_type + '_schema'))
 
-    @pytest.mark.parametrize("filename,valid,errors", [
+    @pytest.mark.parametrize("filename, valid, errors", [
         # Valid
         ("07_biv_mean_tab.csv", True, None),
         # Invalid
@@ -402,6 +429,9 @@ class TestTemplate07Validation:
         ("07_invalid_header.csv", False, ["row 4 column 1", "column 2"]),
         ("07_invalid_data_1.csv", False, ["Row 5", "Row 6", "Row 7"]),
         ("07_invalid_data_2.csv", False, ["There must be one or more rows of data"]),
+    ], ids=[
+        "valid_file", "invalid_row2_values", "invalid_row3_values",
+        "invalid_row4_values", "invalid_data", "insufficient_rows"
     ])
     def test_validate_biv_mean_tab_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
@@ -426,7 +456,7 @@ class TestTemplate08Validation:
         self.label = 'Template 8'
         self.schema = deepcopy(getattr(schemas, self.input_type + '_schema'))
 
-    @pytest.mark.parametrize("filename,valid,errors", [
+    @pytest.mark.parametrize("filename, valid, errors", [
         # Valid
         ("08_biv_med_tab.csv", True, None),
         # Invalid
@@ -435,6 +465,9 @@ class TestTemplate08Validation:
         ("08_invalid_header.csv", False, ["row 4 column 1", "column 3"]),
         ("08_invalid_data_1.csv", False, ["Row 5", "Row 6", "Row 7"]),
         ("08_invalid_data_2.csv", False, ["There must be one or more rows of data"]),
+    ], ids=[
+        "valid_file", "invalid_row2_values", "invalid_row3_values",
+        "invalid_row4_values", "invalid_data", "insufficient_rows"
     ])
     def test_validate_biv_med_tab_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
@@ -459,7 +492,7 @@ class TestTemplate09Validation:
         self.label = 'Template 9'
         self.schema = deepcopy(getattr(schemas, self.input_type + '_schema'))
 
-    @pytest.mark.parametrize("filename,valid,errors", [
+    @pytest.mark.parametrize("filename, valid, errors", [
         # Valid
         ("09_log_reg.csv", True, None),
         # Invalid
@@ -476,6 +509,9 @@ class TestTemplate09Validation:
         ("09_invalid_row5.csv", False, ["Row 5: Variables 'Constant' was expected", "Row 5: S.E."]),
         ("09_invalid_data_1.csv", False, ["Row 6: Variables", "Row 7: B", "Row 8: S.E."]),
         ("09_invalid_data_2.csv", False, ["There must be one or more rows of data"]),
+    ], ids=[
+        "valid_file", "invalid_row2_values", "invalid_row3_values", 
+        "invalid_row4_values", "invalid_row5_values", "invalid_data", "insufficient_rows"
     ])
     def test_validate_log_reg_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
@@ -500,7 +536,7 @@ class TestTemplate10Validation:
         self.label = 'Template 10'
         self.schema = deepcopy(getattr(schemas, self.input_type + '_schema'))
 
-    @pytest.mark.parametrize("filename,valid,errors", [
+    @pytest.mark.parametrize("filename, valid, errors", [
         # Valid
         ("10_log_reg_with_cat.csv", True, None),
         # Invalid
@@ -519,6 +555,10 @@ class TestTemplate10Validation:
         ("10_invalid_data_2.csv", False, ["There must be one or more rows of data"]),
         ("10_invalid_data_3.csv", False, ["There must be one or more rows with valid variable names ending in '_ref'"]),
         ("10_invalid_data_4.csv", False, ["There must be one or more rows with valid variable names"]),
+    ], ids=[
+        "valid_file", "invalid_row2_values", "invalid_row3_values",
+        "invalid_row4_values", "invalid_row5_values", "invalid_data",
+        "insufficient_rows", "insufficient_ref_rows", "insufficient_var_rows"
     ])
     def test_validate_log_reg_with_cat_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
@@ -543,7 +583,7 @@ class TestTemplate11Validation:
         self.label = 'Template 11'
         self.schema = deepcopy(getattr(schemas, self.input_type + '_schema'))
 
-    @pytest.mark.parametrize("filename,valid,errors", [
+    @pytest.mark.parametrize("filename, valid, errors", [
         # Valid
         ("11_lin_reg.csv", True, None),
         # Invalid
@@ -560,6 +600,9 @@ class TestTemplate11Validation:
         ("11_invalid_row5.csv", False, ["Row 5: Variables 'Constant' was expected", "Row 5: B"]),
         ("11_invalid_data_1.csv", False, ["Row 6: Variables", "Row 8: B", "Row 9: S.E."]),
         ("11_invalid_data_2.csv", False, ["There must be one or more rows of data"]),
+    ], ids=[
+        "valid_file", "invalid_row2_values", "invalid_row3_values", 
+        "invalid_row4_values", "invalid_row5_values", "invalid_data", "insufficient_rows"
     ])
     def test_validate_lin_reg_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
@@ -584,7 +627,7 @@ class TestTemplate12Validation:
         self.label = 'Template 12'
         self.schema = deepcopy(getattr(schemas, self.input_type + '_schema'))
 
-    @pytest.mark.parametrize("filename,valid,errors", [
+    @pytest.mark.parametrize("filename, valid, errors", [
         # Valid
         ("12_lin_reg_with_cat.csv", True, None),
         # Invalid
@@ -603,6 +646,10 @@ class TestTemplate12Validation:
         ("12_invalid_data_2.csv", False, ["There must be one or more rows of data"]),
         ("12_invalid_data_3.csv", False, ["There must be one or more rows with valid variable names ending in '_ref'"]),
         ("12_invalid_data_4.csv", False, ["There must be one or more rows with valid variable names"]),
+    ], ids=[
+        "valid_file", "invalid_row2_values", "invalid_row3_values",
+        "invalid_row4_values", "invalid_row5_values", "invalid_data",
+        "insufficient_rows", "insufficient_ref_rows", "insufficient_var_rows"
     ])
     def test_validate_lin_reg_with_cat_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
@@ -627,7 +674,7 @@ class TestTemplate13Validation:
         self.label = 'Template 13'
         self.schema = deepcopy(getattr(schemas, self.input_type + '_schema'))
 
-    @pytest.mark.parametrize("filename,valid,errors", [
+    @pytest.mark.parametrize("filename, valid, errors", [
         # Valid
         ("13_corr_mat.csv", True, None),
         ("13_corr_mat_2.csv", True, None),
@@ -645,6 +692,9 @@ class TestTemplate13Validation:
             "Row 4: HEIGHT should not be blank",
             "Expected 3 rows of data, got 2"
         ]),
+    ], ids=[
+        "valid_file", "valid_empty_lower_data_triangle", "invalid_row2_values", 
+        "invalid_row3_values", "invalid_data", "invalid_and_insufficient_data"
     ])
     def test_validate_corr_mat_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
@@ -669,7 +719,7 @@ class TestTemplate14Validation:
         self.label = 'Template 14'
         self.schema = deepcopy(getattr(schemas, self.input_type + '_schema'))
 
-    @pytest.mark.parametrize("filename,valid,errors", [
+    @pytest.mark.parametrize("filename, valid, errors", [
         # Valid
         ("14_pca.csv", True, None),
         ("14_pca_no_section3.csv", True, None),
@@ -722,6 +772,12 @@ class TestTemplate14Validation:
             "There must be exactly 2 rows of data from row 16",
             "Values in column 1 from row 16 must be sequentially numbered, starting from 1"
         ]),
+    ], ids=[
+        "valid_file", "valid_no_section3", "invalid_row2_values", 
+        "out_of_bound_row2_value", "invalid_row3_values", "invalid_row4_values", 
+        "invalid_data", "invalid_section2_row1_values", "invalid_section2_row2_values", 
+        "invalid_section2_data", "invalid_section3_row1_values", 
+        "invalid_section3_data", "insufficient_section3_rows"
     ])
     def test_validate_pca_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
@@ -746,7 +802,7 @@ class TestTemplate15Validation:
         self.label = 'Template 15'
         self.schema = deepcopy(getattr(schemas, self.input_type + '_schema'))
 
-    @pytest.mark.parametrize("filename,valid,errors", [
+    @pytest.mark.parametrize("filename, valid, errors", [
         # Valid
         ("15_k_means.csv", True, None),
         ("15_k_means_other_spelling.csv", True, None),
@@ -780,6 +836,10 @@ class TestTemplate15Validation:
             "Values in column 2 from row 10 must be sequentially numbered, starting from 1"
         ]),
         ("15_invalid_section2_data_2.csv", False, ["There must be two or more rows of data from row 10"]),
+    ], ids=[
+        "valid_file", "valid_different_spelling", "invalid_row2_values", 
+        "invalid_row3_values", "insufficient_row3_values", "invalid_data", 
+        "invalid_section2_row1_values", "invalid_section2_data", "invalid_section2_data_sequence"
     ])
     def test_validate_k_means_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
