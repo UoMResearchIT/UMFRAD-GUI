@@ -120,6 +120,10 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         self.status_bar_validation_lbl.setText("Status: <font color='orangered'><b>Validation required</b></font>")
 
     @Slot()
+    def show_generic_error_message(self):
+        WarningMessage(self, f"EA failed, please see user documentation.").exec()
+
+    @Slot()
     def run_btn_clicked(self):
         # Get directory path if the checkbox is ticked
         results_folder = ''
@@ -139,6 +143,7 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         self.worker.finished.connect(self.thread.quit)
         self.worker.finished.connect(self.worker.deleteLater)
         self.thread.finished.connect(self.thread.deleteLater)
+        self.worker.errorOccurred.connect(self.show_generic_error_message)
         # self.worker.progress.connect(self.report_progress)
 
         # Start thread
@@ -655,6 +660,7 @@ class RightIconItemDelegate(QStyledItemDelegate):
 
 class EAWorker(QObject):
     finished = Signal()
+    errorOccurred = Signal()
     progress = Signal(int)
 
     def __init__(self, parent, results_folder):
@@ -666,6 +672,7 @@ class EAWorker(QObject):
         try:
             self.parent.run_ea(self.results_folder)
         except Exception as e:
+            self.errorOccurred.emit()
             print("======= Error =======")
             print(e)
             print("===== End Error =====")
