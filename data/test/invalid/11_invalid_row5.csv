@@ -1,0 +1,7 @@
+Input Type,lin_reg,
+Target,PAY,
+R-squared,0.35,
+Variables,B,S.E.
+Const,X,
+PAY,-0.008,0.006
+HEIGHT,-0.022,0.015

@@ -1,0 +1,7 @@
+Input Type,lin_reg,
+Invalid Target,UNKNOWN,,,,,invalid
+R-squared,0.35,
+Variables,B,S.E.
+Constant,0.249,0.425
+PAY,-0.008,0.006
+HEIGHT,-0.022,0.015

@@ -1,0 +1,9 @@
+Input Type,cont_var,
+PAY,Proportion,Missing
+-99,0.01,X
+Max,100000,
+Min,0,
+Mean,30153.25,
+Standard deviation,7002.37,
+Skew,,
+Distribution,Normal,

@@ -1,0 +1,8 @@
+Input Type,log_reg_with_cat,
+Invalid Target,UNKNOWN,,,invalid
+Log-Likelihood,,
+Variables,B,S.E.
+Constant,6.403381608,
+AGE,-0.078700811,
+ETHGROUP_1_ref,,
+ETHGROUP_2,-0.825360738,

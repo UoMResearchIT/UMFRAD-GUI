@@ -1,0 +1,11 @@
+Input Type,k_means,
+Final cluster centres,Cluster,
+Var,1,4,d,,,4
+AGE,13.7,39.6
+PAY,4.4,9
+HEIGHT,16,20.5
+CARS,1,0.6
+,,
+Number of cases in each cluster,Cluster,N
+,1,392
+,2,232

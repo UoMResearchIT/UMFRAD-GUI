@@ -1,0 +1,17 @@
+Input Type,pca,
+KMO,0.513,
+Rotation,None,
+Component,% of Variance,
+1,63.166,
+2,28.432,
+,,
+Factor loadings,Component,
+Variable,1,2
+AGE,0.924,-0.137
+PAY,0.918,0.174
+HEIGHT,0.525,0.831
+CARS,-0.744,0.63
+,,
+Correlation,string,2,3
+1,1,0.345
+2,0.345,1

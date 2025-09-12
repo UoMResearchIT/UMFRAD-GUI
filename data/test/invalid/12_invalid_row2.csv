@@ -1,0 +1,15 @@
+Input Type,lin_reg_with_cat,
+Invalid Target,UNKNOWN,,,,,x
+R-squared,0.35,
+Variables,B,S.E.
+Constant,1.019,0.538
+AGE,-0.012,0.01
+HEIGHT,-0.01,0.007
+PAY,-0.013,0.015
+TENURE_1_ref,,
+TENURE_2,-0.436,0.381
+TENURE_3,-0.632,0.341
+TENURE_4,-0.603,0.318
+TENURE_5,-1.267,0.447
+TENURE_6,-1.5,0.835
+TENURE_7,-1.231,0.391

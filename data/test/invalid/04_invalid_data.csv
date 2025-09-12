@@ -1,0 +1,7 @@
+Input Type,biv_cat	
+,SEX,
+ETHGROUP,1,2
+string1,0.4,0.34
+2,string2,0.1
+3,0.45,string3
+-9,0.01,0.01

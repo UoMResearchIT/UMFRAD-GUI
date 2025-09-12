@@ -1,0 +1,8 @@
+Input Type,log_reg,
+Target,CARS,
+Log-Likelihood,553.577,
+Variables,B,S.E.
+Constant,6.435,0.023
+UNKNOWN,-0.008,0.091
+PAY,string1,
+HEIGHT,-0.022,string2

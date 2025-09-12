@@ -88,19 +88,15 @@ Some additional packages may be required for Linux distributions to run the gui.
 
 ### 4. Run the tests
 
-Four different commands can use used to run the tests, with different level of detail in the outputs. The `unittest`'s output is more concise, whereas the `pytest`'s output contain more details and has better syntax. The commands starting with `coverage` will measure the coverage of the tests and generate a `.coverage` file.
+You can run the test suite using either of the following commands. The first command runs the tests and shows the detailed output, while the second command also tracks which lines of the code are executed during testing and generates a `.coverage` file.
 
-- Using unittest (Python's built-in unit testing framework)
-    `python -m unittest discover -s gui.use_case_1.tests -t . -v`
-- Using unittest with coverage report:
-    `coverage run -m unittest discover -s gui.use_case_1.tests -t . -v`
 - Using pytest: 
     `pytest --pyargs gui -v`
 - Using pytest with coverage report: 
     `coverage run -m pytest --pyargs gui -v`
 
 To check the generated coverage report: \
-`coverage report`
+`coverage report -i`
 
 ## During Development
 

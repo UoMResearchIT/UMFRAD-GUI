@@ -1,0 +1,11 @@
+Input Type,k_means,
+Final cluster centres,Cluster,
+Variable,1,2
+UNKNOWN,13.7,39.6
+PAY,,9
+HEIGHT,string1,20.5
+CARS,1,string2
+,,
+Number of cases in each cluster,Cluster,N
+,1,392
+,2,232

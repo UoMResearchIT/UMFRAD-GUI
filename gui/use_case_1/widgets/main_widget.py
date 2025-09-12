@@ -433,20 +433,11 @@ class MainWidget(QMainWindow, Ui_MainWindow):
             error_location_text.append('the variable information file(s)')
             error_messages.append(e.message)
 
-        # TODO: Remove this loop when validation for templates 04-15 is implemented
-        univ_files = []
-        for file in self._analytical_outputs_files:
-            if file.type == FileModel.Type.UNI_CAT_INT or file.type == FileModel.Type.UNI_CONT:
-                univ_files.append(file)
-
-        # TODO: Update this section when validation for templates 04-15 is implemented
-        if univ_files and var_names:
+        if var_names:
             try:
-                # validators.validate_multiple_files(self._analytical_outputs_files, True, var_names)
-                validators.validate_multiple_files(univ_files, True, var_names)
+                validators.validate_multiple_files(self._analytical_outputs_files, True, var_names)
             except FileValidationError as e:
                 print(f"======= Errors =======\n{e}\n===== End Errors =====")
-                # WarningMessage(self, "There are invalid data in the analytical output file(s). Click 'Show Details...' to view the error messages.", detailed_text=e.message).exec()
                 error_location_text.append('the analytical output file(s)')
                 error_messages.append(e.message)
 

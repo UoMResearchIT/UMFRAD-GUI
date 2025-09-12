@@ -1,0 +1,8 @@
+Input Type,log_reg,
+Target,CARS,
+Log-Likelihood,553.577,
+Var,X,Y
+Constant,6.435,0.023
+AGE,-0.008,0.091
+PAY,-0.008,0.006
+HEIGHT,-0.022,0.015
