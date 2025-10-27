@@ -338,7 +338,7 @@ def validate_cont_var(file, input_type, var_name, valid_var_names, label, schema
     if data['Max'] <= data ['Min']:
         raise FileValidationError({label: "Value of 'Max' must be greater than the value of 'Min'"})
 
-def validate_biv_cat(file, input_type, var_name, valid_var_names, label, schema):
+def validate_biv_tab(file, input_type, var_name, valid_var_names, label, schema):
     error_messages = []
 
     # Preprocessing

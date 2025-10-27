@@ -305,16 +305,16 @@ class TestTemplate04Validation:
     def setup_method(self, method):
         current_path = os.path.dirname(os.path.realpath(__file__))
         self.data_path = os.path.join(current_path, '../../..', 'data/test')
-        self.input_type = 'biv_cat'
+        self.input_type = 'biv_tab'
         self.valid_var_names = ['SEX', 'ETHGROUP']
         self.label = 'Template 4'
         self.schema = deepcopy(getattr(schemas, self.input_type + '_schema'))
 
     @pytest.mark.parametrize("filename, valid, errors", [
         # Valid
-        ("04_biv_cat.csv", True, None),
-        ("04_biv_cat_rounding_1.csv", True, None),
-        ("04_biv_cat_rounding_2.csv", True, None),
+        ("04_biv_tab.csv", True, None),
+        ("04_biv_tab_rounding_1.csv", True, None),
+        ("04_biv_tab_rounding_2.csv", True, None),
         # Invalid
         ("04_invalid_row2_1.csv", False, ["Not enough values in row 2. Require 3"]),
         ("04_invalid_row2_2.csv", False, [
@@ -337,18 +337,18 @@ class TestTemplate04Validation:
         "invalid_var2", "invalid_row3_values", "invalid_data",
         "invalid_1.05_propertion", "invalid_0.95_proportion"
     ])
-    def test_validate_biv_cat_with_data_files(self, filename, valid, errors):
+    def test_validate_biv_tab_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
         content = Path(path).read_text()
         content = '\n'.join(content.splitlines()[1:])
         f = StringIO(content)
         if not valid:
             with pytest.raises(FileValidationError) as excinfo:
-                validators.validate_biv_cat(f, self.input_type, None, self.valid_var_names, self.label, self.schema)
+                validators.validate_biv_tab(f, self.input_type, None, self.valid_var_names, self.label, self.schema)
             for error in errors:
                 assert error in str(excinfo.value)
         else:
-            assert validators.validate_biv_cat(f, self.input_type, None, self.valid_var_names, self.label, self.schema) is None
+            assert validators.validate_biv_tab(f, self.input_type, None, self.valid_var_names, self.label, self.schema) is None
 
 
 class TestTemplate05Validation:
