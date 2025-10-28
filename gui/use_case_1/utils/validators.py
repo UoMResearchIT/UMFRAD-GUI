@@ -350,7 +350,7 @@ def validate_biv_tab(file, input_type, var_name, valid_var_names, label, schema)
 
     # Headers
     headers = next(filtered_rows).strip().split(',')
-    validate_row_length(headers, 1, label=label, row_num=3)
+    validate_row_length(headers, 2, label=label, row_num=3)
     pattern = re.compile(r'^[0-9]+$')
     pattern_count = len(list(itertools.takewhile(lambda v: v != '', headers[1:])))
     expected_values = [valid_var_names] + [pattern] * pattern_count
