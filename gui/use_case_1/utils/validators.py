@@ -372,7 +372,7 @@ def validate_biv_tab(file, input_type, var_name, valid_var_names, label, schema)
             error_messages.append(e.message)
 
     # Column validation
-    max_rounding_error = Decimal(data_rows*2) * Decimal(0.005)
+    max_rounding_error = Decimal(0.05)
     if abs(sum-Decimal(1)) > max_rounding_error:
         error_messages.append(f"The values must add up to 1 (got {sum}), give or take some rounding error ({max_rounding_error})")
 
