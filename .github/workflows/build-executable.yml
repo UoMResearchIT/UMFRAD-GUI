@@ -71,7 +71,7 @@ jobs:
           Rename-Item -Path $env:GITHUB_WORKSPACE\main.dist -NewName EDASIDAGUI
           Remove-Item $env:GITHUB_WORKSPACE\UMFRAD\templates\*.csv.license
           Remove-Item $env:GITHUB_WORKSPACE\UMFRAD\data\example\*.csv.license
-          Compress-Archive -Path $env:GITHUB_WORKSPACE\EDASIDAGUI, $env:GITHUB_WORKSPACE\UMFRAD\templates, $env:GITHUB_WORKSPACE\UMFRAD\data\example, $env:GITHUB_WORKSPACE\LICENSE, $env:GITHUB_WORKSPACE\docs\README.md -DestinationPath $env:GITHUB_WORKSPACE\EDASIDAGUI.zip -CompressionLevel Fastest
+          Compress-Archive -Path $env:GITHUB_WORKSPACE\EDASIDAGUI, $env:GITHUB_WORKSPACE\UMFRAD\templates, $env:GITHUB_WORKSPACE\UMFRAD\data\example, $env:GITHUB_WORKSPACE\LICENSE, $env:GITHUB_WORKSPACE\docs\README.md, $env:GITHUB_WORKSPACE\docs\README.pdf -DestinationPath $env:GITHUB_WORKSPACE\EDASIDAGUI.zip -CompressionLevel Fastest
         if: ${{ github.event_name == 'release' && github.event.action == 'published' }}
 
       - name: Upload zip to the release
