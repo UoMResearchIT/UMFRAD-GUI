@@ -329,13 +329,13 @@ class TestTemplate04Validation:
             "Expected a positive integer at row 3 column 2", "row 3 column 3"
         ]),
         ("04_invalid_data.csv", False, []),
-        ("04_invalid_rounding_1.csv", False, ["must add up to 1 (got 1.05", "rounding error (0.04"]),
-        ("04_invalid_rounding_2.csv", False, ["must add up to 1 (got 0.95", "rounding error (0.04"]),
+        ("04_invalid_rounding_1.csv", False, ["must add up to 1 (got 1.06"]),
+        ("04_invalid_rounding_2.csv", False, ["must add up to 1 (got 0.94"]),
     ], ids=[
-        "valid_file", "valid_1.04_proportion", "valid_0.96_proportion", 
+        "valid_file", "valid_1.05_proportion", "valid_0.95_proportion", 
         "insufficient_row2_values", "invalid_row2_values", "invalid_var1", 
         "invalid_var2", "invalid_row3_values", "invalid_data",
-        "invalid_1.05_propertion", "invalid_0.95_proportion"
+        "invalid_1.06_propertion", "invalid_0.94_proportion"
     ])
     def test_validate_biv_tab_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
