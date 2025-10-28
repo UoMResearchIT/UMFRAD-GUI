@@ -350,10 +350,14 @@ def validate_biv_tab(file, input_type, var_name, valid_var_names, label, schema)
 
     # Headers
     headers = next(filtered_rows).strip().split(',')
+    validate_row_length(headers, 1, label=label, row_num=3)
     pattern = re.compile(r'^[0-9]+$')
-    validate_row(headers, [valid_var_names, pattern, pattern], label=label, row_num=3, expected_types=[None, 'a positive integer', 'a positive integer'])
+    pattern_count = len(list(itertools.takewhile(lambda v: v != '', headers[1:])))
+    expected_values = [valid_var_names] + [pattern] * pattern_count
+    expected_types = [None] + ['an integer'] * pattern_count
+    validate_row(headers, expected_values, label=label, row_num=3, expected_types=expected_types)
     schema['properties'][headers[0]] = {'type': 'integer'}
-    schema['required'] = headers[:3]
+    schema['required'] = headers[:1+pattern_count]
     validate_row(headers, schema['required'], label=label, row_num=3)
 
     # Data
@@ -364,9 +368,8 @@ def validate_biv_tab(file, input_type, var_name, valid_var_names, label, schema)
         row = convert_values(row, schema)
         try:
             validate_data(row, schema, i+4)
-            # Prevent floating point arithmetic issues
-            sum += Decimal(row[headers[1]])
-            sum += Decimal(row[headers[2]])
+            for header in headers[1:]:
+                sum += Decimal(row[header]) # Prevent floating point arithmetic issues
             data_rows += 1
         except FileValidationError as e:
             error_messages.append(e.message)
