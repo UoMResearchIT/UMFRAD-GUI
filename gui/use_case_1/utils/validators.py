@@ -354,7 +354,7 @@ def validate_biv_tab(file, input_type, var_name, valid_var_names, label, schema)
     pattern = re.compile(r'^[0-9]+$')
     pattern_count = len(list(itertools.takewhile(lambda v: v != '', headers[1:])))
     expected_values = [valid_var_names] + [pattern] * pattern_count
-    expected_types = [None] + ['an integer'] * pattern_count
+    expected_types = [None] + ['a positive integer'] * pattern_count
     validate_row(headers, expected_values, label=label, row_num=3, expected_types=expected_types)
     schema['properties'][headers[0]] = {'type': 'integer'}
     schema['required'] = headers[:1+pattern_count]
@@ -375,13 +375,13 @@ def validate_biv_tab(file, input_type, var_name, valid_var_names, label, schema)
             error_messages.append(e.message)
 
     # Column validation
-    max_rounding_error = Decimal(0.05)
+    max_rounding_error = Decimal('0.05')
     if abs(sum-Decimal(1)) > max_rounding_error:
         error_messages.append(f"The values must add up to 1 (got {sum}), give or take some rounding error ({max_rounding_error})")
 
     if error_messages:
         raise FileValidationError({label: error_messages})
-        
+
 def validate_csv_05_06(file, input_type, var_name, valid_var_names, label, schema):
     error_messages = []
 
