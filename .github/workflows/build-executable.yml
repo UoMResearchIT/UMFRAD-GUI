@@ -34,6 +34,7 @@ jobs:
           echo "Yes" | python -m nuitka main.py `
                  --msvc=latest `
                  --standalone `
+                 --include-data-dir=./gui/use_case_1/resources/images=gui/use_case_1/resources/images `
                  --noinclude-pytest-mode=nofollow `
                  --plugin-enable=pyside6 `
                  --include-qt-plugins=sensible
