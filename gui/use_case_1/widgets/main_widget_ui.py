@@ -20,11 +20,11 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QImage, QKeySequence, QLinearGradient, QPainter,
     QPalette, QPixmap, QRadialGradient, QTransform)
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox,
-    QDoubleSpinBox, QGridLayout, QGroupBox, QHeaderView,
-    QLabel, QLineEdit, QMainWindow, QPushButton,
-    QScrollArea, QSizePolicy, QSpacerItem, QSpinBox,
-    QStatusBar, QTabWidget, QTableWidget, QTableWidgetItem,
-    QVBoxLayout, QWidget)
+    QDoubleSpinBox, QGridLayout, QGroupBox, QHBoxLayout,
+    QHeaderView, QLabel, QLineEdit, QMainWindow,
+    QPushButton, QScrollArea, QSizePolicy, QSpacerItem,
+    QSpinBox, QStatusBar, QTabWidget, QTableWidget,
+    QTableWidgetItem, QVBoxLayout, QWidget)
 
 class Ui_MainWindow(object):
     def setupUi(self, MainWindow):
@@ -39,54 +39,29 @@ class Ui_MainWindow(object):
         self.gridLayout.setSpacing(9)
         self.gridLayout.setObjectName(u"gridLayout")
         self.gridLayout.setContentsMargins(10, 10, 10, 10)
-        self.validate_all_btn = QPushButton(self.centralwidget)
-        self.validate_all_btn.setObjectName(u"validate_all_btn")
-        sizePolicy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        sizePolicy.setHorizontalStretch(0)
-        sizePolicy.setVerticalStretch(0)
-        sizePolicy.setHeightForWidth(self.validate_all_btn.sizePolicy().hasHeightForWidth())
-        self.validate_all_btn.setSizePolicy(sizePolicy)
-        self.validate_all_btn.setMinimumSize(QSize(91, 31))
-
-        self.gridLayout.addWidget(self.validate_all_btn, 1, 0, 1, 1)
-
-        self.horizontalSpacer_5 = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
-
-        self.gridLayout.addItem(self.horizontalSpacer_5, 1, 5, 1, 1)
-
-        self.run_btn = QPushButton(self.centralwidget)
-        self.run_btn.setObjectName(u"run_btn")
-        self.run_btn.setEnabled(False)
-        sizePolicy.setHeightForWidth(self.run_btn.sizePolicy().hasHeightForWidth())
-        self.run_btn.setSizePolicy(sizePolicy)
-        self.run_btn.setMinimumSize(QSize(91, 31))
-
-        self.gridLayout.addWidget(self.run_btn, 1, 6, 1, 1)
-
-        self.horizontalSpacer_3 = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
-
-        self.gridLayout.addItem(self.horizontalSpacer_3, 1, 3, 1, 1)
-
-        self.horizontalSpacer = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
-
-        self.gridLayout.addItem(self.horizontalSpacer, 1, 1, 1, 1)
-
-        self.horizontalSpacer_2 = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
-
-        self.gridLayout.addItem(self.horizontalSpacer_2, 1, 2, 1, 1)
-
         self.save_btn = QPushButton(self.centralwidget)
         self.save_btn.setObjectName(u"save_btn")
         self.save_btn.setEnabled(False)
+        sizePolicy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        sizePolicy.setHorizontalStretch(0)
+        sizePolicy.setVerticalStretch(0)
         sizePolicy.setHeightForWidth(self.save_btn.sizePolicy().hasHeightForWidth())
         self.save_btn.setSizePolicy(sizePolicy)
         self.save_btn.setMinimumSize(QSize(91, 31))
 
-        self.gridLayout.addWidget(self.save_btn, 1, 7, 1, 1)
+        self.gridLayout.addWidget(self.save_btn, 2, 7, 1, 1)
 
         self.horizontalSpacer_4 = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
 
-        self.gridLayout.addItem(self.horizontalSpacer_4, 1, 4, 1, 1)
+        self.gridLayout.addItem(self.horizontalSpacer_4, 2, 4, 1, 1)
+
+        self.horizontalSpacer_2 = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+
+        self.gridLayout.addItem(self.horizontalSpacer_2, 2, 2, 1, 1)
+
+        self.horizontalSpacer_3 = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+
+        self.gridLayout.addItem(self.horizontalSpacer_3, 2, 3, 1, 1)
 
         self.tabWidget = QTabWidget(self.centralwidget)
         self.tabWidget.setObjectName(u"tabWidget")
@@ -101,7 +76,7 @@ class Ui_MainWindow(object):
         self.scrollArea.setWidgetResizable(True)
         self.scrollAreaWidgetContents_2 = QWidget()
         self.scrollAreaWidgetContents_2.setObjectName(u"scrollAreaWidgetContents_2")
-        self.scrollAreaWidgetContents_2.setGeometry(QRect(0, 0, 705, 359))
+        self.scrollAreaWidgetContents_2.setGeometry(QRect(0, 0, 705, 334))
         self.gridLayout_5 = QGridLayout(self.scrollAreaWidgetContents_2)
         self.gridLayout_5.setObjectName(u"gridLayout_5")
         self.var_info_group = QGroupBox(self.scrollAreaWidgetContents_2)
@@ -253,7 +228,7 @@ class Ui_MainWindow(object):
         self.scrollArea_3.setWidgetResizable(True)
         self.scrollAreaWidgetContents_3 = QWidget()
         self.scrollAreaWidgetContents_3.setObjectName(u"scrollAreaWidgetContents_3")
-        self.scrollAreaWidgetContents_3.setGeometry(QRect(0, 0, 693, 483))
+        self.scrollAreaWidgetContents_3.setGeometry(QRect(0, 0, 416, 483))
         self.gridLayout_8 = QGridLayout(self.scrollAreaWidgetContents_3)
         self.gridLayout_8.setObjectName(u"gridLayout_8")
         self.label_7 = QLabel(self.scrollAreaWidgetContents_3)
@@ -488,9 +463,59 @@ class Ui_MainWindow(object):
 
         self.tabWidget.addTab(self.settings_tab, "")
 
-        self.gridLayout.addWidget(self.tabWidget, 0, 0, 1, 8)
+        self.gridLayout.addWidget(self.tabWidget, 1, 0, 1, 8)
 
-        self.gridLayout.setRowStretch(0, 431)
+        self.validate_all_btn = QPushButton(self.centralwidget)
+        self.validate_all_btn.setObjectName(u"validate_all_btn")
+        sizePolicy.setHeightForWidth(self.validate_all_btn.sizePolicy().hasHeightForWidth())
+        self.validate_all_btn.setSizePolicy(sizePolicy)
+        self.validate_all_btn.setMinimumSize(QSize(91, 31))
+
+        self.gridLayout.addWidget(self.validate_all_btn, 2, 0, 1, 1)
+
+        self.horizontalSpacer = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+
+        self.gridLayout.addItem(self.horizontalSpacer, 2, 1, 1, 1)
+
+        self.horizontalSpacer_5 = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+
+        self.gridLayout.addItem(self.horizontalSpacer_5, 2, 5, 1, 1)
+
+        self.run_btn = QPushButton(self.centralwidget)
+        self.run_btn.setObjectName(u"run_btn")
+        self.run_btn.setEnabled(False)
+        sizePolicy.setHeightForWidth(self.run_btn.sizePolicy().hasHeightForWidth())
+        self.run_btn.setSizePolicy(sizePolicy)
+        self.run_btn.setMinimumSize(QSize(91, 31))
+
+        self.gridLayout.addWidget(self.run_btn, 2, 6, 1, 1)
+
+        self.logo_layout = QHBoxLayout()
+        self.logo_layout.setObjectName(u"logo_layout")
+        self.uom_logo_lbl = QLabel(self.centralwidget)
+        self.uom_logo_lbl.setObjectName(u"uom_logo_lbl")
+        sizePolicy2 = QSizePolicy(QSizePolicy.Policy.MinimumExpanding, QSizePolicy.Policy.MinimumExpanding)
+        sizePolicy2.setHorizontalStretch(0)
+        sizePolicy2.setVerticalStretch(0)
+        sizePolicy2.setHeightForWidth(self.uom_logo_lbl.sizePolicy().hasHeightForWidth())
+        self.uom_logo_lbl.setSizePolicy(sizePolicy2)
+        self.uom_logo_lbl.setMinimumSize(QSize(1, 1))
+
+        self.logo_layout.addWidget(self.uom_logo_lbl)
+
+        self.ukri_logo_lbl = QLabel(self.centralwidget)
+        self.ukri_logo_lbl.setObjectName(u"ukri_logo_lbl")
+        sizePolicy2.setHeightForWidth(self.ukri_logo_lbl.sizePolicy().hasHeightForWidth())
+        self.ukri_logo_lbl.setSizePolicy(sizePolicy2)
+        self.ukri_logo_lbl.setMinimumSize(QSize(1, 1))
+        self.ukri_logo_lbl.setAlignment(Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignTrailing|Qt.AlignmentFlag.AlignVCenter)
+
+        self.logo_layout.addWidget(self.ukri_logo_lbl)
+
+
+        self.gridLayout.addLayout(self.logo_layout, 0, 0, 1, 8)
+
+        self.gridLayout.setRowStretch(1, 8)
         MainWindow.setCentralWidget(self.centralwidget)
         self.status_bar = QStatusBar(MainWindow)
         self.status_bar.setObjectName(u"status_bar")
@@ -509,8 +534,6 @@ class Ui_MainWindow(object):
 
     def retranslateUi(self, MainWindow):
         MainWindow.setWindowTitle(QCoreApplication.translate("MainWindow", u"MainWindow", None))
-        self.validate_all_btn.setText(QCoreApplication.translate("MainWindow", u"Validate All", None))
-        self.run_btn.setText(QCoreApplication.translate("MainWindow", u"Run", None))
         self.save_btn.setText(QCoreApplication.translate("MainWindow", u"Save Output", None))
         self.var_info_group.setTitle(QCoreApplication.translate("MainWindow", u"Variable information", None))
         ___qtablewidgetitem = self.var_info_table.horizontalHeaderItem(0)
@@ -566,5 +589,9 @@ class Ui_MainWindow(object):
         self.label_20.setText(QCoreApplication.translate("MainWindow", u"Next generation", None))
         self.label_11.setText(QCoreApplication.translate("MainWindow", u"Error power", None))
         self.tabWidget.setTabText(self.tabWidget.indexOf(self.settings_tab), QCoreApplication.translate("MainWindow", u"Advanced Settings", None))
+        self.validate_all_btn.setText(QCoreApplication.translate("MainWindow", u"Validate All", None))
+        self.run_btn.setText(QCoreApplication.translate("MainWindow", u"Run", None))
+        self.uom_logo_lbl.setText("")
+        self.ukri_logo_lbl.setText("")
     # retranslateUi
 
