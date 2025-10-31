@@ -350,37 +350,38 @@ def validate_biv_tab(file, input_type, var_name, valid_var_names, label, schema)
 
     # Headers
     headers = next(filtered_rows).strip().split(',')
+    validate_row_length(headers, 2, label=label, row_num=3)
     pattern = re.compile(r'^[0-9]+$')
-    validate_row(headers, [valid_var_names, pattern, pattern], label=label, row_num=3, expected_types=[None, 'a positive integer', 'a positive integer'])
+    pattern_count = len(list(itertools.takewhile(lambda v: v != '', headers[1:])))
+    expected_values = [valid_var_names] + [pattern] * pattern_count
+    expected_types = [None] + ['a positive integer'] * pattern_count
+    validate_row(headers, expected_values, label=label, row_num=3, expected_types=expected_types)
     schema['properties'][headers[0]] = {'type': 'integer'}
-    schema['required'] = headers[:3]
+    schema['required'] = headers[:1+pattern_count]
     validate_row(headers, schema['required'], label=label, row_num=3)
 
     # Data
-    sum1 = 0
-    sum2 = 0
+    sum = 0
     data_rows = 0
     dict_reader = csv.DictReader(filtered_rows, fieldnames=schema['required'], delimiter=',')
     for i, row in enumerate(dict_reader):
         row = convert_values(row, schema)
         try:
             validate_data(row, schema, i+4)
-            # Prevent floating point arithmetic issues
-            sum1 += Decimal(row[headers[1]])
-            sum2 += Decimal(row[headers[2]])
+            for header in headers[1:]:
+                sum += Decimal(row[header]) # Prevent floating point arithmetic issues
             data_rows += 1
         except FileValidationError as e:
             error_messages.append(e.message)
 
     # Column validation
-    max_rounding_error = Decimal(data_rows*2) * Decimal(0.005)
-    for sum, header in zip([sum1, sum2], headers[1:2]):
-        if abs(sum-Decimal(1)) > max_rounding_error:
-            error_messages.append(f"The values in column '{header}' must add up to 1 (got {sum}), give or take some rounding error ({max_rounding_error})")
+    max_rounding_error = Decimal('0.05')
+    if abs(sum-Decimal(1)) > max_rounding_error:
+        error_messages.append(f"The values must add up to 1 (got {sum}), give or take some rounding error ({max_rounding_error})")
 
     if error_messages:
         raise FileValidationError({label: error_messages})
-        
+
 def validate_csv_05_06(file, input_type, var_name, valid_var_names, label, schema):
     error_messages = []
 
