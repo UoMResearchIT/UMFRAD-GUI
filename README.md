@@ -123,27 +123,21 @@ OR
 
 ## Application Packaging Instructions
 
-### 1. Create a Personal Access Token (PAT)
+### Create a GitHub Release
 
-On GitHub, navigate to Settings → Developer settings → Personal access tokens → Tokens (classic). Click the "Generate new token" dropdown and select "Generate new token (classic)". 
+Navigate to the [Releases](https://github.com/UoMResearchIT/UMFRAD-GUI/releases) page of this repo and click the "Draft a new release" button. Create a new tag (e.g. v1.0.0), select a target branch/commit and click the "Publish release" button to create a new release.
 
-Enter a descriptive name in the "Note" field (e.g. UMFRAD), set a short expiration date and select "repo" scope. Click the "Generate token" button and copy the new token to your clipboard.
+This action triggers a GitHub Actions workflow to build the distributable. 
 
-GitHub Docs: [Creating a personal access token (classic)](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-personal-access-token-classic)
+The distributable, `EDASIDAGUI.zip`, can be found in the Assets of the created release when the workflow run ends.
 
-### 2. Add PAT to action secrets
+### Run the `build-executable` action manually (alternative method)
 
-From the GitHub [repository](https://github.com/UoMResearchIT/UMFRAD-GUI), navigate to Settings → Security → Secrets and variables → Actions. Note that you have to be a repository admin to do this.
+From the GitHub repository, navigate to Actions → build-executable. Click the "Run workflow" dropdown, select the target branch, and click the "Run workflow" button to start the workflow run.
 
-Click the "New repository secret" button to add a new secret. Enter `PAT` in the "Name" field and paste your PAT in the "Secret" field.
+The distributable and installer, `EDASIDAGUI` and `EDASIDAGUISetup`, can be found in the Artifacts section of the workflow run summary.
 
-### 3. Run the `build-executable` action
-
-From the GitHub repository, navigate to Actions → build-executable. Click the "Run workflow" dropdown, select a branch to use the workflow from, and click the "Run workflow" button to start the workflow run.
-
-### 4. Cleanup
-
-Remove your PAT from action secrets and delete the PAT.
+GitHub Docs: [Downloading workflow artifacts](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)
 
 # Enhancing Data Accessibility and Security through Innovative Data Synthesis (EDASIDA)
 
