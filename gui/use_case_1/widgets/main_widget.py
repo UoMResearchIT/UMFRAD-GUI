@@ -8,16 +8,14 @@ import random
 import sys
 
 import numpy as np
-import pandas as pd
 import qtawesome as qta
 
 from datetime import datetime
 from decimal import Decimal, getcontext
 from sklearn import preprocessing
 from sklearn.preprocessing import StandardScaler
-from jsonschema.exceptions import ValidationError
 
-from PySide6.QtCore import Slot, Signal, Qt, QObject, QTimer, QThread, QSize
+from PySide6.QtCore import Slot, Signal, Qt, QObject, QThread, QSize
 from PySide6.QtGui import QAction, QPixmap
 from PySide6.QtWidgets import QMainWindow, QFileDialog, QPushButton, QLineEdit, QTableWidgetItem, QStyledItemDelegate, QStyleOptionViewItem, QToolButton, QHeaderView, QMessageBox, QLabel
 
@@ -34,7 +32,6 @@ sys.path.append(os.path.abspath('UMFRAD/code')) # Remove when submodule use rela
 
 import UMFRAD.code.EA_data_input as datin
 import UMFRAD.code.EA_functions as ea
-import UMFRAD.code.EA_utility_risk_functions as urfuncs
 
 
 class MainWidget(QMainWindow, Ui_MainWindow):
@@ -110,7 +107,6 @@ class MainWidget(QMainWindow, Ui_MainWindow):
         self._var_dns_files = []
         self._analytical_outputs_files = []
 
-    
     def resizeEvent(self, event):
         # Initialise logos (initialised here as QPixmap could not be scaled in __init__())
         if not event.oldSize().isValid():
@@ -120,7 +116,7 @@ class MainWidget(QMainWindow, Ui_MainWindow):
             uom_pixmap = uom_pixmap.scaledToHeight(logo_height, Qt.TransformationMode.SmoothTransformation)
             self.uom_logo_lbl.setPixmap(uom_pixmap)
             ukri_pixmap = QPixmap("gui/use_case_1/resources/images/esrc_logo.png")
-            ukri_pixmap = ukri_pixmap.scaledToHeight(logo_height, Qt.TransformationMode.SmoothTransformation) 
+            ukri_pixmap = ukri_pixmap.scaledToHeight(logo_height, Qt.TransformationMode.SmoothTransformation)
             self.ukri_logo_lbl.setPixmap(ukri_pixmap)
 
         return super().resizeEvent(event)
