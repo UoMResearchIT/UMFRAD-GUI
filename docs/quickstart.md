@@ -6,7 +6,7 @@ SPDX-License-Identifier: apache-2.0
 
 # EDASIDA GUI
 
-The GUI provides a tool for users to generate synthetic data sets using a machine learning model developed in the Enhancing Data Accessibility and Security through Data Synthesis (EDASIDA) project. The user will be able to load summary statistics of restricted access data sets to generate synthetic data sets which can be safely shared with students and researchers.
+The GUI provides a tool for users to generate synthetic datasets using an Evolutionary Algorithm (EA) algorithm developed in the Enhancing Data Accessibility and Security through Data Synthesis (EDASIDA) project. Users will be able to load information and analytical outputs from restricted access datasets to generate synthetic datasets which can be safely shared with students and researchers.
 
 ## Quick Start Guide
 

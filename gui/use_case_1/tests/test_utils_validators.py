@@ -305,16 +305,16 @@ class TestTemplate04Validation:
     def setup_method(self, method):
         current_path = os.path.dirname(os.path.realpath(__file__))
         self.data_path = os.path.join(current_path, '../../..', 'data/test')
-        self.input_type = 'biv_cat'
+        self.input_type = 'biv_tab'
         self.valid_var_names = ['SEX', 'ETHGROUP']
         self.label = 'Template 4'
         self.schema = deepcopy(getattr(schemas, self.input_type + '_schema'))
 
     @pytest.mark.parametrize("filename, valid, errors", [
         # Valid
-        ("04_biv_cat.csv", True, None),
-        ("04_biv_cat_rounding_1.csv", True, None),
-        ("04_biv_cat_rounding_2.csv", True, None),
+        ("04_biv_tab.csv", True, None),
+        ("04_biv_tab_rounding_1.csv", True, None),
+        ("04_biv_tab_rounding_2.csv", True, None),
         # Invalid
         ("04_invalid_row2_1.csv", False, ["Not enough values in row 2. Require 3"]),
         ("04_invalid_row2_2.csv", False, [
@@ -329,26 +329,26 @@ class TestTemplate04Validation:
             "Expected a positive integer at row 3 column 2", "row 3 column 3"
         ]),
         ("04_invalid_data.csv", False, []),
-        ("04_invalid_rounding_1.csv", False, ["must add up to 1 (got 1.05", "rounding error (0.04"]),
-        ("04_invalid_rounding_2.csv", False, ["must add up to 1 (got 0.95", "rounding error (0.04"]),
+        ("04_invalid_rounding_1.csv", False, ["must add up to 1 (got 1.06"]),
+        ("04_invalid_rounding_2.csv", False, ["must add up to 1 (got 0.94"]),
     ], ids=[
-        "valid_file", "valid_1.04_proportion", "valid_0.96_proportion", 
+        "valid_file", "valid_1.05_proportion", "valid_0.95_proportion", 
         "insufficient_row2_values", "invalid_row2_values", "invalid_var1", 
         "invalid_var2", "invalid_row3_values", "invalid_data",
-        "invalid_1.05_propertion", "invalid_0.95_proportion"
+        "invalid_1.06_propertion", "invalid_0.94_proportion"
     ])
-    def test_validate_biv_cat_with_data_files(self, filename, valid, errors):
+    def test_validate_biv_tab_with_data_files(self, filename, valid, errors):
         path = os.path.join(self.data_path, 'valid' if valid else 'invalid', filename)
         content = Path(path).read_text()
         content = '\n'.join(content.splitlines()[1:])
         f = StringIO(content)
         if not valid:
             with pytest.raises(FileValidationError) as excinfo:
-                validators.validate_biv_cat(f, self.input_type, None, self.valid_var_names, self.label, self.schema)
+                validators.validate_biv_tab(f, self.input_type, None, self.valid_var_names, self.label, self.schema)
             for error in errors:
                 assert error in str(excinfo.value)
         else:
-            assert validators.validate_biv_cat(f, self.input_type, None, self.valid_var_names, self.label, self.schema) is None
+            assert validators.validate_biv_tab(f, self.input_type, None, self.valid_var_names, self.label, self.schema) is None
 
 
 class TestTemplate05Validation:

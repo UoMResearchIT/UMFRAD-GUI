@@ -96,11 +96,11 @@ cont_var_schema_2 = {
 
 
 # This schema is modified before use in the `validators.validate_csv()` function
-# The 'variable_placeholder' in biv_cat_schema['required'] is replaced with a 
+# The 'variable_placeholder' in biv_tab_schema['required'] is replaced with a 
 # variable name provided in the 'variable names and types' file and the same variable 
 # name is added into 'properties' as a key with the value {'type': 'integer'}.
 # 'int1' and 'int2' should be replaced with integers.
-biv_cat_schema = {
+biv_tab_schema = {
     'type': 'object',
     'properties': {},
     'patternProperties': {
